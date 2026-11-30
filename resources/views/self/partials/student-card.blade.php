@@ -173,7 +173,14 @@
                                         <td>{{ \App\Support\Money::format($invoice->total_poisha) }}</td>
                                         <td>{{ \App\Support\Money::format($invoice->paid_poisha) }}</td>
                                         <td>{{ \App\Support\Money::format($invoice->balance_poisha) }}</td>
-                                        <td><span class="badge bg-{{ $invoice->status === 'paid' ? 'success' : ($invoice->status === 'partial' ? 'warning text-dark' : 'info text-dark') }}">{{ $invoice->status }}</span></td>
+                                        <td>
+                                            <span class="badge bg-{{ $invoice->status === 'paid' ? 'success' : ($invoice->status === 'partial' ? 'warning text-dark' : 'info text-dark') }}">{{ $invoice->status }}</span>
+                                            @if (in_array($invoice->status, ['issued', 'partial']) && $invoice->balance_poisha > 0)
+                                                <div class="mt-1">
+                                                    <a href="{{ route('payments.checkout', $invoice) }}" class="btn btn-sm btn-outline-success py-0">{{ __('portal.payments.pay_now') }}</a>
+                                                </div>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>

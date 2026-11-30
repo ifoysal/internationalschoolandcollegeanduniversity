@@ -17,14 +17,15 @@ Companion to `PUBLIC-WEBSITE/12-PRODUCTION-RELEASE-CHECKLIST.md`
 | `QUEUE_CONNECTION=database` | ✅ | `jobs`/`job_batches`/`failed_jobs` tables exist |
 | `CACHE_STORE=database` | ✅ | `cache` table exists; menu/portal caches rely on it |
 | `MAIL_MAILER` real SMTP | ⬜ | Default `log`; scheduled-report emails + password resets need SMTP |
-| SMS/push provider keys | ⬜ | `sms_logs`/`email_logs`/`push_subscriptions` tables ready; adapters pending |
+| SMS provider keys | ⬜ | Alpha SMS / BulkSMSBD drivers ready (`config/sms.php`); OTP-via-SMS needs `QUEUE_CONNECTION` worker |
+| Payment gateway keys | ⬜ | bKash/Nagad/Rocket/SSLCommerz/aamarPay/UddoktaPay/ZiniPay drivers ready (`config/payment.php` + `payment_gateways` table); enable per-institution via `/admin/payment-gateways` |
 
 ## 2. Deploy steps (order matters)
 
 ```
 composer install --no-dev --optimize-autoloader
 git pull / upload release
-php artisan migrate --force          # 95 migrations; never migrate:fresh on prod
+php artisan migrate --force          # 100 migrations; never migrate:fresh on prod
 php artisan db:seed --class=PermissionSeeder   # only if permissions changed
 php artisan storage:link              # public disk → public/storage (CMS media)
 php artisan config:cache
@@ -40,7 +41,7 @@ After code changes: `php artisan optimize:clear` then re-cache.
 | Process | Command | Why |
 |---|---|---|
 | Queue worker | `php artisan queue:work --tries=3 --timeout=90` (systemd/supervisor) | `QUEUE_CONNECTION=database`; mailables/notifications |
-| Scheduler cron | `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1` | Runs `reports:run-scheduled` daily (scheduled report CSV emails) |
+| Scheduler cron | `* * * * * cd /path && php artisan schedule:run >> /dev/null 2>&1` | Runs `reports:run-scheduled` daily + `payments:expire` hourly + `webhooks:dispatch` every minute |
 
 Without the cron, scheduled reports silently never run.
 
@@ -73,16 +74,46 @@ Without the cron, scheduled reports silently never run.
 5. Issue a document → verify `/verify-document/{token}` publicly
 6. Fee invoice → payment → journal entries visible in ledger report
 7. `php artisan reports:run-scheduled` manually once → check `export_batches`
+8. Self-service: student/parent login → `/me` student card → unpaid invoice → **Pay Now** → `/payments/checkout/{invoice}` → gateway picker (only if a gateway is enabled+configured)
+9. Webhook endpoint: create at `/admin/webhooks`, trigger `event.published` via internal events, run `php artisan webhooks:dispatch` → delivery row in `webhook_events`
 
-## 7. Rollback
+## 7. UAT checklist (business flows)
+
+Academic:
+- [ ] Academic year/term → faculty → department → program → class → section setup
+- [ ] Student admission → offer → accept → enrollment → subjects
+- [ ] Course registrations per term; attendance session open→mark→close→correction approve
+- [ ] Exam session → exam → subjects → candidates → marks → submit/moderate → calculate → publish → student sees result
+- [ ] Semester result → standing; transcript issue; document verify token publicly
+
+Finance:
+- [ ] Fee type/structure → assignment → invoice → issue (journal Dr AR/Cr income) → payment → allocation → receipt
+- [ ] Partial payment toggle, late fee %, expense approve/pay, refund request→approve→process (reversal journal)
+- [ ] Payroll period → run → calculate → approve → pay (salary journal); trial balance / ledger / cashbook reconcile
+- [ ] Online payment: checkout → sandbox gateway → callback → invoice settled (needs gateway credentials)
+
+Operations:
+- [ ] Library issue/return/fine; transport allocation; hostel bed allocate/visitor/complaint
+- [ ] Inventory PR→PO→GRN→stock ledger; asset register
+- [ ] Notice publish → recipients; internal message; internal event RSVP
+- [ ] Issued document (TC/certificate) → `/verify-document/{token}` shows valid
+
+Security:
+- [ ] OTP login via email and SMS channel; session idle timeout; login throttle lockout
+- [ ] Permission-denied → `security_events` row; file download → `file_access_logs` row
+- [ ] Scheduled report runs via cron → CSV emailed + `export_batches` row
+
+## 8. Rollback
 
 - Code: redeploy previous release; migrations are additive — avoid
   `migrate:rollback` on prod unless a migration is known-bad
 - Data: restore from backup; audit_logs provide the change trail
 
-## 8. Known gaps at release
+## 9. Known gaps at release
 
-- SMS/email/push provider adapters not yet implemented (log tables exist)
-- SRS system tables created (migration 191) but webhook dispatch,
-  import pipeline, and background-job instrumentation not yet wired
+- Push notification provider not yet implemented (`push_subscriptions` table ready)
+- Email delivery is SMTP-only via `MAIL_MAILER`; no dedicated provider adapter
 - phpunit runs on SQLite `:memory:`; run one MySQL-backed test pass before release
+- Payment gateways and SMS providers need live credentials; drivers are
+  implemented and tested against faked HTTP — verify sandbox end-to-end
+  per gateway before enabling in production

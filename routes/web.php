@@ -191,6 +191,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         Route::get('/status/{transaction}', [\App\Http\Controllers\Payment\PaymentApiController::class, 'status'])->name('status');
         Route::post('/verify', [\App\Http\Controllers\Payment\PaymentApiController::class, 'verify'])->name('verify');
         Route::get('/result/{transaction}', [\App\Http\Controllers\Payment\PaymentResultController::class, 'show'])->name('result');
+        Route::get('/checkout/{invoice}', [\App\Http\Controllers\Payment\PaymentCheckoutController::class, 'show'])->name('checkout');
+        Route::post('/checkout/{invoice}', [\App\Http\Controllers\Payment\PaymentCheckoutController::class, 'store'])->name('checkout.store');
     });
 
     Route::get('/dashboard', [DashboardController::class, 'index'])

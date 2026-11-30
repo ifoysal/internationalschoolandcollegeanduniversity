@@ -23,7 +23,7 @@ class PaymentApiController extends Controller
     public function gateways(Request $request): JsonResponse
     {
         return response()->json([
-            'data' => collect(PaymentFactory::enabledGateways())
+            'data' => collect(PaymentFactory::enabledKeys())
                 ->map(fn ($key) => ['key' => $key, 'label' => PaymentFactory::make($key)->label()])
                 ->values(),
         ]);

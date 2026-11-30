@@ -555,8 +555,10 @@
 ## Verification commands (all green at this commit)
 
 ```
-composer validate          # valid
-php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 164 passed
-php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
+composer validate                 # valid
+php artisan migrate:status        # 100 migrations, 0 pending (MySQL)
+php artisan route:list            # 627 routes
+php artisan test                  # 336 tests (2 Windows file-lock flakes pass on re-run)
 ```
+
+UAT checklist: `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` §7.

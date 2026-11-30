@@ -15,6 +15,44 @@
 @endif
 
 <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body py-3">
+            <div class="small text-muted">{{ __('portal.payments.recon_paid') }}</div>
+            <div class="h5 mb-0">{{ $recon['paid_count'] }} <small class="text-muted">৳{{ number_format($recon['paid_poisha'] / 100, 0) }}</small></div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body py-3">
+            <div class="small text-muted">{{ __('portal.payments.recon_unsettled') }}</div>
+            <div class="h5 mb-0 {{ $recon['unsettled']->isNotEmpty() ? 'text-danger' : 'text-success' }}">{{ $recon['unsettled']->count() }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body py-3">
+            <div class="small text-muted">{{ __('portal.payments.recon_pending') }}</div>
+            <div class="h5 mb-0">{{ $recon['pending'] }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm"><div class="card-body py-3">
+            <div class="small text-muted">{{ __('portal.payments.recon_failed_7d') }}</div>
+            <div class="h5 mb-0 {{ $recon['failed_7d'] > 0 ? 'text-warning' : '' }}">{{ $recon['failed_7d'] }}</div>
+        </div></div>
+    </div>
+</div>
+
+@if ($recon['unsettled']->isNotEmpty())
+    <div class="alert alert-danger py-2">
+        <strong>{{ __('portal.payments.recon_warning') }}</strong>
+        <ul class="mb-0 small">
+            @foreach ($recon['unsettled'] as $u)
+                <li>{{ \Illuminate\Support\Str::limit($u->id, 12) }} · {{ $u->gateway }} · ৳{{ number_format($u->amount_poisha / 100, 2) }} · {{ $u->paid_at?->diffForHumans() }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="row g-3 mb-4">
     @foreach($gateways as $gw)
         <div class="col-md-6 col-xl-4">
             <div class="card border-0 shadow-sm h-100">
@@ -130,5 +168,36 @@
     @if($transactions->hasPages())
         <div class="card-footer bg-transparent">{{ $transactions->links() }}</div>
     @endif
+</div>
+
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-transparent fw-semibold">{{ __('portal.payments.recent_callbacks') }}</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>{{ __('portal.payments.col_gateway') }}</th>
+                    <th>{{ __('portal.payments.col_event') }}</th>
+                    <th>{{ __('portal.payments.col_signature') }}</th>
+                    <th>{{ __('portal.payments.col_processed') }}</th>
+                    <th>{{ __('portal.payments.col_received') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($callbacks as $cb)
+                    <tr>
+                        <td>{{ $cb->gateway }}</td>
+                        <td class="small font-monospace">{{ \Illuminate\Support\Str::limit((string) $cb->event_id, 24) }}</td>
+                        <td><span class="badge bg-{{ $cb->signature_ok ? 'success' : 'danger' }}">{{ $cb->signature_ok ? 'ok' : 'bad' }}</span></td>
+                        <td><span class="badge bg-{{ $cb->processed ? 'success' : 'warning text-dark' }}">{{ $cb->processed ? 'yes' : 'no' }}</span>
+                            @if($cb->error)<div class="small text-danger">{{ \Illuminate\Support\Str::limit($cb->error, 60) }}</div>@endif</td>
+                        <td class="small">{{ $cb->received_at?->format('d M H:i') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-center text-muted py-4">{{ __('portal.payments.no_callbacks') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 @endsection

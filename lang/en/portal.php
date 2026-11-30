@@ -474,6 +474,16 @@ return [
         'invalid_text' => 'This payment link is invalid or has expired.',
         'txn_ref' => 'Transaction ref',
         'amount' => 'Amount',
+        'checkout_title' => 'Pay Invoice Online',
+        'invoice' => 'Invoice',
+        'pay_now' => 'Pay Now',
+        'no_gateways' => 'No payment gateway is currently enabled. Please pay at the institution office.',
+        'recent_callbacks' => 'Recent gateway callbacks',
+        'no_callbacks' => 'No callbacks received yet.',
+        'col_event' => 'Event',
+        'col_signature' => 'Signature',
+        'col_processed' => 'Processed',
+        'col_received' => 'Received',
     ],
 
     'sms' => [

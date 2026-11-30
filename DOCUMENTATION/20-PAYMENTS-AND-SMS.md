@@ -79,6 +79,12 @@ with retries. Balance is queryable via `SmsService::balance()`.
 - **AlphaSMS** — `api-key`/`app-name` headers, dedicated `/otp` route
   with SMS fallback.
 
+**OTP delivery:** users can pick Email or SMS under `/security`
+(`otp_channel`); `OtpCodeNotification` routes `sms` through
+`SmsChannel` → `SmsService::queue()` → `SendSmsJob`. Requires
+`QUEUE_CONNECTION` worker running (`php artisan queue:work`) for
+delivery; `php artisan schedule:run` handles `payments:expire` hourly.
+
 ## Admin UI
 
 - `/admin/payment-gateways` (`integrations.manage`) — enable/disable
@@ -96,7 +102,13 @@ with retries. Balance is queryable via `SmsService::balance()`.
 | `GET /payments/status/{id}` | owner/staff | transaction state |
 | `POST /payments/verify` | owner/staff | force server verify |
 | `GET /payments/result/{id}` | owner/staff | result page |
+| `GET /payments/checkout/{invoice}` | owner/staff | gateway picker page |
+| `POST /payments/checkout/{invoice}` | owner/staff | initiate + redirect to hosted checkout |
 | `GET|POST /payments/callback/{gateway}` | public | gateway callback |
+
+Self-service students/guardians see a **Pay Now** button on unpaid
+invoices in `/me` → student card → fees table, leading to the
+checkout page.
 
 ## Logs
 

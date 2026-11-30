@@ -39,13 +39,20 @@
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" id="otp_enabled"
                                name="otp_enabled" value="1" {{ $user->otp_enabled ? 'checked' : '' }}
-                               {{ $user->email ? '' : 'disabled' }}>
+                               {{ ($user->email || $user->phone) ? '' : 'disabled' }}>
                         <label class="form-check-label" for="otp_enabled">
                             {{ $user->otp_enabled ? __('auth.otp.disable_label') : __('auth.otp.enable_label') }}
                         </label>
                     </div>
-                    @unless ($user->email)
-                        <div class="alert alert-warning py-2 small">{{ __('auth.otp.requires_email') }}</div>
+                    <div class="mb-3" style="max-width:220px">
+                        <label for="otp_channel" class="form-label small">{{ __('auth.otp.channel_label') }}</label>
+                        <select class="form-select form-select-sm" id="otp_channel" name="otp_channel">
+                            <option value="email" @selected(($user->otp_channel ?? 'email') === 'email')>{{ __('auth.otp.channel_email') }}</option>
+                            <option value="sms" @selected(($user->otp_channel ?? 'email') === 'sms')>{{ __('auth.otp.channel_sms') }}</option>
+                        </select>
+                    </div>
+                    @unless ($user->email || $user->phone)
+                        <div class="alert alert-warning py-2 small">{{ __('auth.otp.requires_contact') }}</div>
                     @endunless
 
                     <div class="mb-3">

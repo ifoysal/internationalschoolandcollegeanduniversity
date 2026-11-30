@@ -41,10 +41,24 @@ class PaymentGatewayAdminController extends Controller
             ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
             ->latest()->paginate(20)->withQueryString();
 
+        // Reconciliation: paid gateway transactions must all be settled
+        // into receipts (payment_id set by InvoiceSettlementService).
+        $paidTxns = PaymentTransaction::where('status', 'paid');
+        $recon = [
+            'paid_count' => (clone $paidTxns)->count(),
+            'paid_poisha' => (int) (clone $paidTxns)->sum('amount_poisha'),
+            'unsettled' => (clone $paidTxns)->whereNull('payment_id')->limit(20)->get(),
+            'failed_7d' => PaymentTransaction::where('status', 'failed')->where('updated_at', '>=', now()->subDays(7))->count(),
+            'pending' => PaymentTransaction::whereIn('status', ['initiated', 'pending'])->count(),
+        ];
+
         return view('admin.payments.gateways', [
             'gateways' => $rows,
             'transactions' => $transactions,
-            'enabled' => PaymentFactory::enabledGateways(),
+            'recon' => $recon,
+            'callbacks' => \App\Models\PaymentCallback::with('transaction:id,gateway,status')
+                ->latest('received_at')->limit(20)->get(),
+            'enabled' => PaymentFactory::enabledKeys(),
         ]);
     }
 

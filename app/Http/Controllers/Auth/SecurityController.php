@@ -23,6 +23,7 @@ class SecurityController extends Controller
 
         $data = $request->validate([
             'otp_enabled' => ['nullable', 'boolean'],
+            'otp_channel' => ['nullable', 'in:email,sms'],
             'current_password' => ['required', 'string'],
         ]);
 
@@ -33,11 +34,17 @@ class SecurityController extends Controller
         }
 
         $enabled = $request->boolean('otp_enabled');
+        $channel = $data['otp_channel'] ?? $user->otp_channel ?? 'email';
 
-        if ($enabled && ! $user->otp_enabled && ! $user->email) {
-            throw ValidationException::withMessages([
-                'otp_enabled' => __('auth.otp.requires_email'),
-            ]);
+        if ($enabled) {
+            $missing = $channel === 'sms' ? ! $user->phone : ! $user->email;
+            if ($missing) {
+                throw ValidationException::withMessages([
+                    'otp_enabled' => $channel === 'sms'
+                        ? __('auth.otp.requires_phone')
+                        : __('auth.otp.requires_email'),
+                ]);
+            }
         }
 
         if ($enabled === (bool) $user->otp_enabled) {
@@ -46,7 +53,7 @@ class SecurityController extends Controller
 
         $user->forceFill([
             'otp_enabled' => $enabled,
-            'otp_channel' => 'email',
+            'otp_channel' => $channel,
         ])->save();
 
         Audit::record($enabled ? 'auth.otp_enabled' : 'auth.otp_disabled', $user);

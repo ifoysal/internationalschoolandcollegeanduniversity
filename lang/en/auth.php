@@ -49,6 +49,11 @@ return [
         'line_expiry' => 'This code expires in :minutes minutes.',
         'line_ignore' => 'If you did not attempt to sign in, you can ignore this email.',
         'sms_body' => 'Your verification code is :code. It expires in :minutes minutes. Do not share it with anyone.',
+        'channel_label' => 'Delivery channel',
+        'channel_email' => 'Email',
+        'channel_sms' => 'SMS',
+        'requires_phone' => 'A phone number is required to enable SMS OTP sign-in.',
+        'requires_contact' => 'An email address or phone number is required to enable OTP sign-in.',
     ],
 
 ];
