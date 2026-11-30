@@ -206,6 +206,78 @@ class SelfServiceTest extends TestCase
         $this->assertNotNull($response->viewData('data')['employee']);
     }
 
+    public function test_employee_can_apply_for_leave_from_self_portal(): void
+    {
+        $user = $this->makeUser('teacher');
+        $role = $user->roles()->first();
+        $permission = \App\Models\Permission::firstOrCreate(
+            ['key' => 'leave.apply'], ['module' => 'hr', 'description' => 'leave.apply'],
+        );
+        $role->permissions()->attach($permission->id);
+        $user->flushAuthzCache();
+
+        Employee::create([
+            'user_id' => $user->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-L1', 'status' => 'active',
+        ]);
+        $type = \App\Models\LeaveType::create([
+            'campus_id' => null, 'code' => 'CL', 'name_en' => 'Casual Leave',
+            'is_paid' => true, 'max_days' => 10,
+        ]);
+
+        $response = $this->actingAs($user)->post(route('self.leave.store'), [
+            'leave_type_id' => $type->id,
+            'from_date' => '2026-03-01',
+            'to_date' => '2026-03-03',
+            'reason' => 'Family function',
+        ]);
+
+        $response->assertRedirect(route('self.dashboard'));
+        $this->assertDatabaseHas('leave_applications', [
+            'applicant_user_id' => $user->id,
+            'leave_type_id' => $type->id,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_leave_apply_requires_permission_and_employee_record(): void
+    {
+        // No employee record → 404 even with permission.
+        $user = $this->makeUser('teacher');
+        $role = $user->roles()->first();
+        $permission = \App\Models\Permission::firstOrCreate(
+            ['key' => 'leave.apply'], ['module' => 'hr', 'description' => 'leave.apply'],
+        );
+        $role->permissions()->attach($permission->id);
+        $user->flushAuthzCache();
+        $type = \App\Models\LeaveType::create([
+            'campus_id' => null, 'code' => 'CL', 'name_en' => 'Casual', 'is_paid' => true,
+        ]);
+
+        $this->actingAs($user)->post(route('self.leave.store'), [
+            'leave_type_id' => $type->id,
+            'from_date' => '2026-03-01',
+            'to_date' => '2026-03-02',
+        ])->assertNotFound();
+
+        // Employee exists but no permission → 403.
+        Employee::create([
+            'user_id' => $user->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-L2', 'status' => 'active',
+        ]);
+        $plain = $this->makeUser('staff');
+        Employee::create([
+            'user_id' => $plain->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-L3', 'status' => 'active',
+        ]);
+
+        $this->actingAs($plain)->post(route('self.leave.store'), [
+            'leave_type_id' => $type->id,
+            'from_date' => '2026-03-01',
+            'to_date' => '2026-03-02',
+        ])->assertForbidden();
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');

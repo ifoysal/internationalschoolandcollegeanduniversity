@@ -24,4 +24,7 @@ class LeaveApplication extends UlidModel
     {
         return $this->belongsTo(Employee::class);
     }
+
+    public function applicant(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "applicant_user_id"); }
+    public function approvals(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(LeaveApproval::class, "application_id"); }
 }

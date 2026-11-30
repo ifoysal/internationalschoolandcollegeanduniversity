@@ -117,6 +117,8 @@ return [
                     ['label' => 'portal.nav.employees', 'route' => 'admin.employees.index', 'permission' => 'employees.view', 'icon' => 'person-badge', 'match' => 'admin.employees.*'],
                     ['label' => 'portal.nav.designations', 'route' => 'admin.designations.index', 'permission' => 'employees.view', 'icon' => 'award', 'match' => 'admin.designations.*'],
                     ['label' => 'portal.nav.teacher_assignments', 'route' => 'admin.teacher-assignments.index', 'permission' => 'teaching.view', 'icon' => 'person-workspace', 'match' => 'admin.teacher-assignments.*'],
+                    ['label' => 'portal.nav.leave_types', 'route' => 'admin.leave-types.index', 'permission' => 'leave.view', 'icon' => 'calendar-minus', 'match' => 'admin.leave-types.*'],
+                    ['label' => 'portal.nav.leave_applications', 'route' => 'admin.leave-applications.index', 'permission' => 'leave.view', 'icon' => 'calendar-x', 'match' => 'admin.leave-applications.*'],
                 ]],
                 ['key' => 'portal.nav.students', 'items' => [
                     ['label' => 'portal.nav.students', 'route' => 'admin.students.index', 'permission' => 'students.view', 'icon' => 'mortarboard', 'match' => 'admin.students.*'],
@@ -140,6 +142,11 @@ return [
                         ['label' => 'portal.nav.assessment_schemes', 'route' => 'admin.assessment-schemes.index', 'permission' => 'curricula.view', 'match' => 'admin.assessment-schemes.*'],
                     ]],
                     ['label' => 'portal.nav.policies', 'route' => 'admin.policies.index', 'permission' => 'programs.view', 'icon' => 'file-earmark-text', 'match' => 'admin.policies.*'],
+                ]],
+                ['key' => 'portal.nav.operations', 'items' => [
+                    ['label' => 'portal.nav.routines', 'route' => 'admin.routines.index', 'permission' => 'teaching.view', 'icon' => 'calendar-week', 'match' => 'admin.routines.*'],
+                    ['label' => 'portal.nav.attendance', 'route' => 'admin.attendance.index', 'permission' => 'attendance.view', 'icon' => 'check2-square', 'match' => 'admin.attendance.*'],
+                    ['label' => 'portal.nav.exam_sessions', 'route' => 'admin.exam-sessions.index', 'permission' => 'exams.view', 'icon' => 'journal-check', 'match' => ['admin.exam-sessions.*', 'admin.exams.*', 'admin.marks.*', 'admin.results.*']],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],

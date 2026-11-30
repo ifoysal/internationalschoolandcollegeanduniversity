@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AssessmentSchemeController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\ClassRoutineController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DesignationController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\Admin\MarkEntryController;
 use App\Http\Controllers\Admin\ResultController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
+use App\Http\Controllers\Admin\LeaveApplicationController;
+use App\Http\Controllers\Admin\LeaveTypeController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\PolicyController;
 use App\Http\Controllers\Admin\ProgramController;
@@ -111,6 +114,9 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
     // Self-service portal (student / parent / teacher / staff).
     Route::get('/me', [\App\Http\Controllers\SelfService\MeController::class, 'dashboard'])
         ->name('self.dashboard');
+    Route::post('/me/leave', [\App\Http\Controllers\SelfService\MeController::class, 'applyLeave'])
+        ->middleware('permission:leave.apply')
+        ->name('self.leave.store');
 
     // Portal workspace switching (role/campus context).
     Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
@@ -362,6 +368,41 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/teacher-assignments/{teacherAssignment}/edit', [TeacherAssignmentController::class, 'edit'])->name('teacher-assignments.edit');
             Route::put('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'update'])->name('teacher-assignments.update');
             Route::delete('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'destroy'])->name('teacher-assignments.destroy');
+        });
+
+        // Class routines / timetable (Phase 5). Manage routes register first so
+        // /create is not captured by the {classRoutine} wildcard.
+        Route::middleware('permission:teaching.manage')->group(function () {
+            Route::get('/routines/create', [ClassRoutineController::class, 'create'])->name('routines.create');
+            Route::post('/routines', [ClassRoutineController::class, 'store'])->name('routines.store');
+            Route::get('/routines/{classRoutine}/edit', [ClassRoutineController::class, 'edit'])->name('routines.edit');
+            Route::put('/routines/{classRoutine}', [ClassRoutineController::class, 'update'])->name('routines.update');
+            Route::post('/routines/{classRoutine}/periods', [ClassRoutineController::class, 'storePeriod'])->name('routines.periods.store');
+            Route::delete('/routines/{classRoutine}/periods/{routinePeriod}', [ClassRoutineController::class, 'destroyPeriod'])->name('routines.periods.destroy');
+        });
+        Route::middleware('permission:teaching.view')->group(function () {
+            Route::get('/routines', [ClassRoutineController::class, 'index'])->name('routines.index');
+            Route::get('/routines/{classRoutine}', [ClassRoutineController::class, 'show'])->name('routines.show');
+        });
+
+        // Leave management (Phase 5)
+        Route::middleware('permission:leave.apply')->group(function () {
+            Route::get('/leave-applications/create', [LeaveApplicationController::class, 'create'])->name('leave-applications.create');
+            Route::post('/leave-applications', [LeaveApplicationController::class, 'store'])->name('leave-applications.store');
+        });
+        Route::middleware('permission:leave.view')->group(function () {
+            Route::get('/leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
+            Route::get('/leave-applications', [LeaveApplicationController::class, 'index'])->name('leave-applications.index');
+            Route::get('/leave-applications/{leaveApplication}', [LeaveApplicationController::class, 'show'])->name('leave-applications.show');
+        });
+        Route::middleware('permission:leave.manage')->group(function () {
+            Route::get('/leave-types/create', [LeaveTypeController::class, 'create'])->name('leave-types.create');
+            Route::post('/leave-types', [LeaveTypeController::class, 'store'])->name('leave-types.store');
+            Route::get('/leave-types/{leaveType}/edit', [LeaveTypeController::class, 'edit'])->name('leave-types.edit');
+            Route::put('/leave-types/{leaveType}', [LeaveTypeController::class, 'update'])->name('leave-types.update');
+        });
+        Route::middleware('permission:leave.approve')->group(function () {
+            Route::post('/leave-applications/{leaveApplication}/decide', [LeaveApplicationController::class, 'decide'])->name('leave-applications.decide');
         });
 
         // Attendance sessions (Phase 5)

@@ -14,4 +14,6 @@ class LeaveType extends UlidModel
     {
         return ['is_paid' => 'boolean'];
     }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
 }

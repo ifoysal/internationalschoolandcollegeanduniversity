@@ -96,6 +96,7 @@ class PermissionSeeder extends Seeder
         ['attendance.approve', 'attendance', 'Approve attendance corrections'],
         ['leave.view', 'hr', 'View leave applications'],
         ['leave.apply', 'hr', 'Apply for leave'],
+        ['leave.manage', 'hr', 'Manage leave types'],
         ['leave.approve', 'hr', 'Approve leave applications'],
         // Examinations & results (Phase 6)
         ['exams.view', 'exams', 'View examination sessions and exams'],

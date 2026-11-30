@@ -121,6 +121,11 @@ class SelfServiceService
             ->latest()
             ->get();
 
-        return ['employee' => $employee, 'assignments' => $assignments];
+        $leaveTypes = \App\Models\LeaveType::query()
+            ->where(fn ($q) => $q->whereNull('campus_id')->orWhere('campus_id', $employee->campus_id))
+            ->orderBy('code')
+            ->get(['id', 'code', 'name_en']);
+
+        return ['employee' => $employee, 'assignments' => $assignments, 'leaveTypes' => $leaveTypes];
     }
 }

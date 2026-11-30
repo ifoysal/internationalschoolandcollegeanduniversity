@@ -203,7 +203,15 @@
   student_exam_results (total, GPA mean of grade points, pass/fail);
   publish creates result_publications (results.approve). Results
   page shows per-subject marks + letters + GPA + status.
-  **156/156 tests pass.**
+- Class routines: CRUD (campus+year+section cascade — section must
+  match both campus and academic year) + period grid UI
+  (weekday 1=Sat..7=Fri × period_no, subject/teacher/room/times,
+  duplicate slot rejection, campus-validated employee/room).
+- Leave management: leave_types CRUD (global or campus-scoped,
+  new leave.manage permission granted to HR role), applications
+  index/show (campus+own visibility), submit on behalf of employee,
+  approve/reject decisions recorded in leave_approvals (single
+  decision enforced). **164/164 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -226,6 +234,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 156 passed
+php artisan test           # 164 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

@@ -213,7 +213,7 @@ class RoleSeeder extends Seeder
             'name_bn' => 'মানবসম্পদ ব্যবস্থাপক',
             'permissions' => [
                 'campus.view', 'users.view', 'employees.view', 'employees.manage',
-                'leave.view', 'leave.approve', 'attendance.view',
+                'leave.view', 'leave.manage', 'leave.approve', 'attendance.view',
                 'files.view', 'files.upload',
             ],
         ],

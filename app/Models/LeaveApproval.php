@@ -10,4 +10,7 @@ class LeaveApproval extends UlidModel
 
     protected $guarded = [];
 
+
+    public function application(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(LeaveApplication::class, "application_id"); }
+    public function approver(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "approver_user_id"); }
 }

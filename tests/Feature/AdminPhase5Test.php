@@ -586,4 +586,120 @@ class AdminPhase5Test extends TestCase
         $this->actingAs($calculator)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results")
             ->assertOk()->assertSee('Published');
     }
+
+    public function test_class_routine_and_periods(): void
+    {
+        $manager = $this->userWithPermissions(['teaching.view', 'teaching.manage'], $this->campusA->id);
+
+        $level = EducationLevel::create(['code' => 'sec5', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'SCI5', 'name_en' => 'Science', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class 9', 'sequence' => 9,
+        ]);
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $section = Section::create([
+            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A', 'status' => 'active',
+        ]);
+        $subject = Subject::create(['code' => 'PHY', 'name_en' => 'Physics']);
+        $employee = $this->makeEmployee($this->campusA->id);
+
+        // Section must match campus AND year.
+        $year2 = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2027',
+            'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31',
+        ]);
+        $this->actingAs($manager)->post('/admin/routines', [
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year2->id,
+            'section_id' => $section->id, 'name' => 'Wrong year',
+        ])->assertSessionHasErrors('section_id');
+
+        $this->actingAs($manager)->post('/admin/routines', [
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year->id,
+            'section_id' => $section->id, 'name' => 'Morning',
+        ])->assertRedirect();
+
+        $routine = \App\Models\ClassRoutine::firstOrFail();
+
+        // Add a period.
+        $this->actingAs($manager)->post("/admin/routines/{$routine->id}/periods", [
+            'weekday' => 3, 'period_no' => 1, 'subject_id' => $subject->id,
+            'employee_id' => $employee->id, 'starts_at' => '08:00', 'ends_at' => '08:45',
+        ])->assertRedirect(route('admin.routines.show', $routine));
+        $this->assertDatabaseHas('routine_periods', ['routine_id' => $routine->id, 'weekday' => 3, 'period_no' => 1]);
+
+        // Duplicate slot rejected.
+        $this->actingAs($manager)->post("/admin/routines/{$routine->id}/periods", [
+            'weekday' => 3, 'period_no' => 1, 'subject_id' => $subject->id,
+        ])->assertSessionHasErrors('period_no');
+
+        // Employee from another campus rejected.
+        $empB = $this->makeEmployee($this->campusB->id, 'E-B9');
+        $this->actingAs($manager)->post("/admin/routines/{$routine->id}/periods", [
+            'weekday' => 4, 'period_no' => 1, 'employee_id' => $empB->id,
+        ])->assertSessionHasErrors('employee_id');
+
+        // Timetable renders.
+        $this->actingAs($manager)->get("/admin/routines/{$routine->id}")
+            ->assertOk()->assertSee('Physics')->assertSee('Monday');
+    }
+
+    public function test_leave_type_application_and_approval(): void
+    {
+        $hr = $this->userWithPermissions(['leave.view', 'leave.manage', 'leave.apply', 'leave.approve'], $this->campusA->id);
+        $employee = $this->makeEmployee($this->campusA->id);
+
+        // Leave type (global).
+        $this->actingAs($hr)->post('/admin/leave-types', [
+            'code' => 'CL', 'name_en' => 'Casual Leave', 'is_paid' => '1', 'max_days' => 10,
+        ])->assertRedirect(route('admin.leave-types.index'));
+        $type = \App\Models\LeaveType::where('code', 'CL')->firstOrFail();
+        $this->assertTrue($type->is_paid);
+
+        // Application on behalf of the employee's linked user (employee has no user — applicant required).
+        $applicant = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        $this->actingAs($hr)->post('/admin/leave-applications', [
+            'applicant_user_id' => $applicant->id,
+            'employee_id' => $employee->id,
+            'leave_type_id' => $type->id,
+            'from_date' => '2026-03-01', 'to_date' => '2026-03-03',
+            'reason' => 'Family event',
+        ])->assertRedirect(route('admin.leave-applications.index'));
+
+        $application = \App\Models\LeaveApplication::firstOrFail();
+        $this->assertSame('pending', $application->status);
+
+        // Backwards date range rejected.
+        $this->actingAs($hr)->post('/admin/leave-applications', [
+            'applicant_user_id' => $applicant->id,
+            'leave_type_id' => $type->id,
+            'from_date' => '2026-03-10', 'to_date' => '2026-03-05',
+        ])->assertSessionHasErrors('to_date');
+
+        // Approve.
+        $this->actingAs($hr)->post("/admin/leave-applications/{$application->id}/decide", [
+            'decision' => 'approved', 'note' => 'Enjoy',
+        ])->assertRedirect(route('admin.leave-applications.show', $application));
+
+        $this->assertSame('approved', $application->fresh()->status);
+        $this->assertDatabaseHas('leave_approvals', [
+            'application_id' => $application->id, 'decision' => 'approved',
+        ]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'leave.approved', 'subject_id' => $application->id]);
+
+        // Second decision blocked.
+        $this->actingAs($hr)->post("/admin/leave-applications/{$application->id}/decide", [
+            'decision' => 'rejected',
+        ])->assertForbidden();
+    }
 }
