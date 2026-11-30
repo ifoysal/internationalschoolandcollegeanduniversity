@@ -8,7 +8,7 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
-| 1 | Core foundation: org, identity, RBAC, audit | 🟡 Schema + models + seeders done; auth flows, portals, policies, middleware pending |
+| 1 | Core foundation: org, identity, RBAC, audit | 🟡 Schema, models, seeders, login/logout, throttling, forced password change, permission middleware done; OTP/2FA/session registry UI, campus ScopeService, portal layouts pending |
 | 2 | Public website & CMS | ⬜ Not started |
 | 3 | Academic & curriculum engine | ⬜ Not started |
 | 4 | Admission & SIS | ⬜ Not started |
@@ -41,16 +41,35 @@
 - `UlidModel` base class; ULID PKs verified by test.
 - Tests: `tests/Feature/CoreIdentityTest.php` — 6 tests covering ULID keys,
   unique phone/email, seeded RBAC, role-window expiry, campus-assignment
-  uniqueness, audit-log shape. **8/8 tests pass** (incl. skeleton tests).
+  uniqueness, audit-log shape.
+- Auth (verified): phone-or-email + password login with RateLimiter
+  throttling (5 attempts/5min), login history recording, inactive-account
+  block, remember-me, logout, forced password change flow
+  (`must_change_password` → `/change-password`).
+- Middleware: `permission:` alias (any-of permission check via
+  `User::hasPermission`, super_admin bypass), `password.changed` guard.
+- Routes: `/`, `/login`, `/logout`, `/change-password`, `/dashboard`,
+  `/admin/dashboard` (gated by `institution.view`).
+- UI: guest + app Blade layouts, login/change-password/dashboard views,
+  vendored Bootstrap 5.3.3 (`public/vendor/bootstrap/`), design tokens in
+  `public/css/app.css` (navy/teal/gold/neutral palette).
+- Lang: `lang:publish` done; `auth.inactive`, `passwords.changed` keys added.
+- Tests: `tests/Feature/AuthFlowTest.php` — 11 tests covering guest
+  redirect, email+phone login, wrong password + history, throttle lockout,
+  suspended account, forced password change, logout, permission 403/200.
+  **19/19 tests pass.**
 
 ## Known limitations / next tasks (Phase 1 remainder)
 
-- No login UI or auth controllers yet — only stock `/` welcome page.
-- `hasPermission` is a model helper; `permission` middleware, Gates/Policies,
-  and `ScopeService` for campus enforcement not yet built.
+- OTP verification, TOTP 2FA, session registry UI (`user_sessions` writes),
+  device revocation not yet wired.
+- `hasPermission` is a model helper; campus data-scope `ScopeService` and
+  Policies not yet built — `permission` middleware checks permission only,
+  not campus scope.
+- No dedicated portal logins (`/admin/login`, `/teacher/login`, …) yet —
+  single `/login` for all identities; portal separation comes with Phase 5.
 - `user_roles.department_id` FK deferred until `departments` exists (Phase 3).
-- OTP, session registry writes, login history recording not yet wired to auth.
-- No portal route files or layouts yet.
+- No campus/department management UI yet (CRUD for org entities pending).
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a
   dedicated CI check before release.
 
@@ -59,6 +78,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 8 passed
-php artisan route:list     # /, /up, storage routes
+php artisan test           # 19 passed
+php artisan route:list     # /, /login, /logout, /change-password, /dashboard, /admin/dashboard, /up, storage
 ```

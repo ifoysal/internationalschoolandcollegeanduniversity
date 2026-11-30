@@ -1,0 +1,52 @@
+/* Institutional ERP design tokens */
+:root {
+    --erp-navy: #102B46;
+    --erp-teal: #147D83;
+    --erp-gold: #E5B65C;
+    --erp-neutral: #F3F6F9;
+    --erp-ink: #1c2733;
+}
+
+body {
+    background-color: var(--erp-neutral);
+    color: var(--erp-ink);
+    font-family: "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+.erp-navbar {
+    background-color: var(--erp-navy);
+}
+
+.erp-navbar .navbar-brand,
+.erp-navbar .nav-link {
+    color: #fff;
+}
+
+.erp-navbar .nav-link:hover,
+.erp-navbar .nav-link:focus {
+    color: var(--erp-gold);
+}
+
+.erp-brand {
+    color: var(--erp-teal);
+    font-weight: 700;
+}
+
+.erp-card {
+    border: 0;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(16, 43, 70, 0.08);
+}
+
+.erp-login-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--erp-navy) 0%, var(--erp-teal) 100%);
+}
+
+.erp-login-card {
+    width: 100%;
+    max-width: 420px;
+}
