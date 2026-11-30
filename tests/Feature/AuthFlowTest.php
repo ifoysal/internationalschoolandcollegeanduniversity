@@ -140,14 +140,14 @@ class AuthFlowTest extends TestCase
     {
         $user = $this->makeUser();
 
-        $this->actingAs($user)->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($user)->get('/admin/campuses')->assertForbidden();
     }
 
     public function test_permission_middleware_allows_granted_permission(): void
     {
         $permission = Permission::create([
-            'key' => 'institution.view',
-            'module' => 'institution',
+            'key' => 'campus.view',
+            'module' => 'campus',
             'description' => 'test',
         ]);
         $role = Role::create([
@@ -165,6 +165,6 @@ class AuthFlowTest extends TestCase
             'starts_on' => now()->toDateString(),
         ]);
 
-        $this->actingAs($user)->get('/admin/dashboard')->assertOk();
+        $this->actingAs($user)->get('/admin/campuses')->assertOk();
     }
 }

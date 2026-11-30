@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\BuildingController;
+use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\DashboardController;
@@ -30,10 +33,31 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
-    // Institution administration portal (Phase 1 entry point).
-    Route::prefix('admin')->name('admin.')->middleware('permission:institution.view')
-        ->group(function () {
-            Route::get('/dashboard', [DashboardController::class, 'index'])
-                ->name('dashboard');
+    // Institution administration portal.
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::middleware('permission:campus.create')->group(function () {
+            Route::get('/campuses/create', [CampusController::class, 'create'])->name('campuses.create');
+            Route::post('/campuses', [CampusController::class, 'store'])->name('campuses.store');
         });
+
+        Route::middleware('permission:campus.view')->group(function () {
+            Route::get('/campuses', [CampusController::class, 'index'])->name('campuses.index');
+            Route::get('/campuses/{campus}', [CampusController::class, 'show'])->name('campuses.show');
+        });
+
+        Route::middleware('permission:campus.update')->group(function () {
+            Route::get('/campuses/{campus}/edit', [CampusController::class, 'edit'])->name('campuses.edit');
+            Route::put('/campuses/{campus}', [CampusController::class, 'update'])->name('campuses.update');
+        });
+
+        Route::middleware('permission:building.manage')->group(function () {
+            Route::post('/campuses/{campus}/buildings', [BuildingController::class, 'store'])
+                ->name('campuses.buildings.store');
+            Route::post('/campuses/{campus}/rooms', [RoomController::class, 'store'])
+                ->name('campuses.rooms.store');
+        });
+    });
 });

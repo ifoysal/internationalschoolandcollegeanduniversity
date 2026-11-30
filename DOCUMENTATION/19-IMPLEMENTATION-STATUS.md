@@ -8,7 +8,7 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
-| 1 | Core foundation: org, identity, RBAC, audit | 🟡 Schema, models, seeders, login/logout, throttling, forced password change, permission middleware done; OTP/2FA/session registry UI, campus ScopeService, portal layouts pending |
+| 1 | Core foundation: org, identity, RBAC, audit | 🟡 Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, CampusPolicy, campus/building/room CRUD done; OTP/2FA, session registry UI, user management UI, portal logins pending |
 | 2 | Public website & CMS | ⬜ Not started |
 | 3 | Academic & curriculum engine | ⬜ Not started |
 | 4 | Admission & SIS | ⬜ Not started |
@@ -59,17 +59,31 @@
   suspended account, forced password change, logout, permission 403/200.
   **19/19 tests pass.**
 
+- Campus administration (verified):
+  - `App\Services\CampusScopeService` — unrestricted roles
+    (super_admin/institution_admin with unscoped assignment) vs scoped
+    (active `user_roles.campus_id` ∪ `user_campus_assignments`).
+  - `App\Policies\CampusPolicy` — permission + scope on view/update/manage.
+  - `App\Support\Audit` — append-only audit writer used by all mutations.
+  - Routes `/admin/campuses` (index/show/create/store/edit/update),
+    building & room creation under each campus; per-route permission
+    middleware; Blade views with modals; audit entries on create/update.
+  - `AuthorizesRequests` trait restored on base Controller.
+- Tests: `tests/Feature/AdminCampusTest.php` — 8 tests covering permission
+  gates, campus scoping (scoped/unscoped/super-admin), institution binding,
+  audit creation, unique campus code, building scope enforcement.
+  **27/27 tests pass.**
+
 ## Known limitations / next tasks (Phase 1 remainder)
 
 - OTP verification, TOTP 2FA, session registry UI (`user_sessions` writes),
   device revocation not yet wired.
-- `hasPermission` is a model helper; campus data-scope `ScopeService` and
-  Policies not yet built — `permission` middleware checks permission only,
-  not campus scope.
+- Campus scope enforced for campuses/buildings/rooms; other modules will
+  reuse `CampusScopeService` + Policies as they land.
+- No user-management UI yet (create/edit users, assign roles/campuses).
+- `user_roles.department_id` FK deferred until `departments` exists (Phase 3).
 - No dedicated portal logins (`/admin/login`, `/teacher/login`, …) yet —
   single `/login` for all identities; portal separation comes with Phase 5.
-- `user_roles.department_id` FK deferred until `departments` exists (Phase 3).
-- No campus/department management UI yet (CRUD for org entities pending).
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a
   dedicated CI check before release.
 
@@ -78,6 +92,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 19 passed
-php artisan route:list     # /, /login, /logout, /change-password, /dashboard, /admin/dashboard, /up, storage
+php artisan test           # 27 passed
+php artisan route:list     # auth + /admin/campuses/* + /up + storage
 ```
