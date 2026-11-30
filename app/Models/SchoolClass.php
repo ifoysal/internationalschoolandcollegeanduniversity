@@ -12,4 +12,13 @@ class SchoolClass extends UlidModel
     {
         return ['sequence' => 'integer'];
     }
+    public function program(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Program::class);
+    }
+
+    public function sections(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Section::class);
+    }
 }

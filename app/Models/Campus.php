@@ -40,4 +40,18 @@ class Campus extends UlidModel
     {
         return $this->hasMany(UserCampusAssignment::class);
     }
+    public function faculties(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Faculty::class);
+    }
+
+    public function departments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Department::class);
+    }
+
+    public function programs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Program::class);
+    }
 }

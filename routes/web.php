@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -74,6 +77,37 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::middleware('permission:users.update')->group(function () {
             Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
             Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        });
+
+        // Academic structure.
+        Route::middleware('permission:academic_years.view')->group(function () {
+            Route::get('/academic-years', [AcademicYearController::class, 'index'])->name('academic-years.index');
+        });
+        Route::middleware('permission:academic_years.manage')->group(function () {
+            Route::get('/academic-years/create', [AcademicYearController::class, 'create'])->name('academic-years.create');
+            Route::post('/academic-years', [AcademicYearController::class, 'store'])->name('academic-years.store');
+            Route::get('/academic-years/{academicYear}/edit', [AcademicYearController::class, 'edit'])->name('academic-years.edit');
+            Route::put('/academic-years/{academicYear}', [AcademicYearController::class, 'update'])->name('academic-years.update');
+        });
+
+        Route::middleware('permission:faculties.view')->group(function () {
+            Route::get('/faculties', [FacultyController::class, 'index'])->name('faculties.index');
+        });
+        Route::middleware('permission:faculties.manage')->group(function () {
+            Route::get('/faculties/create', [FacultyController::class, 'create'])->name('faculties.create');
+            Route::post('/faculties', [FacultyController::class, 'store'])->name('faculties.store');
+            Route::get('/faculties/{faculty}/edit', [FacultyController::class, 'edit'])->name('faculties.edit');
+            Route::put('/faculties/{faculty}', [FacultyController::class, 'update'])->name('faculties.update');
+        });
+
+        Route::middleware('permission:departments.view')->group(function () {
+            Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
+        });
+        Route::middleware('permission:departments.manage')->group(function () {
+            Route::get('/departments/create', [DepartmentController::class, 'create'])->name('departments.create');
+            Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
+            Route::get('/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
+            Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
         });
     });
 });

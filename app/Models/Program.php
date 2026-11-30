@@ -12,4 +12,18 @@ class Program extends UlidModel
     {
         return ['duration_terms' => 'integer', 'total_credits' => 'integer'];
     }
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
+
+    public function department(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function classes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SchoolClass::class);
+    }
 }

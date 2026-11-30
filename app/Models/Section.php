@@ -12,4 +12,13 @@ class Section extends UlidModel
     {
         return ['capacity' => 'integer'];
     }
+    public function class(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SchoolClass::class, "class_id");
+    }
+
+    public function academicYear(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class);
+    }
 }

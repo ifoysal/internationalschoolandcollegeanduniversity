@@ -1,0 +1,134 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\Campus;
+use App\Models\Department;
+use App\Models\Faculty;
+use App\Models\Institution;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AdminAcademicTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Institution $institution;
+
+    private Campus $campusA;
+
+    private Campus $campusB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->institution = Institution::create(['name_en' => 'Test Inst', 'status' => 'active']);
+        $this->campusA = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'A',
+            'name_en' => 'Campus A', 'type' => 'mixed', 'status' => 'active',
+        ]);
+        $this->campusB = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'B',
+            'name_en' => 'Campus B', 'type' => 'mixed', 'status' => 'active',
+        ]);
+    }
+
+    private function userWithPermissions(array $permissionKeys, ?string $scopedCampusId = null): User
+    {
+        $role = Role::create([
+            'institution_id' => null, 'key' => 'test_'.uniqid(),
+            'name' => 'Test Role', 'is_system' => false,
+        ]);
+        foreach ($permissionKeys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['key' => $key],
+                ['module' => explode('.', $key)[0], 'description' => $key],
+            );
+            $role->permissions()->attach($permission->id);
+        }
+        $user = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'campus_id' => $scopedCampusId,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
+    }
+
+    public function test_academic_year_store_creates_terms(): void
+    {
+        $user = $this->userWithPermissions(['academic_years.manage']);
+
+        $this->actingAs($user)->post('/admin/academic-years', [
+            'name' => '2026', 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+            'status' => 'open',
+            'terms' => [
+                ['name' => 'First Term', 'kind' => 'term', 'starts_on' => '2026-01-05', 'ends_on' => '2026-04-30', 'sequence' => 1],
+                ['name' => 'Second Term', 'kind' => 'term', 'starts_on' => '2026-05-05', 'ends_on' => '2026-09-30', 'sequence' => 2],
+            ],
+        ])->assertRedirect(route('admin.academic-years.index'));
+
+        $year = AcademicYear::where('name', '2026')->firstOrFail();
+        $this->assertSame($this->institution->id, $year->institution_id);
+        $this->assertSame(2, $year->terms()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'academic_year.create', 'subject_id' => $year->id]);
+    }
+
+    public function test_academic_year_index_scoped_to_institution(): void
+    {
+        $other = Institution::create(['name_en' => 'Other', 'status' => 'active']);
+        AcademicYear::create([
+            'institution_id' => $other->id, 'name' => 'OTHER',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => 'MINE',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+
+        $user = $this->userWithPermissions(['academic_years.view']);
+        $response = $this->actingAs($user)->get('/admin/academic-years');
+        $response->assertSee('MINE')->assertDontSee('OTHER');
+    }
+
+    public function test_faculty_store_scoped_to_allowed_campus(): void
+    {
+        $manager = $this->userWithPermissions(['faculties.manage'], $this->campusA->id);
+
+        $this->actingAs($manager)->post('/admin/faculties', [
+            'campus_id' => $this->campusB->id, 'code' => 'X', 'name_en' => 'Out of scope',
+        ])->assertForbidden();
+
+        $this->actingAs($manager)->post('/admin/faculties', [
+            'campus_id' => $this->campusA->id, 'code' => 'SCI', 'name_en' => 'Science',
+        ])->assertRedirect(route('admin.faculties.index'));
+
+        $this->assertDatabaseHas('faculties', ['campus_id' => $this->campusA->id, 'code' => 'SCI']);
+    }
+
+    public function test_department_rejects_faculty_from_other_campus(): void
+    {
+        $facultyB = Faculty::create(['campus_id' => $this->campusB->id, 'code' => 'F', 'name_en' => 'F']);
+        $admin = $this->userWithPermissions(['departments.manage']);
+        // Unrestricted: give super_admin-like scope via campus assignment on both campuses.
+        $admin->campusAssignments()->create(['campus_id' => $this->campusA->id, 'access_level' => 'admin']);
+        $admin->campusAssignments()->create(['campus_id' => $this->campusB->id, 'access_level' => 'admin']);
+
+        $this->actingAs($admin)->post('/admin/departments', [
+            'campus_id' => $this->campusA->id, 'faculty_id' => $facultyB->id,
+            'code' => 'D1', 'name_en' => 'Dept',
+        ])->assertStatus(422);
+    }
+}

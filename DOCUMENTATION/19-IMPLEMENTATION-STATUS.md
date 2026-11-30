@@ -10,7 +10,7 @@
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | ⬜ Not started |
-| 3 | Academic & curriculum engine | 🟡 Full schema (27 tables) + models + reference seeders + permissions done; admin CRUD UI and model relations pending |
+| 3 | Academic & curriculum engine | 🟡 Schema + models + seeders done; admin CRUD for years/faculties/departments done; programs/classes/sections/subjects/curricula UI pending |
 | 4 | Admission & SIS | ⬜ Not started |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
@@ -92,8 +92,15 @@
 - Reference seeders: 6 education levels, 5 curricula (nctb, cambridge,
   edexcel, ib, university), 7 subject categories, 3 subject groups.
 - 15 new `academic.*`/`curricula.*` permissions seeded.
-- Phase 3 integrity tests: full chain creation, unique constraints,
-  seeded reference data. **37/37 tests pass.**
+- Admin CRUD (Phase 3): academic years with inline term management
+  (transactional sync), faculties and departments — all campus-scope
+  enforced via CampusScopeService, audit-logged, permission-gated.
+  Key Eloquent relations added (Campus→faculties/departments/programs,
+  Faculty→departments, Department→programs, Program→classes,
+  SchoolClass→sections, AcademicYear→terms, Section→class/year).
+- Phase 3 integrity + CRUD tests: full chain, unique constraints, seeded
+  data, year+terms creation, institution scoping, campus scope denial,
+  cross-campus faculty rejection. **41/41 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -116,6 +123,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 37 passed
+php artisan test           # 41 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
