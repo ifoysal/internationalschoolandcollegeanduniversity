@@ -9,6 +9,7 @@ use App\Models\Guardian;
 use App\Models\Student;
 use App\Models\StudentProfile;
 use App\Models\StudentStatusHistory;
+use App\Services\AccountProvisioningService;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -299,6 +300,62 @@ class StudentController extends Controller
         Audit::record('student.transfer_'.$decision, $transfer, null, ['status' => $transfer->status], $transfer->to_campus_id);
 
         return back()->with('status', 'Transfer '.$decision.'.');
+    }
+
+    public function provisionAccount(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'user_id' => ['nullable', 'string', 'exists:users,id'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'password' => ['nullable', 'string', 'min:8'],
+            'full_name_en' => ['nullable', 'string', 'max:190'],
+        ]);
+
+        $result = app(AccountProvisioningService::class)->provisionStudent($student, $data);
+
+        Audit::record('student.portal_account', $student, null, [
+            'user_id' => $result['user']->id,
+            'created' => $result['created'],
+        ]);
+
+        return redirect()->route('admin.students.show', $student)
+            ->with('status', 'Portal account ready.')
+            ->with('temp_password', $result['temp_password']);
+    }
+
+    public function provisionGuardianAccount(\Illuminate\Http\Request $request, Student $student, Guardian $guardian): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        // The guardian must actually be linked to this student.
+        abort_unless(
+            $student->guardianLinks()->where('guardian_id', $guardian->id)->exists(),
+            404,
+        );
+
+        $data = $request->validate([
+            'user_id' => ['nullable', 'string', 'exists:users,id'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'password' => ['nullable', 'string', 'min:8'],
+            'full_name_en' => ['nullable', 'string', 'max:190'],
+        ]);
+
+        $result = app(AccountProvisioningService::class)
+            ->provisionGuardian($guardian, $data, $student->institution_id);
+
+        Audit::record('student.guardian_portal_account', $student, null, [
+            'guardian_id' => $guardian->id,
+            'user_id' => $result['user']->id,
+            'created' => $result['created'],
+        ]);
+
+        return redirect()->route('admin.students.show', $student)
+            ->with('status', 'Guardian portal account ready.')
+            ->with('temp_password', $result['temp_password']);
     }
 
     private function authorizeStudent(Student $student): void

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \App\Http\Middleware\CheckPermission::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
             'portal.context' => \App\Http\Middleware\PortalContext::class,
+            'session.active' => \App\Http\Middleware\EnsureSessionActive::class,
             'locale' => \App\Http\Middleware\SetLocale::class,
         ]);
     })

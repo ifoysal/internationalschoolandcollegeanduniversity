@@ -14,6 +14,8 @@ use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
 use App\Http\Controllers\Admin\ExamController;
 use App\Http\Controllers\Admin\ExaminationSessionController;
+use App\Http\Controllers\Admin\MarkEntryController;
+use App\Http\Controllers\Admin\ResultController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
 use App\Http\Controllers\Admin\MessageController;
@@ -97,7 +99,7 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'password.changed', 'portal.context'])->group(function () {
+Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active'])->group(function () {
     Route::get('/change-password', [PasswordController::class, 'edit'])
         ->name('password.change');
     Route::put('/change-password', [PasswordController::class, 'update'])
@@ -276,6 +278,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::post('/students/{student}/medical-records', [StudentController::class, 'storeMedicalRecord'])->name('students.medical-records.store');
             Route::post('/students/{student}/transfers', [StudentController::class, 'storeTransfer'])->name('students.transfers.store');
             Route::post('/students/{student}/transfers/{transfer}', [StudentController::class, 'updateTransfer'])->name('students.transfers.update');
+            Route::post('/students/{student}/portal-account', [StudentController::class, 'provisionAccount'])->name('students.portal-account.store');
+            Route::post('/students/{student}/guardians/{guardian}/portal-account', [StudentController::class, 'provisionGuardianAccount'])->name('students.guardians.portal-account.store');
         });
         Route::middleware('permission:students.view')->group(function () {
             Route::get('/students', [StudentController::class, 'index'])->name('students.index');
@@ -388,10 +392,25 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::delete('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}', [ExamController::class, 'destroySubject'])->name('exams.subjects.destroy');
             Route::post('/exam-sessions/{examinationSession}/exams/{exam}/candidates/generate', [ExamController::class, 'generateCandidates'])->name('exams.candidates.generate');
         });
+        Route::middleware('permission:marks.enter')->group(function () {
+            Route::get('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}/marks', [MarkEntryController::class, 'sheet'])->name('marks.sheet');
+            Route::put('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}/marks', [MarkEntryController::class, 'update'])->name('marks.update');
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}/marks/submit', [MarkEntryController::class, 'submit'])->name('marks.submit');
+        });
+        Route::middleware('permission:marks.moderate')->group(function () {
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}/marks/moderate', [MarkEntryController::class, 'moderate'])->name('marks.moderate');
+        });
         Route::middleware('permission:exams.view')->group(function () {
             Route::get('/exam-sessions', [ExaminationSessionController::class, 'index'])->name('exam-sessions.index');
             Route::get('/exam-sessions/{examinationSession}', [ExaminationSessionController::class, 'show'])->name('exam-sessions.show');
             Route::get('/exam-sessions/{examinationSession}/exams/{exam}', [ExamController::class, 'show'])->name('exams.show');
+            Route::get('/exam-sessions/{examinationSession}/exams/{exam}/results', [ResultController::class, 'index'])->name('results.index');
+        });
+        Route::middleware('permission:exams.manage')->group(function () {
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/results/calculate', [ResultController::class, 'calculate'])->name('results.calculate');
+        });
+        Route::middleware('permission:results.approve')->group(function () {
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/results/publish', [ResultController::class, 'publish'])->name('results.publish');
         });
 
         // Website CMS: announcements & contact messages.
@@ -424,6 +443,11 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
         Route::middleware('permission:website.pages.update')->group(function () {
             Route::get('/cms-pages/{page}/edit', [\App\Http\Controllers\Admin\CmsPageController::class, 'edit'])->name('cms-pages.edit');
             Route::put('/cms-pages/{page}', [\App\Http\Controllers\Admin\CmsPageController::class, 'update'])->name('cms-pages.update');
+            Route::post('/cms-pages/{page}/submit-review', [\App\Http\Controllers\Admin\CmsPageController::class, 'submitForReview'])->name('cms-pages.submit-review');
+            Route::post('/cms-pages/{page}/revisions/{revision}/restore', [\App\Http\Controllers\Admin\CmsPageController::class, 'restoreRevision'])->name('cms-pages.revisions.restore');
+        });
+        Route::middleware('permission:website.approvals.manage')->group(function () {
+            Route::post('/cms-pages/{page}/review', [\App\Http\Controllers\Admin\CmsPageController::class, 'review'])->name('cms-pages.review');
         });
         Route::middleware('permission:website.pages.publish')->group(function () {
             Route::delete('/cms-pages/{page}', [\App\Http\Controllers\Admin\CmsPageController::class, 'destroy'])->name('cms-pages.destroy');
@@ -495,6 +519,26 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::get('/leadership/{leadership}/edit', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'edit'])->name('leadership.edit');
             Route::put('/leadership/{leadership}', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'update'])->name('leadership.update');
             Route::delete('/leadership/{leadership}', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'destroy'])->name('leadership.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/banners', [\App\Http\Controllers\Admin\CmsBannerController::class, 'index'])->name('banners.index');
+            Route::get('/banners/create', [\App\Http\Controllers\Admin\CmsBannerController::class, 'create'])->name('banners.create');
+            Route::post('/banners', [\App\Http\Controllers\Admin\CmsBannerController::class, 'store'])->name('banners.store');
+            Route::get('/banners/{banner}/edit', [\App\Http\Controllers\Admin\CmsBannerController::class, 'edit'])->name('banners.edit');
+            Route::put('/banners/{banner}', [\App\Http\Controllers\Admin\CmsBannerController::class, 'update'])->name('banners.update');
+            Route::delete('/banners/{banner}', [\App\Http\Controllers\Admin\CmsBannerController::class, 'destroy'])->name('banners.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/galleries', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'index'])->name('galleries.index');
+            Route::get('/galleries/create', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'create'])->name('galleries.create');
+            Route::post('/galleries', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'store'])->name('galleries.store');
+            Route::get('/galleries/{gallery}/edit', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'edit'])->name('galleries.edit');
+            Route::put('/galleries/{gallery}', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'update'])->name('galleries.update');
+            Route::delete('/galleries/{gallery}', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'destroy'])->name('galleries.destroy');
+            Route::post('/galleries/{gallery}/items', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'storeItem'])->name('galleries.items.store');
+            Route::delete('/galleries/{gallery}/items/{item}', [\App\Http\Controllers\Admin\CmsGalleryController::class, 'destroyItem'])->name('galleries.items.destroy');
         });
 
         Route::middleware('permission:website.events.manage')->group(function () {

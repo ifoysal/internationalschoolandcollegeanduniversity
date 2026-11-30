@@ -14,4 +14,7 @@ class MarkModeration extends UlidModel
     {
         return ['delta' => 'decimal:2'];
     }
+
+    public function examSubject(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ExamSubject::class); }
+    public function moderatedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "moderated_by"); }
 }

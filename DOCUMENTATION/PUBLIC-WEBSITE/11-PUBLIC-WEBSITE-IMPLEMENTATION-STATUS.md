@@ -7,13 +7,13 @@
 | 0 | Repository audit + reference analysis + IA | ✅ Docs 00–02, 05–10 drafted |
 | 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
-| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 All content types have admin CRUD except galleries/banners; approvals UI pending |
+| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | ✅ All content types have admin CRUD + approval/revision UI |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ✅ Core pages localized EN/BN; home builder-driven |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | 🟡 Public inquiry + visit capture, admin triage/assignment done; inquiry→application handoff pending |
 | 6 | Student/parent access center (service directory) | ⬜ |
-| 7 | News, events, resources, gallery, FAQs | ✅ Public pages done (news=announcements, events, gallery, FAQs, resources); admin UIs for documents/faqs/galleries/banners pending |
+| 7 | News, events, resources, gallery, FAQs | ✅ Public pages + admin UIs all done (news=announcements, events, gallery, FAQs, documents/resources) |
 | 8 | SEO, structured data, sitemap, robots, performance | 🟡 Sitemap/robots/JSON-LD/meta done; OG images + perf audit pending |
-| 9 | Security, accessibility, privacy, funnel testing | ⬜ |
+| 9 | Security, accessibility, privacy, funnel testing | 🟡 Audit pass done: XSS-safe output, throttles, honeypots, URL schemes guarded; formal pen-test pending |
 | 10 | Production release | ⬜ |
 
 ## Implemented (verified)
@@ -115,7 +115,30 @@
   photo picker, publish windows, verified flag, page_slug targeting).
   Public: new `testimonials` homepage-section type renders published
   quotes; `/about` shows leadership messages (page_slug 'about' or global).
-- Full suite green: 140/140 tests pass.
+- Phase 3 v5 — Phase 3 admin complete:
+  - `/admin/banners` — placements, dual images, CTA, schedule windows,
+    campus/level scope; live `home_top` strip renders on homepage.
+  - `/admin/galleries` — CRUD + photo item management (media library
+    picker, captions, ordering); feeds public `/gallery`.
+- Phase 9 v1 audit findings (verified):
+  - All public POSTs throttled (contact, inquire, visit 10/min); CSRF on
+    every form; honeypot fields on inquiry/visit.
+  - All CMS body output escaped (`nl2br(e())`); no raw `{!!` user content.
+  - `cta_url`/menu `url` fields regex-guarded to `/`, `http(s)://`, `#` —
+    `javascript:`/`data:` rejected (fixed in banner + homepage-section
+    requests; menu items already guarded).
+  - A11y: skip-link → #main-content, focus-visible styles, aria labels,
+    alt attributes on all images, lazy loading.
+  - Media: strict mime whitelist, 10 MB cap, nosniff + immutable cache,
+    private → 404; documents 20 MB whitelist + download audit trail.
+- Phase 3 v6 — approvals + revisions UI (verified — 12/12 AdminCmsTest;
+  suite 150/150):
+  - CMS page editor now has submit-for-review (→ `pending_review`),
+    approve/reject actions writing `cms_publication_approvals` rows
+    (gated by `website.approvals.manage`), and a revision-history table
+    with one-click restore (restores snapshot fields; current state is
+    snapshotted first by the normal update flow).
+- Full suite green: 150/150 tests pass.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

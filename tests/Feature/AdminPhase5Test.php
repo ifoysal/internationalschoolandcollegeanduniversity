@@ -367,4 +367,223 @@ class AdminPhase5Test extends TestCase
         $this->actingAs($manager)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}")
             ->assertOk()->assertSee('Accounting Final')->assertSee('Exam Candidate');
     }
+
+    public function test_mark_entry_sheet_save_and_submit(): void
+    {
+        $entry = $this->userWithPermissions(['marks.enter', 'exams.view', 'exams.manage'], $this->campusA->id);
+        $moderator = $this->userWithPermissions(['marks.moderate'], $this->campusA->id);
+
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'Final', 'kind' => 'term', 'sequence' => 1,
+        ]);
+        $examSession = \App\Models\ExaminationSession::create([
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Exams', 'status' => 'open',
+        ]);
+
+        // Scheme with two components.
+        $curriculum = \App\Models\Curriculum::create(['code' => 'cur', 'name_en' => 'Curriculum']);
+        $version = \App\Models\CurriculumVersion::create(['curriculum_id' => $curriculum->id, 'version' => '1']);
+        $scheme = \App\Models\AssessmentScheme::create([
+            'curriculum_version_id' => $version->id, 'name' => 'Standard',
+        ]);
+        $c1 = \App\Models\AssessmentComponent::create([
+            'scheme_id' => $scheme->id, 'name' => 'Written', 'type' => 'exam',
+            'max_marks' => 80, 'pass_marks' => 26,
+        ]);
+        $c2 = \App\Models\AssessmentComponent::create([
+            'scheme_id' => $scheme->id, 'name' => 'Viva', 'type' => 'other',
+            'max_marks' => 20, 'pass_marks' => 7,
+        ]);
+
+        $examType = \App\Models\ExamType::create(['code' => 'MID', 'name_en' => 'Midterm']);
+        $level = EducationLevel::create(['code' => 'deg3', 'name_en' => 'Degree', 'category' => 'higher']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'BBA3', 'name_en' => 'BBA', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Y1', 'sequence' => 1,
+        ]);
+        $subject = Subject::create(['code' => 'FIN', 'name_en' => 'Finance']);
+        $exam = \App\Models\Exam::create([
+            'session_id' => $examSession->id, 'exam_type_id' => $examType->id,
+            'class_id' => $class->id, 'scheme_id' => $scheme->id,
+            'name' => 'Finance Mid', 'status' => 'ongoing',
+        ]);
+
+        // Add subject — scheme components auto-attach.
+        $this->actingAs($entry)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects", [
+            'subject_id' => $subject->id,
+        ]);
+        $examSubject = \App\Models\ExamSubject::firstOrFail();
+        $this->assertSame(2, $examSubject->components()->count());
+
+        // Candidate.
+        $student = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-M', 'status' => 'active',
+        ]);
+        $enrollment = \App\Models\StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+        $candidate = \App\Models\ExamCandidate::create([
+            'exam_id' => $exam->id, 'enrollment_id' => $enrollment->id,
+        ]);
+
+        // Sheet renders with grid.
+        $this->actingAs($entry)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks")
+            ->assertOk()->assertSee('Written')->assertSee('Viva');
+
+        // Save marks: entered written 70, absent viva.
+        $this->actingAs($entry)->put("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks", [
+            'statuses' => [$candidate->id => 'entered'],
+            'marks' => [$candidate->id => [$c1->id => 70, $c2->id => 15]],
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('mark_entries', [
+            'candidate_id' => $candidate->id, 'exam_subject_id' => $examSubject->id,
+            'component_id' => $c1->id, 'marks' => 70, 'mark_status' => 'entered',
+        ]);
+
+        // Marks above max rejected.
+        $this->actingAs($entry)->put("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks", [
+            'statuses' => [$candidate->id => 'entered'],
+            'marks' => [$candidate->id => [$c1->id => 999]],
+        ])->assertSessionHasErrors();
+
+        // Submit sheet.
+        $this->actingAs($entry)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks/submit")
+            ->assertRedirect();
+        $this->assertDatabaseHas('mark_submissions', [
+            'exam_subject_id' => $examSubject->id, 'status' => 'submitted',
+        ]);
+
+        // Moderation requires marks.moderate — entry user is forbidden.
+        $this->actingAs($entry)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks/moderate", [
+            'delta' => 2, 'reason' => 'Recheck',
+        ])->assertForbidden();
+
+        $this->actingAs($moderator)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects/{$examSubject->id}/marks/moderate", [
+            'delta' => 2, 'reason' => 'Recheck',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('mark_moderations', [
+            'exam_subject_id' => $examSubject->id, 'delta' => 2, 'reason' => 'Recheck',
+        ]);
+    }
+
+    public function test_result_calculation_and_publication(): void
+    {
+        $calculator = $this->userWithPermissions(['exams.manage', 'exams.view', 'results.view'], $this->campusA->id);
+        $approver = $this->userWithPermissions(['results.approve'], $this->campusA->id);
+
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'Final', 'kind' => 'term', 'sequence' => 1,
+        ]);
+        $examSession = \App\Models\ExaminationSession::create([
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Exams', 'status' => 'open',
+        ]);
+
+        $curriculum = \App\Models\Curriculum::create(['code' => 'cur2', 'name_en' => 'Curriculum2']);
+        $version = \App\Models\CurriculumVersion::create(['curriculum_id' => $curriculum->id, 'version' => '1']);
+        $scheme = \App\Models\AssessmentScheme::create(['curriculum_version_id' => $version->id, 'name' => 'Std']);
+        $component = \App\Models\AssessmentComponent::create([
+            'scheme_id' => $scheme->id, 'name' => 'Written', 'type' => 'exam',
+            'max_marks' => 100, 'pass_marks' => 33,
+        ]);
+
+        // Grading scale bound to the same curriculum version: 80+ A(5), 40-79 B(3), <40 F(0).
+        $scale = \App\Models\GradingScale::create(['name' => 'Scale', 'curriculum_version_id' => $version->id]);
+        $scaleVersion = \App\Models\GradingScaleVersion::create([
+            'grading_scale_id' => $scale->id, 'version' => '1', 'effective_from' => '2026-01-01',
+        ]);
+        \App\Models\GradingScaleRule::create(['version_id' => $scaleVersion->id, 'min_percent' => 80, 'max_percent' => 100, 'letter' => 'A', 'grade_point' => 5]);
+        \App\Models\GradingScaleRule::create(['version_id' => $scaleVersion->id, 'min_percent' => 40, 'max_percent' => 79.99, 'letter' => 'B', 'grade_point' => 3]);
+        \App\Models\GradingScaleRule::create(['version_id' => $scaleVersion->id, 'min_percent' => 0, 'max_percent' => 39.99, 'letter' => 'F', 'grade_point' => 0]);
+
+        $examType = \App\Models\ExamType::create(['code' => 'FIN2', 'name_en' => 'Final']);
+        $level = EducationLevel::create(['code' => 'deg4', 'name_en' => 'Degree', 'category' => 'higher']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'BBA4', 'name_en' => 'BBA', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Y1', 'sequence' => 1,
+        ]);
+        $subject = Subject::create(['code' => 'ECON', 'name_en' => 'Economics']);
+        $exam = \App\Models\Exam::create([
+            'session_id' => $examSession->id, 'exam_type_id' => $examType->id,
+            'class_id' => $class->id, 'scheme_id' => $scheme->id,
+            'name' => 'Economics Final', 'status' => 'completed',
+        ]);
+        $examSubject = \App\Models\ExamSubject::create(['exam_id' => $exam->id, 'subject_id' => $subject->id]);
+        \App\Models\ExamAssessmentComponent::create([
+            'exam_subject_id' => $examSubject->id, 'component_id' => $component->id,
+            'max_marks' => 100, 'pass_marks' => 33,
+        ]);
+
+        $institutionId = $this->institution->id;
+        $campusAId = $this->campusA->id;
+        $mkCandidate = function (string $no) use ($exam, $class, $program, $year, $institutionId, $campusAId) {
+            $student = \App\Models\Student::create([
+                'institution_id' => $institutionId, 'student_no' => $no, 'status' => 'active',
+            ]);
+            $enrollment = \App\Models\StudentEnrollment::create([
+                'student_id' => $student->id, 'campus_id' => $campusAId,
+                'academic_year_id' => $year->id, 'program_id' => $program->id,
+                'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-05',
+            ]);
+
+            return \App\Models\ExamCandidate::create(['exam_id' => $exam->id, 'enrollment_id' => $enrollment->id]);
+        };
+        $passCandidate = $mkCandidate('S-P');
+        $failCandidate = $mkCandidate('S-F');
+
+        \App\Models\MarkEntry::create([
+            'candidate_id' => $passCandidate->id, 'exam_subject_id' => $examSubject->id,
+            'component_id' => $component->id, 'marks' => 85, 'mark_status' => 'entered',
+        ]);
+        \App\Models\MarkEntry::create([
+            'candidate_id' => $failCandidate->id, 'exam_subject_id' => $examSubject->id,
+            'component_id' => $component->id, 'marks' => 20, 'mark_status' => 'entered',
+        ]);
+
+        // Publish before calculate rejected.
+        $this->actingAs($approver)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results/publish")
+            ->assertStatus(422);
+
+        $this->actingAs($calculator)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results/calculate")
+            ->assertRedirect();
+
+        $passResult = \App\Models\StudentSubjectResult::where('candidate_id', $passCandidate->id)->firstOrFail();
+        $this->assertSame('A', $passResult->letter);
+        $this->assertSame('5.00', \App\Models\StudentExamResult::where('candidate_id', $passCandidate->id)->value('gpa'));
+        $this->assertSame('pass', \App\Models\StudentExamResult::where('candidate_id', $passCandidate->id)->value('result_status'));
+
+        $failResult = \App\Models\StudentSubjectResult::where('candidate_id', $failCandidate->id)->firstOrFail();
+        $this->assertSame('F', $failResult->letter);
+        $this->assertFalse((bool) $failResult->is_pass);
+        $this->assertSame('fail', \App\Models\StudentExamResult::where('candidate_id', $failCandidate->id)->value('result_status'));
+
+        // Publish.
+        $this->actingAs($approver)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results/publish")
+            ->assertRedirect();
+        $this->assertDatabaseHas('result_publications', ['exam_id' => $exam->id]);
+
+        // Results page renders.
+        $this->actingAs($calculator)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results")
+            ->assertOk()->assertSee('Published');
+    }
 }

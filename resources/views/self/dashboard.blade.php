@@ -44,15 +44,19 @@
         <div class="card erp-card mb-4">
             <div class="card-body">
                 <div class="row mb-3">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+                        <div class="text-muted small">{{ __('portal.self.employee_no') }}</div>
+                        <div>{{ $emp['employee']->employee_no }}</div>
+                    </div>
+                    <div class="col-md-3">
                         <div class="text-muted small">{{ __('portal.self.designation') }}</div>
                         <div>{{ $emp['employee']->designation?->name_en ?? '—' }}</div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <div class="text-muted small">{{ __('portal.self.department') }}</div>
                         <div>{{ $emp['employee']->department?->name_en ?? '—' }}</div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <div class="text-muted small">{{ __('portal.self.campus') }}</div>
                         <div>{{ $emp['employee']->campus?->name_en ?? '—' }}</div>
                     </div>

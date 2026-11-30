@@ -260,4 +260,44 @@ class AdminCmsTest extends TestCase
         $this->assertSame('Original Title', $revision->snapshot['title_en']);
         $this->assertSame('Original body.', $revision->snapshot['body_en']);
     }
+
+    public function test_review_workflow_and_revision_restore(): void
+    {
+        $editor = $this->userWithPermissions(['website.pages.view', 'website.pages.update']);
+        $approver = $this->userWithPermissions(['website.approvals.manage']);
+
+        $page = CmsPage::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'page', 'title_en' => 'Policy', 'body_en' => 'v1',
+            'status' => 'draft',
+        ]);
+
+        // Editor submits for review.
+        $this->actingAs($editor)->post("/admin/cms-pages/{$page->id}/submit-review")->assertRedirect();
+        $this->assertSame('pending_review', $page->fresh()->status);
+
+        // Approver approves.
+        $this->actingAs($approver)->post("/admin/cms-pages/{$page->id}/review", [
+            'decision' => 'approved', 'note' => 'Looks good',
+        ])->assertRedirect();
+        $this->assertSame('approved', $page->fresh()->status);
+        $this->assertNotNull($page->fresh()->approved_by);
+        $this->assertDatabaseHas('cms_publication_approvals', [
+            'approvable_id' => $page->id, 'decision' => 'approved',
+        ]);
+
+        // Editor without approvals permission cannot review.
+        $this->actingAs($editor)->post("/admin/cms-pages/{$page->id}/review", [
+            'decision' => 'approved',
+        ])->assertForbidden();
+
+        // Revision restore: change title via the controller (which snapshots), then restore.
+        $this->actingAs($editor)->put("/admin/cms-pages/{$page->id}", [
+            'type' => 'page', 'title_en' => 'Changed', 'body_en' => 'v1', 'status' => 'approved',
+        ])->assertRedirect();
+        $rev = $page->revisions()->latest('version_no')->first();
+        $this->assertNotNull($rev);
+        $this->actingAs($editor)->post("/admin/cms-pages/{$page->id}/revisions/{$rev->id}/restore")->assertRedirect();
+        $this->assertSame('Policy', $page->fresh()->title_en);
+    }
 }

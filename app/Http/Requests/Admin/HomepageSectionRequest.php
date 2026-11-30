@@ -28,7 +28,7 @@ class HomepageSectionRequest extends FormRequest
             'image_id' => ['nullable', 'string', 'exists:cms_media,id'],
             'cta_label_en' => ['nullable', 'string', 'max:120'],
             'cta_label_bn' => ['nullable', 'string', 'max:120'],
-            'cta_url' => ['nullable', 'string', 'max:500'],
+            'cta_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https?:\/\/|#)/'],
             'is_visible' => ['nullable', 'boolean'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],

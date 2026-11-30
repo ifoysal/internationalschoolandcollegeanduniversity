@@ -82,11 +82,43 @@
     </div>
 
     <div class="col-lg-5">
+        @if(session('temp_password'))
+            <div class="alert alert-warning py-2 small">
+                Temporary password: <code>{{ session('temp_password') }}</code> — share it securely; the user must change it at first login.
+            </div>
+        @endif
+
+        @if(auth()->user()->hasPermission('students.manage'))
+            <div class="card erp-card mb-4">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Student portal account</h2>
+                    @if ($student->user_id)
+                        <p class="small mb-0">
+                            Linked to user <a href="{{ route('admin.users.show', $student->user_id) }}"><code>{{ \Illuminate\Support\Str::limit($student->user_id, 8, '') }}</code></a>
+                            ({{ $student->user?->phone ?? $student->user?->email ?? 'no contact' }}).
+                        </p>
+                    @else
+                        <form method="POST" action="{{ route('admin.students.portal-account.store', $student) }}">
+                            @csrf
+                            <div class="row g-2">
+                                <div class="col-6"><input type="text" class="form-control form-control-sm" name="phone" placeholder="Phone" value="{{ old('phone') }}"></div>
+                                <div class="col-6"><input type="email" class="form-control form-control-sm" name="email" placeholder="Email" value="{{ old('email') }}"></div>
+                                <div class="col-6"><input type="text" class="form-control form-control-sm" name="full_name_en" placeholder="Full name (optional)" value="{{ $student->profile?->name_en }}"></div>
+                                <div class="col-6"><input type="text" class="form-control form-control-sm" name="password" placeholder="Temp password (auto if blank)"></div>
+                            </div>
+                            <button class="btn btn-sm btn-primary mt-2" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create portal login</button>
+                            <div class="form-text">Phone or email is required. A random password is generated when left blank.</div>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         <div class="card erp-card mb-4">
             <div class="card-body">
                 <h2 class="h6 mb-3">Guardians</h2>
                 <table class="table table-sm align-middle mb-3">
-                    <thead><tr><th>Name</th><th>Relation</th><th>Phone</th><th>Flags</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Relation</th><th>Phone</th><th>Flags</th><th>Portal</th></tr></thead>
                     <tbody>
                         @forelse ($student->guardians as $g)
                             <tr>
@@ -98,9 +130,24 @@
                                     @if($g->pivot->is_emergency) <span class="badge bg-warning text-dark">emergency</span> @endif
                                     @if($g->pivot->can_pay) <span class="badge bg-success">can pay</span> @endif
                                 </td>
+                                <td class="small">
+                                    @if ($g->user_id)
+                                        <span class="badge bg-success">linked</span>
+                                    @elseif(auth()->user()->hasPermission('students.manage'))
+                                        <form method="POST" action="{{ route('admin.students.guardians.portal-account.store', [$student, $g]) }}" class="d-flex gap-1">
+                                            @csrf
+                                            <input type="hidden" name="phone" value="{{ $g->phone }}">
+                                            <input type="hidden" name="email" value="{{ $g->email }}">
+                                            <input type="text" class="form-control form-control-sm" name="password" placeholder="Temp pwd" style="width:90px">
+                                            <button class="btn btn-sm btn-outline-primary">Create</button>
+                                        </form>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-muted text-center py-3">No guardians linked.</td></tr>
+                            <tr><td colspan="5" class="text-muted text-center py-3">No guardians linked.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

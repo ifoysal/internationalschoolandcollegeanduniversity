@@ -154,6 +154,8 @@ return [
                     ['label' => 'portal.nav.documents', 'route' => 'admin.documents.index', 'permission' => 'website.manage', 'icon' => 'file-earmark-arrow-down', 'match' => 'admin.documents.*'],
                     ['label' => 'portal.nav.testimonials', 'route' => 'admin.testimonials.index', 'permission' => 'website.manage', 'icon' => 'chat-quote', 'match' => 'admin.testimonials.*'],
                     ['label' => 'portal.nav.leadership', 'route' => 'admin.leadership.index', 'permission' => 'website.manage', 'icon' => 'person-badge', 'match' => 'admin.leadership.*'],
+                    ['label' => 'portal.nav.banners', 'route' => 'admin.banners.index', 'permission' => 'website.manage', 'icon' => 'image', 'match' => 'admin.banners.*'],
+                    ['label' => 'portal.nav.galleries', 'route' => 'admin.galleries.index', 'permission' => 'website.manage', 'icon' => 'images', 'match' => 'admin.galleries.*'],
                     ['label' => 'portal.nav.visit_requests', 'route' => 'admin.visit-requests.index', 'permission' => 'website.visits.manage', 'icon' => 'calendar2-check', 'match' => 'admin.visit-requests.*'],
                 ]],
             ],

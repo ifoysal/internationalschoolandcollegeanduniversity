@@ -52,6 +52,12 @@ class SiteController extends Controller
                 ->orderBy('sort_order')
                 ->get(),
             'testimonials' => \App\Models\CmsTestimonial::published()->with('photo')->latest()->limit(6)->get(),
+            'banners' => \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
+                ->where('placement', 'home_top')
+                ->where('is_visible', true)
+                ->orderBy('sort_order')
+                ->get()
+                ->filter->isCurrentlyVisible(),
         ]);
     }
 

@@ -56,10 +56,72 @@ class CmsPageController extends Controller
             'campuses' => Campus::orderBy('name_en')->get(),
             'levels' => EducationLevel::orderBy('code')->get(),
             'media' => CmsMedia::where('kind', 'image')->latest()->limit(50)->get(),
+            'revisions' => $page->revisions()->with('editor')->latest('version_no')->limit(20)->get(),
         ]);
     }
 
     public function update(CmsPageRequest $request, CmsPage $page): RedirectResponse
+    {
+        $this->snapshot($page);
+        $page->update($request->validated());
+
+        Audit::record('cms_page.update', $page, null, $page->only(['title_en', 'type', 'status']), $page->campus_id);
+
+        return redirect()->route('admin.cms-pages.index')->with('status', 'Page updated.');
+    }
+
+    public function submitForReview(CmsPage $page): RedirectResponse
+    {
+        $page->update(['status' => 'pending_review']);
+        \App\Models\CmsPublicationApproval::create([
+            'approvable_type' => $page->getMorphClass(),
+            'approvable_id' => $page->id,
+            'requested_by' => Auth::id(),
+            'decision' => 'pending',
+        ]);
+
+        Audit::record('cms_page.submit_review', $page, null, ['status' => 'pending_review'], $page->campus_id);
+
+        return redirect()->route('admin.cms-pages.edit', $page)->with('status', 'Page submitted for review.');
+    }
+
+    public function review(CmsPage $page, \Illuminate\Http\Request $request): RedirectResponse
+    {
+        $decision = $request->validate(['decision' => 'required|in:approved,rejected', 'note' => 'nullable|string|max:1000']);
+
+        $page->update([
+            'status' => $decision['decision'] === 'approved' ? 'approved' : 'draft',
+            'approved_by' => $decision['decision'] === 'approved' ? Auth::id() : $page->approved_by,
+        ]);
+
+        \App\Models\CmsPublicationApproval::create([
+            'approvable_type' => $page->getMorphClass(),
+            'approvable_id' => $page->id,
+            'requested_by' => Auth::id(),
+            'approved_by' => Auth::id(),
+            'decision' => $decision['decision'],
+            'note' => $decision['note'] ?? null,
+            'decided_at' => now(),
+        ]);
+
+        Audit::record('cms_page.review', $page, null, ['decision' => $decision['decision']], $page->campus_id);
+
+        return redirect()->route('admin.cms-pages.edit', $page)->with('status', 'Review recorded.');
+    }
+
+    public function restoreRevision(CmsPage $page, \App\Models\CmsContentRevision $revision): RedirectResponse
+    {
+        abort_unless($revision->revisionable_type === $page->getMorphClass() && $revision->revisionable_id === $page->id, 404);
+
+        $this->snapshot($page);
+        $page->update($revision->snapshot);
+
+        Audit::record('cms_page.restore_revision', $page, null, ['restored_version' => $revision->version_no], $page->campus_id);
+
+        return redirect()->route('admin.cms-pages.edit', $page)->with('status', 'Restored revision v'.$revision->version_no.'.');
+    }
+
+    private function snapshot(CmsPage $page): void
     {
         $page->revisions()->create([
             'version_no' => ($page->revisions()->max('version_no') ?? 0) + 1,
@@ -67,12 +129,6 @@ class CmsPageController extends Controller
             'editor_id' => Auth::id(),
             'reason' => 'Update via admin',
         ]);
-
-        $page->update($request->validated());
-
-        Audit::record('cms_page.update', $page, null, $page->only(['title_en', 'type', 'status']), $page->campus_id);
-
-        return redirect()->route('admin.cms-pages.index')->with('status', 'Page updated.');
     }
 
     public function destroy(CmsPage $page): RedirectResponse

@@ -1,0 +1,225 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\AttendanceSession;
+use App\Models\Campus;
+use App\Models\EducationLevel;
+use App\Models\Employee;
+use App\Models\Exam;
+use App\Models\ExamCandidate;
+use App\Models\ExamType;
+use App\Models\ExaminationSession;
+use App\Models\Guardian;
+use App\Models\Institution;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\SchoolClass;
+use App\Models\Section;
+use App\Models\Student;
+use App\Models\StudentAttendance;
+use App\Models\StudentEnrollment;
+use App\Models\StudentExamResult;
+use App\Models\StudentGuardian;
+use App\Models\TeacherAssignment;
+use App\Models\User;
+use App\Models\UserRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class SelfServiceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Institution $institution;
+
+    private Campus $campus;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->institution = Institution::create(['name_en' => 'Inst', 'status' => 'active']);
+        $this->campus = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'A',
+            'name_en' => 'Campus A', 'type' => 'mixed', 'status' => 'active',
+        ]);
+    }
+
+    private function makeUser(string $roleKey): User
+    {
+        $role = Role::firstOrCreate(
+            ['institution_id' => null, 'key' => $roleKey],
+            ['name' => ucfirst($roleKey), 'is_system' => true],
+        );
+        $user = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'status' => 'active',
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
+    }
+
+    private function enrollmentFixture(): array
+    {
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'status' => 'open',
+        ]);
+        $level = EducationLevel::create(['code' => 'sec', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $this->campus->id, 'education_level_id' => $level->id,
+            'code' => 'HSC', 'name_en' => 'HSC', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campus->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class 11', 'sequence' => 1,
+        ]);
+        $section = Section::create([
+            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A',
+        ]);
+
+        return [$year, $program, $class, $section];
+    }
+
+    private function makeStudent(User $user, array $fixture): Student
+    {
+        [$year, $program, $class, $section] = $fixture;
+        $student = Student::create([
+            'institution_id' => $this->institution->id,
+            'user_id' => $user->id, 'student_no' => 'STU-'.uniqid(), 'status' => 'active',
+        ]);
+        StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campus->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'section_id' => $section->id,
+            'status' => 'active', 'started_on' => '2026-01-10',
+        ]);
+
+        return $student;
+    }
+
+    public function test_student_sees_own_enrollment_attendance_and_results(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        [$year, $program, $class, $section] = $fixture;
+        $student = $this->makeStudent($user, $fixture);
+        $enrollment = $student->enrollments()->first();
+
+        $session = AttendanceSession::create([
+            'campus_id' => $this->campus->id, 'section_id' => $section->id,
+            'session_date' => '2026-02-01', 'status' => 'closed',
+        ]);
+        StudentAttendance::create([
+            'session_id' => $session->id, 'enrollment_id' => $enrollment->id, 'status' => 'present',
+        ]);
+
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'Final Term',
+            'kind' => 'term', 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-15', 'sequence' => 1,
+        ]);
+        $examSession = ExaminationSession::create([
+            'campus_id' => $this->campus->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Annual 2026', 'status' => 'published',
+        ]);
+        $type = ExamType::create(['code' => 'final', 'name_en' => 'Final']);
+        $exam = Exam::create([
+            'session_id' => $examSession->id, 'exam_type_id' => $type->id,
+            'name' => 'Final Exam', 'status' => 'published',
+        ]);
+        $candidate = ExamCandidate::create(['exam_id' => $exam->id, 'enrollment_id' => $enrollment->id]);
+        StudentExamResult::create([
+            'candidate_id' => $candidate->id, 'total_marks' => 550, 'gpa' => 3.50, 'result_status' => 'pass',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee($student->student_no);
+        $response->assertSee('Final Exam');
+        $response->assertSee('3.50');
+
+        $data = $response->viewData('data');
+        $this->assertCount(1, $data['students']);
+        $this->assertSame(100.0, $data['students'][0]['attendance_pct']);
+    }
+
+    public function test_parent_sees_verified_children_only(): void
+    {
+        $parent = $this->makeUser('parent');
+        $guardian = Guardian::create([
+            'user_id' => $parent->id, 'name' => 'Guardian', 'phone' => '01700000000',
+        ]);
+        $fixture = $this->enrollmentFixture();
+
+        $child = $this->makeStudent($this->makeUser('student'), $fixture);
+        StudentGuardian::create([
+            'student_id' => $child->id, 'guardian_id' => $guardian->id,
+            'relation' => 'father', 'is_primary' => true, 'verified_at' => now(),
+        ]);
+
+        // Unverified link must not appear.
+        $other = $this->makeStudent($this->makeUser('student'), $fixture);
+        StudentGuardian::create([
+            'student_id' => $other->id, 'guardian_id' => $guardian->id,
+            'relation' => 'uncle', 'verified_at' => null,
+        ]);
+
+        $response = $this->actingAs($parent)->get(route('self.dashboard'));
+        $response->assertOk();
+
+        $children = $response->viewData('data')['children'];
+        $this->assertCount(1, $children);
+        $this->assertSame($child->id, $children[0]['student']->id);
+    }
+
+    public function test_teacher_sees_employee_profile_and_assignments(): void
+    {
+        $user = $this->makeUser('teacher');
+        $fixture = $this->enrollmentFixture();
+        [$year, $program, $class, $section] = $fixture;
+
+        $employee = Employee::create([
+            'user_id' => $user->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-1', 'status' => 'active', 'joined_on' => '2024-01-01',
+        ]);
+        $subject = \App\Models\Subject::create(['code' => 'PHY', 'name_en' => 'Physics', 'is_credit_based' => false]);
+        TeacherAssignment::create([
+            'employee_id' => $employee->id, 'campus_id' => $this->campus->id,
+            'academic_year_id' => $year->id, 'class_id' => $class->id,
+            'section_id' => $section->id, 'subject_id' => $subject->id,
+            'role' => 'subject_teacher', 'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('Physics');
+        $response->assertSee('EMP-1') ;
+
+        $this->assertNotNull($response->viewData('data')['employee']);
+    }
+
+    public function test_user_without_links_sees_empty_state(): void
+    {
+        $user = $this->makeUser('student');
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee(__('portal.self.empty'));
+    }
+
+    public function test_student_role_dashboard_redirects_to_self_portal(): void
+    {
+        $user = $this->makeUser('student');
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertRedirect(route('self.dashboard'));
+    }
+}

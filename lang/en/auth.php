@@ -17,5 +17,6 @@ return [
     'password' => 'The provided password is incorrect.',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
     'inactive' => 'This account is not active. Please contact the administration.',
+    'session_revoked' => 'Your session was ended. Please sign in again.',
 
 ];

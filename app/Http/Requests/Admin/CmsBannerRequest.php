@@ -26,7 +26,7 @@ class CmsBannerRequest extends FormRequest
             'image_mobile_id' => ['nullable', Rule::exists('cms_media', 'id')],
             'cta_label_en' => ['nullable', 'string', 'max:100'],
             'cta_label_bn' => ['nullable', 'string', 'max:100'],
-            'cta_url' => ['nullable', 'string', 'max:500'],
+            'cta_url' => ['nullable', 'string', 'max:500', 'regex:/^(\/|https?:\/\/|#)/'],
             'alt_en' => ['nullable', 'string', 'max:255'],
             'alt_bn' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

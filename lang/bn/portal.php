@@ -50,6 +50,8 @@ return [
         'documents' => 'নথিপত্র',
         'testimonials' => 'মতামত',
         'leadership' => 'নেতৃত্ব',
+        'banners' => 'ব্যানার',
+        'galleries' => 'গ্যালারি',
     ],
 
     'topbar' => [
@@ -95,6 +97,7 @@ return [
         'gpa' => 'জিপিএ',
         'result' => 'ফলাফল',
         'designation' => 'পদবি',
+        'employee_no' => 'কর্মচারী নং',
         'department' => 'বিভাগ',
         'subject' => 'বিষয়',
         'role' => 'ভূমিকা',

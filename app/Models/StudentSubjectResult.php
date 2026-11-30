@@ -14,4 +14,7 @@ class StudentSubjectResult extends UlidModel
     {
         return ['total_marks' => 'decimal:2', 'grade_point' => 'decimal:2', 'is_pass' => 'boolean'];
     }
+
+    public function candidate(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ExamCandidate::class, "candidate_id"); }
+    public function examSubject(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ExamSubject::class); }
 }

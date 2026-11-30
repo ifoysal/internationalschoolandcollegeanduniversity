@@ -191,6 +191,19 @@
   ExamTypeSeeder seeds MID/FINAL/CT/ASSIGN/PRACT.
   Manage routes registered before wildcard routes to avoid
   /create shadowing. **142/142 tests pass.**
+- Mark entry: per-exam-subject sheet — candidates × assessment
+  components grid, per-candidate status (entered/absent/exempt),
+  marks validated 0..component max, transactional upsert of
+  mark_entries, sheet submit (mark_submissions) and moderation
+  records (mark_moderations, marks.moderate permission). Editing
+  blocked for completed/cancelled exams.
+- Results: calculate computes student_subject_results (total,
+  percent→letter/grade_point via resolved grading scale — exam's
+  scale version or scheme's curriculum-version scale) and
+  student_exam_results (total, GPA mean of grade points, pass/fail);
+  publish creates result_publications (results.approve). Results
+  page shows per-subject marks + letters + GPA + status.
+  **156/156 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -213,6 +226,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 142 passed
+php artisan test           # 156 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

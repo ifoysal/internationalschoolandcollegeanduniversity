@@ -110,6 +110,44 @@ class AdminCmsContentTest extends TestCase
         $this->get('/about')->assertOk()->assertSee('Principal Sir')->assertSee('Welcome message.');
     }
 
+    public function test_banner_and_gallery_admin(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('media/p.jpg', 'img');
+        $admin = $this->userWithPermissions(['website.manage']);
+
+        $media = \App\Models\CmsMedia::create([
+            'institution_id' => $this->institution->id, 'kind' => 'image',
+            'disk' => 'public', 'path' => 'media/p.jpg', 'mime_type' => 'image/jpeg',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/banners', [
+            'placement' => 'home_top', 'title_en' => 'Admission Open',
+            'is_visible' => '1',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('cms_banners', ['title_en' => 'Admission Open']);
+
+        // javascript: URLs rejected.
+        $this->actingAs($admin)->post('/admin/banners', [
+            'placement' => 'home_top', 'cta_url' => 'javascript:alert(1)',
+        ])->assertSessionHasErrors('cta_url');
+
+        $this->actingAs($admin)->post('/admin/galleries', [
+            'title_en' => 'Sports Day',
+        ])->assertRedirect();
+        $gallery = \App\Models\CmsGallery::firstOrFail();
+
+        $this->actingAs($admin)->post("/admin/galleries/{$gallery->id}/items", [
+            'media_id' => $media->id, 'caption_en' => 'Race',
+        ])->assertRedirect();
+        $this->assertSame(1, $gallery->items()->count());
+
+        // Banner strip renders on homepage.
+        $this->get('/')->assertOk()->assertSee('Admission Open');
+        // Gallery public page shows the photo.
+        $this->get('/gallery/'.$gallery->slug)->assertOk()->assertSee('Race');
+    }
+
     private function userWithPermissions(array $keys): User
     {
         $role = Role::create([

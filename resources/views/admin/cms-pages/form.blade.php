@@ -141,13 +141,62 @@
                         </div>
                     </div>
 
-                    <div class="mt-4">
+                    <div class="mt-4 d-flex gap-2 flex-wrap">
                         <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save page</button>
+                        @if ($page)
+                            @if(auth()->user()->hasPermission('website.pages.update') && $page->status !== 'pending_review')
+                                <form method="POST" action="{{ route('admin.cms-pages.submit-review', $page) }}" class="d-inline">
+                                    @csrf
+                                    <button class="btn btn-outline-warning">Submit for review</button>
+                                </form>
+                            @endif
+                            @if(auth()->user()->hasPermission('website.approvals.manage') && $page->status === 'pending_review')
+                                <form method="POST" action="{{ route('admin.cms-pages.review', $page) }}" class="d-inline-flex gap-1">
+                                    @csrf
+                                    <input type="hidden" name="decision" value="approved">
+                                    <button class="btn btn-success">Approve</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.cms-pages.review', $page) }}" class="d-inline-flex gap-1"
+                                      onsubmit="return confirm('Reject and return to draft?')">
+                                    @csrf
+                                    <input type="hidden" name="decision" value="rejected">
+                                    <button class="btn btn-outline-danger">Reject</button>
+                                </form>
+                            @endif
+                        @endif
                         <a href="{{ route('admin.cms-pages.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
             </div>
         </div>
+
+        @if ($page && isset($revisions) && $revisions->isNotEmpty())
+        <div class="card erp-card mt-4">
+            <div class="card-header"><h2 class="h6 mb-0">Revision history</h2></div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Version</th><th>Editor</th><th>Status at save</th><th>Date</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach ($revisions as $rev)
+                        <tr>
+                            <td>v{{ $rev->version_no }}</td>
+                            <td>{{ $rev->editor?->name ?? '—' }}</td>
+                            <td><span class="badge text-bg-secondary">{{ $rev->snapshot['status'] ?? '—' }}</span></td>
+                            <td class="small text-muted">{{ $rev->created_at->format('d M Y H:i') }}</td>
+                            <td>
+                                <form method="POST" action="{{ route('admin.cms-pages.revisions.restore', [$page, $rev]) }}"
+                                      onsubmit="return confirm('Restore this revision? Current content will be saved as a new revision first.')">
+                                    @csrf
+                                    <button class="btn btn-sm btn-outline-primary">Restore</button>
+                                </form>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
     </div>
 </div>
 @endsection

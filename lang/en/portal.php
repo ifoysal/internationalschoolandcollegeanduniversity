@@ -50,6 +50,8 @@ return [
         'documents' => 'Documents',
         'testimonials' => 'Testimonials',
         'leadership' => 'Leadership',
+        'banners' => 'Banners',
+        'galleries' => 'Galleries',
     ],
 
     'topbar' => [
@@ -95,6 +97,7 @@ return [
         'gpa' => 'GPA',
         'result' => 'Result',
         'designation' => 'Designation',
+        'employee_no' => 'Employee no.',
         'department' => 'Department',
         'subject' => 'Subject',
         'role' => 'Role',

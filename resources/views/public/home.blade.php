@@ -28,6 +28,24 @@
 @endpush
 
 @section('content')
+@php $bn = app()->getLocale() === 'bn'; @endphp
+@if (isset($banners) && $banners->isNotEmpty())
+    @foreach ($banners as $banner)
+        <section class="site-banner" style="background:var(--site-navy);color:#fff">
+            <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3 py-3">
+                <div>
+                    @php $bTitle = $bn && $banner->title_bn ? $banner->title_bn : $banner->title_en; @endphp
+                    @php $bSub = $bn && $banner->subtitle_bn ? $banner->subtitle_bn : $banner->subtitle_en; @endphp
+                    @if ($bTitle)<div class="fw-bold">{{ $bTitle }}</div>@endif
+                    @if ($bSub)<div class="small opacity-75">{{ $bSub }}</div>@endif
+                </div>
+                @if ($banner->cta_url)
+                    <a href="{{ $banner->cta_url }}" class="btn btn-site-gold btn-sm">{{ $bn && $banner->cta_label_bn ? $banner->cta_label_bn : ($banner->cta_label_en ?? __('site.common.learn_more')) }}</a>
+                @endif
+            </div>
+        </section>
+    @endforeach
+@endif
 @if ($homepageSections->isNotEmpty())
     @foreach ($homepageSections as $section)
         @include('public.partials.homepage-section')

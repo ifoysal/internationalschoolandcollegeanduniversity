@@ -5,7 +5,7 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 ## Phase 0 — Audit ✅ (this folder)
 
 - Repo audited; verification commands run; findings in `00-EXISTING-PORTAL-AUDIT.md`.
-- ~~59/59 tests~~ → suite now **132/132 passing** after Phase-1 work below.
+- ~~59/59 tests~~ → suite now **155/155 passing** after Phase-1 work below.
 - ~~Migrations 154–159 pending~~ → **all 60 migrations Ran** (verified 2026-11-30).
 
 ## Phase 1 — Portal architecture ✅ (core complete; formal Policies deferred per module)
@@ -36,7 +36,9 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 | Role→dashboard/portal mapping | ✅ | `config/portal.php` `role_dashboards` + admin portal `roles` extended for academic/executive/admission/exam roles |
 | DepartmentScope tests | ✅ | `tests/Feature/DepartmentScopeTest.php` — 6 tests |
 | Policies for Student/Guardian/etc. | 🟡 partial | StudentController/EnrollmentController enforce campus scope via `authorizeStudent`/`assertCampusAllowed` helpers (not formal Policies); formal Policies per module phase |
+| Self-service portal (`/me`) | ✅ v1 | `SelfServiceService` aggregates students (`students.user_id`), children (`guardians.user_id` → verified `student_guardians`), employee profile + active teaching assignments (`employees.user_id` → `teacher_assignments`), recent leave; `self/dashboard` view + `self/partials/student-card`; `role_dashboards` maps student/parent/teacher/staff/alumni → `self.dashboard` |
 | Admin dashboard (real KPIs) | ✅ | `AdminDashboardService` (campus-scoped KPIs: campuses/active students/employees/published announcements, pending admissions+leave attention items, recent audit activity, permission-gated quick actions) + `admin/dashboard.blade.php`; bilingual `portal.dashboard.*` strings |
+| `user_sessions` enforcement | ✅ | `EnsureSessionActive` middleware (`session.active`) on the auth group: rejects revoked/missing registry rows via per-login `login_token`, throttled `last_activity_at` updates; password change revokes all other sessions |
 | Notification center / global search / tasks | ⬜ | Phase 9 |
 
 ### Phase-1 test additions
@@ -44,6 +46,8 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 `tests/Feature/PortalContextTest.php` — 11 tests: session record/revoke, admin dashboard redirect, portal select visibility (expired grant hidden), role switch + audit + foreign-grant 403, campus switch allow/deny + audit, expired grant inactivity, full password-reset flow.
 `tests/Feature/DepartmentScopeTest.php` — 6 tests: unrestricted/explicit/inherited/empty dept scope, assignment windows, context resolution.
 `tests/Feature/AdminDashboardTest.php` — 3 tests: KPI rendering, campus-scoped counts isolation, permission-filtered quick actions.
+`tests/Feature/SelfServiceTest.php` — 5 tests: student academics/attendance/results, verified-children-only parent view, teacher assignments, empty state, student-role dashboard redirect.
+`tests/Feature/SessionEnforcementTest.php` — 5 tests: active/revoked/deleted session rows, password-change revokes other sessions only, token-less sessions allowed.
 
 ### Concurrency note
 

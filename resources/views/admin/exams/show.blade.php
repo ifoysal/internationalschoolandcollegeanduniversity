@@ -14,6 +14,9 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.exam-sessions.show', $session) }}" class="btn btn-outline-secondary">Back</a>
+        @if(auth()->user()->hasPermission('results.view'))
+            <a href="{{ route('admin.results.index', [$session, $exam]) }}" class="btn btn-outline-primary">Results</a>
+        @endif
         @if(auth()->user()->hasPermission('exams.manage'))
             <a href="{{ route('admin.exams.edit', [$session, $exam]) }}" class="btn btn-outline-secondary">Edit</a>
             <form method="POST" action="{{ route('admin.exams.candidates.generate', [$session, $exam]) }}" onsubmit="return confirm('Generate candidates from active enrollments?')">
@@ -54,6 +57,9 @@
                                     <td>{{ $es->room?->room_no ?? '—' }}</td>
                                     <td>{{ $es->components->count() }}</td>
                                     <td class="text-end">
+                                        @if(auth()->user()->hasPermission('marks.enter'))
+                                            <a href="{{ route('admin.marks.sheet', [$session, $exam, $es]) }}" class="btn btn-sm btn-outline-primary">Marks</a>
+                                        @endif
                                         @if(auth()->user()->hasPermission('exams.manage'))
                                             <form method="POST" action="{{ route('admin.exams.subjects.destroy', [$session, $exam, $es]) }}" class="d-inline" onsubmit="return confirm('Remove this subject?')">
                                                 @csrf @method('DELETE')
