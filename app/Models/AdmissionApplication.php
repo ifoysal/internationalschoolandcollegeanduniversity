@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class AdmissionApplication extends UlidModel
+{
+    use SoftDeletes;
+
+    protected $table = 'admission_applications';
+
+    protected $fillable = ['reference', 'session_id', 'circular_id', 'applicant_name', 'applicant_dob', 'guardian_phone', 'guardian_name', 'status', 'student_id', 'duplicate_flag', 'guardian_phone'];
+
+    protected function casts(): array
+    {
+        return ['applicant_dob' => 'date', 'duplicate_flag' => 'boolean'];
+    }
+
+    public function session(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionSession::class, "session_id");
+    }
+
+    public function circular(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionCircular::class);
+    }
+
+    public function student(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionDocument::class, "application_id");
+    }
+
+    public function reviews(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionReview::class, "application_id");
+    }
+}

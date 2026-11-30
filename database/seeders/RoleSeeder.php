@@ -38,6 +38,9 @@ class RoleSeeder extends Seeder
             'permissions' => [
                 'users.view', 'users.create', 'users.update',
                 'campus.view', 'building.view', 'audit.view',
+                'students.view', 'students.manage', 'student_medical.view',
+                'admissions.view', 'admissions.manage',
+                'enrollments.view', 'enrollments.manage',
                 'files.view', 'files.upload',
             ],
         ],

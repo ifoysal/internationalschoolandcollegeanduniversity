@@ -11,7 +11,7 @@
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
-| 4 | Admission & SIS | ⬜ Not started |
+| 4 | Admission & SIS | 🟡 Schema complete (33 tables: geo, students, guardians, 12 admission tables, enrollments); student + enrollment CRUD done; admission workflow UI and student documents/addresses/medical UI pending |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
 | 7 | Fees, payments, accounting | ⬜ Not started |
@@ -114,7 +114,22 @@
   versions + percent-range rules (transactional sync), assessment
   schemes with components per curriculum version, promotion/graduation
   policies per program (campus-scope enforced). **53/53 tests pass**
-  (includes concurrent Phase 2 public-site work).
+  (includes concurrent Phase 2 public-site work). **53/53 tests pass.**
+- Phase 4 schema (migrations 000157–000159): geo_divisions/districts/
+  upazilas, students + profiles/identifiers/addresses, guardians +
+  student_guardians, documents, previous education, medical records,
+  status histories; 12 admission tables (sessions→circulars→
+  applications→documents/reviews/tests/interviews/merit/offers/
+  waitlists); enrollments + status histories, promotions, subjects,
+  course registrations, transfers. 33 ULID models generated.
+- Phase 4 permissions: students.view/manage, student_medical.view,
+  admissions.view/manage, enrollments.view/manage; granted to registrar.
+- Admin CRUD: students (profile inline, status history on change,
+  campus-scope via enrollments — empty scope treated as
+  institution-wide), guardian linking (find-or-create by phone, one
+  active link per student+guardian), enrollments (campus/program/class/
+  section cascade validation, duplicate active + roll uniqueness,
+  status history). **59/59 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -137,6 +152,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 53 passed
+php artisan test           # 59 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

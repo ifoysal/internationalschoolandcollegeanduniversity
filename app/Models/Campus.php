@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Campus extends UlidModel
 {
     use SoftDeletes;
+    use \App\Models\Concerns\HasSlug;
 
     protected $fillable = [
-        'institution_id', 'code', 'name_en', 'name_bn', 'type',
+        'institution_id', 'code', 'slug', 'name_en', 'name_bn', 'type',
         'address', 'phone', 'principal_user_id', 'status',
     ];
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\EnrollmentController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
 use App\Http\Controllers\Admin\MessageController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\ShiftController;
+use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -207,6 +209,26 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         });
         Route::middleware('permission:programs.manage')->group(function () {
             Route::post('/policies/{kind}', [PolicyController::class, 'store'])->name('policies.store');
+        });
+
+        // Students & enrollment (Phase 4)
+        Route::middleware('permission:students.manage')->group(function () {
+            Route::get('/students/create', [StudentController::class, 'create'])->name('students.create');
+            Route::post('/students', [StudentController::class, 'store'])->name('students.store');
+            Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
+            Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
+            Route::post('/students/{student}/guardians', [StudentController::class, 'storeGuardian'])->name('students.guardians.store');
+        });
+        Route::middleware('permission:students.view')->group(function () {
+            Route::get('/students', [StudentController::class, 'index'])->name('students.index');
+            Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
+            Route::get('/enrollments', [EnrollmentController::class, 'index'])->name('enrollments.index');
+        });
+        Route::middleware('permission:enrollments.manage')->group(function () {
+            Route::get('/enrollments/create', [EnrollmentController::class, 'create'])->name('enrollments.create');
+            Route::post('/enrollments', [EnrollmentController::class, 'store'])->name('enrollments.store');
+            Route::get('/enrollments/{enrollment}/edit', [EnrollmentController::class, 'edit'])->name('enrollments.edit');
+            Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
         });
 
         Route::middleware('permission:subjects.view')->group(function () {

@@ -56,6 +56,14 @@ class PermissionSeeder extends Seeder
         ['announcements.manage', 'website', 'Manage announcements'],
         ['messages.view', 'website', 'View contact messages'],
         ['messages.manage', 'website', 'Manage contact messages'],
+        // Students, admissions & enrollment (Phase 4)
+        ['students.view', 'students', 'View student records'],
+        ['students.manage', 'students', 'Manage student records'],
+        ['student_medical.view', 'students', 'View restricted medical records'],
+        ['admissions.view', 'admissions', 'View admission sessions and applications'],
+        ['admissions.manage', 'admissions', 'Manage admissions'],
+        ['enrollments.view', 'enrollments', 'View enrollments'],
+        ['enrollments.manage', 'enrollments', 'Manage enrollments and promotions'],
     ];
 
     public function run(): void

@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Announcement extends UlidModel
 {
     use SoftDeletes;
+    use \App\Models\Concerns\HasSlug;
 
     protected $fillable = [
         'institution_id', 'campus_id', 'academic_year_id', 'type',
-        'title', 'title_bn', 'body', 'body_bn', 'status',
+        'slug', 'title', 'title_bn', 'body', 'body_bn', 'status',
         'published_at', 'created_by',
     ];
 
