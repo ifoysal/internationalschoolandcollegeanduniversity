@@ -69,22 +69,26 @@ class SelfServiceTest extends TestCase
 
     private function enrollmentFixture(): array
     {
-        $year = AcademicYear::create([
-            'institution_id' => $this->institution->id, 'name' => '2026',
-            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'status' => 'open',
-        ]);
-        $level = EducationLevel::create(['code' => 'sec', 'name_en' => 'Secondary', 'category' => 'secondary']);
-        $program = Program::create([
-            'campus_id' => $this->campus->id, 'education_level_id' => $level->id,
-            'code' => 'HSC', 'name_en' => 'HSC', 'status' => 'active',
-        ]);
-        $class = SchoolClass::create([
-            'campus_id' => $this->campus->id, 'program_id' => $program->id,
-            'education_level_id' => $level->id, 'name_en' => 'Class 11', 'sequence' => 1,
-        ]);
-        $section = Section::create([
-            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A',
-        ]);
+        $year = AcademicYear::firstOrCreate(
+            ['institution_id' => $this->institution->id, 'name' => '2026'],
+            ['starts_on' => '2026-01-01', 'ends_on' => '2026-12-31', 'status' => 'open'],
+        );
+        $level = EducationLevel::firstOrCreate(
+            ['code' => 'sec'],
+            ['name_en' => 'Secondary', 'category' => 'secondary'],
+        );
+        $program = Program::firstOrCreate(
+            ['campus_id' => $this->campus->id, 'code' => 'HSC'],
+            ['education_level_id' => $level->id, 'name_en' => 'HSC', 'status' => 'active'],
+        );
+        $class = SchoolClass::firstOrCreate(
+            ['campus_id' => $this->campus->id, 'program_id' => $program->id, 'name_en' => 'Class 11'],
+            ['education_level_id' => $level->id, 'sequence' => 1],
+        );
+        $section = Section::firstOrCreate(
+            ['class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A'],
+            [],
+        );
 
         return [$year, $program, $class, $section];
     }
@@ -276,6 +280,61 @@ class SelfServiceTest extends TestCase
             'from_date' => '2026-03-01',
             'to_date' => '2026-03-02',
         ])->assertForbidden();
+    }
+
+    public function test_result_card_requires_publication_and_ownership(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        [$year] = $fixture;
+        $student = $this->makeStudent($user, $fixture);
+        $enrollment = $student->enrollments()->first();
+
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'Final', 'kind' => 'term', 'sequence' => 1,
+        ]);
+        $examSession = ExaminationSession::create([
+            'campus_id' => $this->campus->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Annual', 'status' => 'closed',
+        ]);
+        $type = ExamType::create(['code' => 'mid', 'name_en' => 'Midterm']);
+        $exam = Exam::create([
+            'session_id' => $examSession->id, 'exam_type_id' => $type->id,
+            'name' => 'Midterm Exam', 'status' => 'published',
+        ]);
+        $subject = \App\Models\Subject::create(['code' => 'BAN', 'name_en' => 'Bangla', 'is_credit_based' => false]);
+        $examSubject = \App\Models\ExamSubject::create(['exam_id' => $exam->id, 'subject_id' => $subject->id]);
+        $candidate = ExamCandidate::create(['exam_id' => $exam->id, 'enrollment_id' => $enrollment->id]);
+        \App\Models\StudentSubjectResult::create([
+            'candidate_id' => $candidate->id, 'exam_subject_id' => $examSubject->id,
+            'total_marks' => 80, 'letter' => 'A', 'grade_point' => 5.00, 'is_pass' => true,
+        ]);
+        StudentExamResult::create([
+            'candidate_id' => $candidate->id, 'total_marks' => 80, 'gpa' => 5.00, 'result_status' => 'pass',
+        ]);
+
+        // Unpublished → 404.
+        $this->actingAs($user)->get(route('self.results.show', $candidate))->assertNotFound();
+
+        // Publish → visible.
+        \App\Models\ResultPublication::create([
+            'exam_id' => $exam->id, 'published_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.results.show', $candidate));
+        $response->assertOk();
+        $response->assertSee('Midterm Exam');
+        $response->assertSee('Bangla');
+        $response->assertSee('5.00');
+
+        // Another student's candidate → 404.
+        $otherUser = $this->makeUser('student');
+        $otherStudent = $this->makeStudent($otherUser, $this->enrollmentFixture());
+        $otherCandidate = ExamCandidate::create([
+            'exam_id' => $exam->id,
+            'enrollment_id' => $otherStudent->enrollments()->first()->id,
+        ]);
+        $this->actingAs($user)->get(route('self.results.show', $otherCandidate))->assertNotFound();
     }
 
     public function test_user_without_links_sees_empty_state(): void

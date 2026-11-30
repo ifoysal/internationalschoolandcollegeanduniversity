@@ -6,7 +6,7 @@
     $sectionBody = $pick($section->body_en, $section->body_bn);
     $ctaLabel = $pick($section->cta_label_en, $section->cta_label_bn);
     $altText = $pick($section->image?->alt_en, $section->image?->alt_bn) ?? $sectionTitle;
-    $mediaUrl = $section->image ? asset('storage/'.$section->image->path) : null;
+    $mediaUrl = $section->image ? route('public.media.show', $section->image) : null;
 @endphp
 
 @switch($section->type)
@@ -158,13 +158,16 @@
         @break
 
     @case('hero')
-        <section class="site-hero">
+        <section class="site-hero {{ $mediaUrl ? 'site-hero-image' : '' }}" @if ($mediaUrl) style="background-image: linear-gradient(115deg, rgba(16,43,70,0.88), rgba(20,125,131,0.78)), url('{{ $mediaUrl }}');" @endif>
             <div class="container">
                 @if ($sectionTitle)<h1 class="display-5 mb-3">{{ $sectionTitle }}</h1>@endif
                 @if ($sectionSub)<p class="lead mb-4" style="max-width: 640px;">{{ $sectionSub }}</p>@endif
-                @if ($section->cta_url)
-                    <a href="{{ $section->cta_url }}" class="btn btn-site-gold btn-lg px-4">{{ $ctaLabel ?? __('site.common.apply_now') }}</a>
-                @endif
+                <div class="d-flex flex-wrap gap-2">
+                    @if ($section->cta_url)
+                        <a href="{{ $section->cta_url }}" class="btn btn-site-gold btn-lg px-4">{{ $ctaLabel ?? __('site.common.apply_now') }}</a>
+                    @endif
+                    <a href="{{ route('public.programs.index') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
+                </div>
             </div>
         </section>
         @break
@@ -184,7 +187,7 @@
                                     <p class="mb-3">{{ $pick($t->quote_en, $t->quote_bn) }}</p>
                                     <div class="d-flex align-items-center gap-2">
                                         @if ($t->photo)
-                                            <img src="{{ asset('storage/'.$t->photo->path) }}" alt="" class="rounded-circle" width="40" height="40" style="object-fit:cover">
+                                            <img src="{{ route('public.media.show', $t->photo) }}" alt="" class="rounded-circle" width="40" height="40" style="object-fit:cover">
                                         @endif
                                         <div>
                                             <div class="fw-semibold small">{{ $t->person_name }}</div>

@@ -64,7 +64,13 @@
                         <tbody>
                             @foreach ($card['results'] as $result)
                                 <tr>
-                                    <td>{{ $result->candidate?->exam?->name ?? '—' }}</td>
+                                    <td>
+                                        @if ($result->candidate && $card['publishedExamIds']->contains($result->candidate->exam_id))
+                                            <a href="{{ route('self.results.show', $result->candidate) }}">{{ $result->candidate->exam?->name ?? '—' }}</a>
+                                        @else
+                                            {{ $result->candidate?->exam?->name ?? '—' }}
+                                        @endif
+                                    </td>
                                     <td>{{ $result->total_marks ?? '—' }}</td>
                                     <td>{{ $result->gpa ?? '—' }}</td>
                                     <td>{{ $result->result_status ?? '—' }}</td>

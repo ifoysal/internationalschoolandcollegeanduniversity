@@ -14,4 +14,6 @@ class EmployeeAttendance extends UlidModel
     {
         return ['date' => 'date'];
     }
+
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
 }

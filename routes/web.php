@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\AdmissionApplicationController;
 use App\Http\Controllers\Admin\AdmissionSessionController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AssessmentSchemeController;
+use App\Http\Controllers\Admin\AttendanceCorrectionController;
+use App\Http\Controllers\Admin\EmployeeAttendanceController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\ClassRoutineController;
@@ -117,6 +119,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
     Route::post('/me/leave', [\App\Http\Controllers\SelfService\MeController::class, 'applyLeave'])
         ->middleware('permission:leave.apply')
         ->name('self.leave.store');
+    Route::get('/me/results/{candidate}', [\App\Http\Controllers\SelfService\MeController::class, 'resultCard'])
+        ->name('self.results.show');
 
     // Portal workspace switching (role/campus context).
     Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
@@ -408,13 +412,25 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         // Attendance sessions (Phase 5)
         Route::middleware('permission:attendance.view')->group(function () {
             Route::get('/attendance', [AttendanceSessionController::class, 'index'])->name('attendance.index');
+            Route::get('/attendance-corrections', [AttendanceCorrectionController::class, 'index'])->name('attendance-corrections.index');
+        });
+        Route::middleware('permission:attendance.correct')->group(function () {
+            Route::post('/attendance-records/{studentAttendance}/corrections', [AttendanceCorrectionController::class, 'store'])->name('attendance-corrections.store');
+        });
+        Route::middleware('permission:attendance.approve')->group(function () {
+            Route::post('/attendance-corrections/{attendanceCorrection}/decide', [AttendanceCorrectionController::class, 'decide'])->name('attendance-corrections.decide');
         });
         Route::middleware('permission:attendance.manage')->group(function () {
             Route::get('/attendance/create', [AttendanceSessionController::class, 'create'])->name('attendance.create');
             Route::post('/attendance', [AttendanceSessionController::class, 'store'])->name('attendance.store');
-            Route::get('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.show');
             Route::put('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'update'])->name('attendance.update');
             Route::post('/attendance/{attendanceSession}/close', [AttendanceSessionController::class, 'close'])->name('attendance.close');
+
+            Route::get('/employee-attendance', [EmployeeAttendanceController::class, 'index'])->name('employee-attendance.index');
+            Route::post('/employee-attendance', [EmployeeAttendanceController::class, 'upsert'])->name('employee-attendance.upsert');
+        });
+        Route::middleware('permission:attendance.view')->group(function () {
+            Route::get('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.show');
         });
 
         // Examinations & results (Phase 5). Manage routes register first so

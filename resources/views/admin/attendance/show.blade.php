@@ -10,7 +10,7 @@
     </h1>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.attendance.index') }}" class="btn btn-outline-secondary">Back</a>
-        @if($session->status === 'open' && auth()->user()->hasPermission('attendance.manage'))
+        @if($editable)
             <form method="POST" action="{{ route('admin.attendance.close', $session) }}" onsubmit="return confirm('Close this session? Marks can no longer be edited.')">
                 @csrf
                 <button class="btn btn-outline-danger">Close session</button>
@@ -35,7 +35,7 @@
         @if (session('status'))
             <div class="alert alert-success m-3 py-2 mb-0">{{ session('status') }}</div>
         @endif
-        <form method="POST" action="{{ route('admin.attendance.update', $session) }}">
+        <form method="POST" action="{{ route('admin.attendance.update', $session) }}" @if(!$editable) onsubmit="return false;" @endif>
             @csrf @method('PUT')
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -47,6 +47,7 @@
                             @foreach ($statuses as $st)
                                 <th class="text-center" style="width:110px">{{ ucfirst($st) }}</th>
                             @endforeach
+                            @if($canRequestCorrection)<th style="width:90px"></th>@endif
                         </tr>
                     </thead>
                     <tbody>
@@ -58,7 +59,7 @@
                                 <td><code>{{ $enrollment->student?->student_no }}</code></td>
                                 @foreach ($statuses as $st)
                                     <td class="text-center">
-                                        @if($session->status === 'open' && auth()->user()->hasPermission('attendance.manage'))
+                                        @if($editable)
                                             <input type="radio" class="form-check-input" name="marks[{{ $enrollment->id }}]" value="{{ $st }}"
                                                 @checked(old("marks.{$enrollment->id}", $record?->status) === $st)>
                                         @else
@@ -66,14 +67,21 @@
                                         @endif
                                     </td>
                                 @endforeach
+                                @if($canRequestCorrection)
+                                    <td class="text-center">
+                                        @if($record && $session->status === 'closed')
+                                            <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#corr-{{ $record->id }}">Fix</button>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @empty
-                            <tr><td colspan="{{ 3 + count($statuses) }}" class="text-center text-muted py-4">No active enrollments in this section.</td></tr>
+                            <tr><td colspan="{{ 3 + count($statuses) + ($canRequestCorrection ? 1 : 0) }}" class="text-center text-muted py-4">No active enrollments in this section.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @if($session->status === 'open' && auth()->user()->hasPermission('attendance.manage') && $enrollments->isNotEmpty())
+            @if($editable && $enrollments->isNotEmpty())
                 <div class="card-body border-top d-flex gap-2">
                     <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save attendance</button>
                 </div>
@@ -81,4 +89,37 @@
         </form>
     </div>
 </div>
+
+@if($canRequestCorrection)
+    @foreach ($records as $record)
+        <div class="modal fade" id="corr-{{ $record->id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <form class="modal-content" method="POST" action="{{ route('admin.attendance-corrections.store', $record) }}">
+                    @csrf
+                    <div class="modal-header"><h5 class="modal-title">Request correction</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">
+                        <p class="mb-2">Current status: <strong>{{ $record->status }}</strong></p>
+                        <div class="mb-3">
+                            <label class="form-label">New status</label>
+                            <select name="new_status" class="form-select" required>
+                                @foreach ($statuses as $st)
+                                    <option value="{{ $st }}" @selected($st === $record->status)>{{ ucfirst($st) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Reason</label>
+                            <textarea name="reason" class="form-control" rows="3" required maxlength="2000"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button class="btn btn-warning">Submit request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endforeach
+@endif
 @endsection

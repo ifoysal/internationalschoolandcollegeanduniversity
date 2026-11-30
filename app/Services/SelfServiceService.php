@@ -39,6 +39,26 @@ class SelfServiceService
         ];
     }
 
+    /**
+     * Student ids this user may view: own record plus verified guardian links.
+     *
+     * @return array<int, string>
+     */
+    public function visibleStudentIds(User $user): array
+    {
+        $own = Student::query()->where('user_id', $user->id)->pluck('id');
+
+        $guardianIds = Guardian::query()->where('user_id', $user->id)->pluck('id');
+        $children = $guardianIds->isEmpty() ? collect() : Student::query()
+            ->whereHas('guardianLinks', fn ($q) => $q
+                ->whereIn('guardian_id', $guardianIds)
+                ->whereNotNull('verified_at')
+                ->where(fn ($w) => $w->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString())))
+            ->pluck('id');
+
+        return $own->merge($children)->unique()->values()->all();
+    }
+
     /** Students whose user account is this user. */
     private function ownStudents(User $user): Collection
     {
@@ -94,12 +114,19 @@ class SelfServiceService
             ->limit(5)
             ->get();
 
+        $examIds = $results->map(fn ($r) => $r->candidate?->exam_id)->filter()->unique();
+        $publishedExamIds = \App\Models\ResultPublication::query()
+            ->whereIn('exam_id', $examIds)
+            ->whereNotNull('published_at')
+            ->pluck('exam_id');
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
             'attendance_pct' => $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null,
             'attendance_total' => $totalSessions,
             'results' => $results,
+            'publishedExamIds' => $publishedExamIds,
         ];
     }
 

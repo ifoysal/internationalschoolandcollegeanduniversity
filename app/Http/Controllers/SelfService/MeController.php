@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\SelfService;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExamCandidate;
 use App\Models\LeaveApplication;
+use App\Models\ResultPublication;
+use App\Models\StudentExamResult;
+use App\Models\StudentSubjectResult;
 use App\Services\SelfServiceService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -53,5 +57,44 @@ class MeController extends Controller
         Audit::record('leave.apply', $application, null, $application->only(['employee_id', 'leave_type_id', 'from_date', 'to_date', 'status']), $employee->campus_id);
 
         return redirect()->route('self.dashboard')->with('status', __('portal.self.leave_submitted'));
+    }
+
+    /**
+     * Subject-wise result card. Only visible once the exam's results have
+     * been formally published, and only to the student or a verified guardian.
+     */
+    public function resultCard(Request $request, ExamCandidate $candidate): View
+    {
+        $candidate->load(['exam.session', 'exam.examType', 'enrollment.student.profile', 'enrollment.student.guardians']);
+
+        $student = $candidate->enrollment?->student;
+        abort_unless($student, 404);
+        abort_unless(
+            in_array($student->id, $this->selfService->visibleStudentIds($request->user()), true),
+            404,
+        );
+
+        $exam = $candidate->exam;
+        abort_unless(
+            ResultPublication::query()->where('exam_id', $exam->id)->whereNotNull('published_at')->exists(),
+            404,
+        );
+
+        $subjectResults = StudentSubjectResult::query()
+            ->where('candidate_id', $candidate->id)
+            ->with('examSubject.subject:id,name_en,code')
+            ->orderBy('exam_subject_id')
+            ->get();
+
+        $overall = StudentExamResult::query()->where('candidate_id', $candidate->id)->first();
+
+        return view('self.result-card', [
+            'user' => $request->user()->loadMissing('profile'),
+            'student' => $student,
+            'candidate' => $candidate,
+            'exam' => $exam,
+            'subjectResults' => $subjectResults,
+            'overall' => $overall,
+        ]);
     }
 }

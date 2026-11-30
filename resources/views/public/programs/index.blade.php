@@ -16,6 +16,37 @@
 
 <section class="site-section">
     <div class="container">
+        <form method="GET" action="{{ route('public.programs.index') }}" class="site-filter-bar mb-4">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1" for="f-q">{{ __('site.pages.programs.search') }}</label>
+                    <input type="search" class="form-control" id="f-q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="{{ __('site.pages.programs.search_ph') }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1" for="f-level">{{ __('site.pages.programs.level') }}</label>
+                    <select class="form-select" id="f-level" name="level">
+                        <option value="">{{ __('site.pages.programs.all_levels') }}</option>
+                        @foreach ($levels as $level)
+                            <option value="{{ $level->id }}" @selected((string) ($filters['level'] ?? '') === (string) $level->id)>{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1" for="f-campus">{{ __('site.pages.programs.campus') }}</label>
+                    <select class="form-select" id="f-campus" name="campus">
+                        <option value="">{{ __('site.pages.programs.all_campuses') }}</option>
+                        @foreach ($campuses as $campus)
+                            <option value="{{ $campus->id }}" @selected((string) ($filters['campus'] ?? '') === (string) $campus->id)>{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-site-teal flex-fill">{{ __('site.common.apply') }}</button>
+                    <a href="{{ route('public.programs.index') }}" class="btn btn-outline-secondary">{{ __('site.common.reset') }}</a>
+                </div>
+            </div>
+        </form>
+
         <div class="row g-4">
             @forelse ($programs as $program)
                 <div class="col-md-6 col-lg-4">

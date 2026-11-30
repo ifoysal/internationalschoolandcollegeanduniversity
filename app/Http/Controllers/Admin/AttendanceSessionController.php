@@ -75,7 +75,6 @@ class AttendanceSessionController extends Controller
     public function show(AttendanceSession $attendanceSession): View
     {
         $this->assertCampusAllowed($attendanceSession->campus_id);
-        abort_unless($attendanceSession->status === 'open', 403);
 
         $attendanceSession->load(['campus', 'section.class', 'subject', 'records.enrollment.student.profile']);
 
@@ -92,6 +91,8 @@ class AttendanceSessionController extends Controller
             'enrollments' => $enrollments,
             'records' => $records,
             'statuses' => self::STATUSES,
+            'editable' => $attendanceSession->status === 'open' && request()->user()->hasPermission('attendance.manage'),
+            'canRequestCorrection' => request()->user()->hasPermission('attendance.correct'),
         ]);
     }
 

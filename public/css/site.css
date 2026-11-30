@@ -379,3 +379,55 @@ a.level-chip:hover { background: var(--site-teal); color: #fff; }
 .text-site-navy { color: var(--site-navy) !important; }
 .text-site-teal { color: var(--site-teal) !important; }
 .bg-site-cream { background: var(--site-cream) !important; }
+
+/* Hero with background image */
+.site-hero-image {
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+.site-hero-image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, rgba(16, 43, 70, 0.55), rgba(20, 125, 131, 0.45));
+}
+.site-hero-image > .container { position: relative; z-index: 1; }
+
+/* Program card accent */
+.site-card-program {
+    border-top: 3px solid var(--site-teal);
+}
+.site-card-program:hover {
+    border-top-color: var(--site-gold);
+}
+
+/* Admissions strip icons */
+.admission-icon {
+    width: 56px;
+    height: 56px;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--site-cream);
+    color: var(--site-teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+a:hover .admission-icon,
+.site-card:hover .admission-icon {
+    background: var(--site-teal);
+    color: #fff;
+}
+
+/* Filter bar */
+.site-filter-bar {
+    background: #fff;
+    border: 1px solid var(--site-border);
+    border-radius: var(--site-radius);
+    padding: 1rem 1.25rem;
+    box-shadow: 0 2px 8px rgba(16, 43, 70, 0.05);
+}
+.site-filter-bar .form-label { color: var(--site-muted); }

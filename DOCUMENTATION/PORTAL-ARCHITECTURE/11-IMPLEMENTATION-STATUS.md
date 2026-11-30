@@ -5,7 +5,7 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 ## Phase 0 — Audit ✅ (this folder)
 
 - Repo audited; verification commands run; findings in `00-EXISTING-PORTAL-AUDIT.md`.
-- ~~59/59 tests~~ → suite now **163/163 passing** after Phase-1 work below.
+- ~~59/59 tests~~ → suite now **167/167 passing** after Phase-1 work below.
 - ~~Migrations 154–159 pending~~ → **all 60 migrations Ran** (verified 2026-11-30).
 
 ## Phase 1 — Portal architecture ✅ (core complete; formal Policies deferred per module)
@@ -40,6 +40,8 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 | Admin dashboard (real KPIs) | ✅ | `AdminDashboardService` (campus-scoped KPIs: campuses/active students/employees/published announcements, pending admissions+leave attention items, recent audit activity, permission-gated quick actions) + `admin/dashboard.blade.php`; bilingual `portal.dashboard.*` strings |
 | `user_sessions` enforcement | ✅ | `EnsureSessionActive` middleware (`session.active`) on the auth group: rejects revoked/missing registry rows via per-login `login_token`, throttled `last_activity_at` updates; password change revokes all other sessions |
 | Account provisioning | ✅ | `AccountProvisioningService` (find-or-create user by phone/email, temp password + `must_change_password`, role grant, `students.user_id`/`guardians.user_id` link); admin UI on student show page; audited `student.portal_account` / `student.guardian_portal_account` |
+| Result card (self) | ✅ | `GET /me/results/{candidate}` — subject-wise marks/letter/grade point/pass-fail; gated by `result_publications.published_at` and ownership (own student or verified guardian via `visibleStudentIds`); dashboard links only published exams |
+| Self-service leave apply | ✅ | `POST /me/leave` (`self.leave.store`, `permission:leave.apply`) — employee-scoped application, campus-validated leave type, audited `leave.apply`; apply form on `/me` dashboard |
 | Admin nav completeness | ✅ | `config/portal.php` covers all admin modules incl. parallel-work additions: Operations group (routines/attendance/exams) + CMS items (banners/documents/faqs/galleries/leadership/testimonials) |
 | Notification center / global search / tasks | ⬜ | Phase 9 |
 
@@ -51,6 +53,7 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 `tests/Feature/SelfServiceTest.php` — 5 tests: student academics/attendance/results, verified-children-only parent view, teacher assignments, empty state, student-role dashboard redirect.
 `tests/Feature/SessionEnforcementTest.php` — 5 tests: active/revoked/deleted session rows, password-change revokes other sessions only, token-less sessions allowed.
 `tests/Feature/PortalProvisioningTest.php` — 6 tests: student account creation + role + audit, idempotency, guardian parent-role provisioning, unlinked-guardian 404, link-existing-user, identifier required.
+Self-service leave apply covered in `SelfServiceTest` (+2 tests: apply flow, permission/employee guards).
 
 ### Concurrency note
 

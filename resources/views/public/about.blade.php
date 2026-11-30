@@ -77,7 +77,7 @@
                         <div class="card-body">
                             <div class="d-flex align-items-center gap-3 mb-3">
                                 @if ($person->photo)
-                                    <img src="{{ asset('storage/'.$person->photo->path) }}" alt="{{ $person->person_name }}" class="rounded-circle" width="64" height="64" style="object-fit:cover">
+                                    <img src="{{ route('public.media.show', $person->photo) }}" alt="{{ $person->person_name }}" class="rounded-circle" width="64" height="64" style="object-fit:cover">
                                 @endif
                                 <div>
                                     <div class="fw-bold">{{ $person->person_name }}</div>

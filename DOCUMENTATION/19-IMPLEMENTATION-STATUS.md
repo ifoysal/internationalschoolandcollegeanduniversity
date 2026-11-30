@@ -212,6 +212,17 @@
   index/show (campus+own visibility), submit on behalf of employee,
   approve/reject decisions recorded in leave_approvals (single
   decision enforced). **164/164 tests pass.**
+- Attendance corrections: request workflow against a student_attendance
+  record (attendance.correct, reason required) → pending correction →
+  approve/reject by attendance.approve (single decision, writes
+  attendance_correction_approvals and applies new status on approval).
+  Corrections index with status filter; session show page now viewable
+  for closed sessions by attendance.view users (roster read-only) with
+  per-row "Fix" modal for record holders. **169/169 tests pass.**
+- Employee attendance: per-employee+date upsert (in_at/out_at/status:
+  present/absent/leave/holiday/half_day), campus-scope enforced via
+  employee.campus_id, index filterable by employee/date. SQLite date
+  cast quirk handled via whereDate lookup.
 
 ## Known limitations / next tasks
 

@@ -702,4 +702,106 @@ class AdminPhase5Test extends TestCase
             'decision' => 'rejected',
         ])->assertForbidden();
     }
+
+    public function test_attendance_correction_request_and_approval(): void
+    {
+        $manager = $this->userWithPermissions(['attendance.view', 'attendance.manage', 'attendance.correct'], $this->campusA->id);
+        $approver = $this->userWithPermissions(['attendance.view', 'attendance.approve'], $this->campusA->id);
+
+        $level = EducationLevel::create(['code' => 'sec2', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'SCI2', 'name_en' => 'Science', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class 9', 'sequence' => 9,
+        ]);
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $section = Section::create([
+            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A', 'status' => 'active',
+        ]);
+        $student = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-1', 'status' => 'active',
+        ]);
+        $enrollment = \App\Models\StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'section_id' => $section->id,
+            'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+        $session = \App\Models\AttendanceSession::create([
+            'campus_id' => $this->campusA->id, 'section_id' => $section->id,
+            'session_date' => '2026-02-01', 'status' => 'closed',
+        ]);
+        $record = \App\Models\StudentAttendance::create([
+            'session_id' => $session->id, 'enrollment_id' => $enrollment->id, 'status' => 'absent',
+        ]);
+
+        // Requester without attendance.correct cannot file a correction.
+        $viewer = $this->userWithPermissions(['attendance.view'], $this->campusA->id);
+        $this->actingAs($viewer)->post("/admin/attendance-records/{$record->id}/corrections", [
+            'new_status' => 'present', 'reason' => 'Was present',
+        ])->assertForbidden();
+
+        // Manager requests correction; a pending record is created.
+        $this->actingAs($manager)->post("/admin/attendance-records/{$record->id}/corrections", [
+            'new_status' => 'present', 'reason' => 'Student was present, mark was wrong',
+        ])->assertRedirect();
+        $correction = \App\Models\AttendanceCorrection::firstOrFail();
+        $this->assertSame('pending', $correction->status);
+        $this->assertSame('absent', $correction->old_status);
+        $this->assertSame('present', $correction->new_status);
+
+        // Approver cannot decide twice; record updates on approval.
+        $this->actingAs($approver)->post("/admin/attendance-corrections/{$correction->id}/decide", [
+            'decision' => 'approved', 'note' => 'Verified with class teacher',
+        ])->assertRedirect();
+        $this->assertSame('approved', $correction->fresh()->status);
+        $this->assertSame('present', $record->fresh()->status);
+        $this->assertDatabaseHas('attendance_correction_approvals', [
+            'correction_id' => $correction->id, 'decision' => 'approved',
+        ]);
+
+        $this->actingAs($approver)->post("/admin/attendance-corrections/{$correction->id}/decide", [
+            'decision' => 'rejected',
+        ])->assertForbidden();
+
+        // Closed session remains viewable by attendance.view users.
+        $this->actingAs($viewer)->get("/admin/attendance/{$session->id}")->assertOk();
+    }
+
+    public function test_employee_attendance_upsert_and_scope(): void
+    {
+        $manager = $this->userWithPermissions(['attendance.view', 'attendance.manage'], $this->campusA->id);
+        $employeeA = $this->makeEmployee($this->campusA->id, 'E-A1');
+        $employeeB = $this->makeEmployee($this->campusB->id, 'E-B1');
+
+        // Out-of-scope employee is rejected.
+        $this->actingAs($manager)->post('/admin/employee-attendance', [
+            'employee_id' => $employeeB->id, 'date' => '2026-03-01', 'status' => 'present',
+        ])->assertForbidden();
+
+        // Upsert creates then updates the same employee+date row.
+        $this->actingAs($manager)->post('/admin/employee-attendance', [
+            'employee_id' => $employeeA->id, 'date' => '2026-03-01',
+            'in_at' => '09:00', 'out_at' => '17:00', 'status' => 'present',
+        ])->assertRedirect(route('admin.employee-attendance.index'));
+        $this->actingAs($manager)->post('/admin/employee-attendance', [
+            'employee_id' => $employeeA->id, 'date' => '2026-03-01',
+            'status' => 'half_day',
+        ])->assertRedirect();
+
+        $this->assertSame(1, \App\Models\EmployeeAttendance::count());
+        $this->assertSame('half_day', \App\Models\EmployeeAttendance::firstOrFail()->status);
+        $this->assertSame('2026-03-01', \App\Models\EmployeeAttendance::firstOrFail()->date->toDateString());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'employee_attendance.upsert']);
+
+        // Viewer without manage cannot reach the page.
+        $viewer = $this->userWithPermissions(['attendance.view'], $this->campusA->id);
+        $this->actingAs($viewer)->get('/admin/employee-attendance')->assertForbidden();
+    }
 }

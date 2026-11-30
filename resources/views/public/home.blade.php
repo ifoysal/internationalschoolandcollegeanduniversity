@@ -57,15 +57,18 @@
         <span class="hero-badge">{{ __('site.home.hero_badge') }}</span>
         <h1 class="display-5 mb-3">{{ $institution?->name_en ?? config('app.name') }}</h1>
         @if ($institution?->name_bn)
-            <p class="lead fs-5 mb-4">{{ $institution->name_bn }}</p>
+            <p class="lead fs-5 mb-4 bn-text">{{ $institution->name_bn }}</p>
+        @endif
+        @if ($institution?->tagline)
+            <p class="lead mb-2" style="max-width: 640px;">{{ $institution->tagline }}</p>
         @endif
         <p class="lead mb-4" style="max-width: 640px;">
             {{ __('site.home.hero_lead') }}
         </p>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
-            <a href="{{ route('public.announcements.index') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.nav.news') }}</a>
-            <a href="{{ route('public.contact') }}" class="btn btn-outline-light btn-lg px-4">Contact Us</a>
+            <a href="{{ route('public.admissions.inquire') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.request_info') }}</a>
+            <a href="{{ route('public.admissions.visit') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.book_visit') }}</a>
         </div>
     </div>
 </section>
@@ -100,16 +103,21 @@
                 <div class="row g-3">
                     @forelse ($campuses->take(4) as $campus)
                         <div class="col-sm-6">
-                            <div class="site-card">
-                                <div class="card-body">
-                                    <h6 class="site-card-title mb-1">{{ $campus->name_en }}</h6>
-                                    @if ($campus->name_bn)<div class="small text-muted">{{ $campus->name_bn }}</div>@endif
-                                    <div class="small text-muted mt-2">{{ $campus->programs_count }} program(s)</div>
+                            <a href="{{ route('public.campuses.show', $campus) }}" class="text-decoration-none">
+                                <div class="site-card">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <h6 class="site-card-title mb-0">{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</h6>
+                                            <span class="type-badge bg-success-subtle text-success">{{ ucfirst($campus->type) }}</span>
+                                        </div>
+                                        @if (!$bn && $campus->name_bn)<div class="small text-muted">{{ $campus->name_bn }}</div>@endif
+                                        <div class="small text-muted mt-2">{{ $campus->programs_count }} {{ __('site.common.program_count') }}</div>
+                                    </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                     @empty
-                        <div class="col-12"><p class="text-muted">Campus information will be published soon.</p></div>
+                        <div class="col-12"><p class="text-muted">{{ __('site.common.campuses_soon') }}</p></div>
                     @endforelse
                 </div>
             </div>
@@ -125,31 +133,74 @@
             @forelse ($programs as $program)
                 <div class="col-md-6 col-lg-3">
                     <a href="{{ route('public.programs.show', $program) }}" class="text-decoration-none">
-                        <div class="site-card">
+                        <div class="site-card site-card-program">
                             <div class="card-body">
-                                <div class="small text-uppercase text-success fw-semibold mb-1">{{ $program->educationLevel?->name_en }}</div>
-                                <h6 class="site-card-title mb-1">{{ $program->name_en }}</h6>
-                                @if ($program->name_bn)<div class="small text-muted">{{ $program->name_bn }}</div>@endif
+                                <span class="level-chip mb-2 d-inline-block">{{ $bn && $program->educationLevel?->name_bn ? $program->educationLevel->name_bn : $program->educationLevel?->name_en }}</span>
+                                <h6 class="site-card-title mb-1">{{ $bn && $program->name_bn ? $program->name_bn : $program->name_en }}</h6>
+                                @if (!$bn && $program->name_bn)<div class="small text-muted">{{ $program->name_bn }}</div>@endif
                                 <div class="small mt-2">
-                                    @if ($program->duration_terms)<span class="text-muted">{{ $program->duration_terms }} terms</span>@endif
-                                    @if ($program->total_credits)<span class="text-muted"> · {{ $program->total_credits }} credits</span>@endif
+                                    @if ($program->duration_terms)<span class="text-muted">&#9201; {{ $program->duration_terms }} {{ __('site.pages.programs.terms') }}</span>@endif
+                                    @if ($program->total_credits)<span class="text-muted"> · &#9670; {{ $program->total_credits }} {{ __('site.pages.programs.credits') }}</span>@endif
                                 </div>
                             </div>
                         </div>
                     </a>
                 </div>
             @empty
-                <div class="col-12 text-center text-muted py-4">Programs will be announced soon.</div>
+                <div class="col-12 text-center text-muted py-4">{{ __('site.home.programs_empty') }}</div>
             @endforelse
         </div>
         <div class="text-center mt-4">
-            <a href="{{ route('public.programs.index') }}" class="btn btn-outline-success">View All Programs</a>
+            <a href="{{ route('public.programs.index') }}" class="btn btn-outline-success">{{ __('site.common.view_all_programs') }}</a>
+        </div>
+    </div>
+</section>
+
+{{-- Admissions strip --}}
+<section class="site-section">
+    <div class="container">
+        <h2 class="site-heading center">{{ __('site.home.admissions_title') }}</h2>
+        <p class="text-muted text-center mb-4" style="max-width: 640px; margin-inline: auto;">{{ __('site.home.admissions_text') }}</p>
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-4">
+                <a href="{{ route('public.admissions.inquire') }}" class="text-decoration-none">
+                    <div class="site-card text-center h-100">
+                        <div class="card-body py-4">
+                            <div class="admission-icon mb-2" aria-hidden="true">&#9998;</div>
+                            <h6 class="site-card-title">{{ __('site.common.request_info') }}</h6>
+                            <div class="small text-muted">{{ __('site.inquiry.subtitle') }}</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ route('public.admissions.visit') }}" class="text-decoration-none">
+                    <div class="site-card text-center h-100">
+                        <div class="card-body py-4">
+                            <div class="admission-icon mb-2" aria-hidden="true">&#9873;</div>
+                            <h6 class="site-card-title">{{ __('site.home.campus_visit') }}</h6>
+                            <div class="small text-muted">{{ __('site.home.campus_visit_text') }}</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ route('public.programs.index') }}" class="text-decoration-none">
+                    <div class="site-card text-center h-100">
+                        <div class="card-body py-4">
+                            <div class="admission-icon mb-2" aria-hidden="true">&#127891;</div>
+                            <h6 class="site-card-title">{{ __('site.common.explore_programs') }}</h6>
+                            <div class="small text-muted">{{ __('site.pages.programs.subtitle') }}</div>
+                        </div>
+                    </div>
+                </a>
+            </div>
         </div>
     </div>
 </section>
 
 {{-- Notices + Calendar --}}
-<section class="site-section">
+<section class="site-section site-section-alt">
     <div class="container">
         <div class="row g-5">
             <div class="col-lg-7">
@@ -162,16 +213,16 @@
                         </div>
                         <div>
                             <a href="{{ route('public.announcements.show', $item) }}" class="site-card-title text-decoration-none">
-                                {{ $item->title }}
+                                {{ $bn && $item->title_bn ? $item->title_bn : $item->title }}
                             </a>
                             <div class="mt-1">
                                 <span class="type-badge bg-success-subtle text-success">{{ ucfirst($item->type) }}</span>
-                                @if ($item->campus)<span class="text-muted small ms-2">{{ $item->campus->name_en }}</span>@endif
+                                @if ($item->campus)<span class="text-muted small ms-2">{{ $bn && $item->campus->name_bn ? $item->campus->name_bn : $item->campus->name_en }}</span>@endif
                             </div>
                         </div>
                     </div>
                 @empty
-                    <p class="text-muted">No notices published yet.</p>
+                    <p class="text-muted">{{ __('site.home.notices_empty') }}</p>
                 @endforelse
                 <a href="{{ route('public.announcements.index') }}" class="btn btn-sm btn-outline-success mt-2">{{ __('site.home.all_notices') }}</a>
             </div>
@@ -191,7 +242,7 @@
                         <span class="type-badge bg-warning-subtle text-dark">{{ ucfirst(str_replace('_', ' ', $event->type)) }}</span>
                     </div>
                 @empty
-                    <p class="text-muted">No upcoming academic events.</p>
+                    <p class="text-muted">{{ __('site.common.no_results') }}</p>
                 @endforelse
             </div>
         </div>
@@ -199,7 +250,7 @@
 </section>
 
 {{-- CTA --}}
-<section class="site-section site-section-alt text-center">
+<section class="site-section text-center">
     <div class="container">
         <h2 class="site-heading center">{{ __('site.home.cta_title') }}</h2>
         <p class="text-muted mb-4">{{ __('site.home.cta_text') }}</p>
