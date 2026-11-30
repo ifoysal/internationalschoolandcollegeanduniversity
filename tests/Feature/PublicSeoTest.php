@@ -74,6 +74,17 @@ class PublicSeoTest extends TestCase
             ->assertSee('"@type":"Course"', false);
     }
 
+    public function test_robots_txt_is_dynamic_and_disallows_private_areas(): void
+    {
+        $response = $this->get('/robots.txt')->assertOk();
+        $response->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+        $body = $response->getContent();
+        $this->assertStringContainsString('Disallow: /admin', $body);
+        $this->assertStringContainsString('Disallow: /login', $body);
+        $this->assertStringContainsString('Sitemap: '.rtrim(config('app.url'), '/').'/sitemap.xml', $body);
+    }
+
     public function test_pages_have_meta_description_and_canonical(): void
     {
         $this->get('/programs')->assertOk()

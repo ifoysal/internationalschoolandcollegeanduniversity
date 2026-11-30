@@ -937,4 +937,46 @@ class AdminPhase5Test extends TestCase
             'enrollment_id' => $enrollmentB->id,
         ])->assertForbidden();
     }
+
+    public function test_attendance_device_register_and_csv_import(): void
+    {
+        $manager = $this->userWithPermissions(['attendance.view', 'attendance.manage'], $this->campusA->id);
+        $employee = $this->makeEmployee($this->campusA->id, 'E-100');
+
+        // Register a device.
+        $this->actingAs($manager)->post('/admin/attendance-devices', [
+            'campus_id' => $this->campusA->id, 'device_type' => 'biometric',
+            'vendor' => 'ZKTeco', 'identifier' => 'Device-01', 'status' => 'active',
+        ])->assertRedirect(route('admin.attendance-devices.index'));
+        $device = \App\Models\AttendanceDevice::firstOrFail();
+
+        // Out-of-scope campus device creation rejected.
+        $this->actingAs($manager)->post('/admin/attendance-devices', [
+            'campus_id' => $this->campusB->id, 'device_type' => 'rfid', 'status' => 'active',
+        ])->assertForbidden();
+
+        // Import CSV punches — one valid row, one unknown employee.
+        $payload = "E-100,2026-03-02,09:05,17:10,present\nE-999,2026-03-02,09:00,,\n";
+        $this->actingAs($manager)->post("/admin/attendance-devices/{$device->id}/import", [
+            'payload' => $payload,
+        ])->assertRedirect(route('admin.attendance-devices.index'));
+
+        $this->assertDatabaseHas('employee_attendance', [
+            'employee_id' => $employee->id, 'status' => 'present',
+        ]);
+        $this->assertSame('09:05', \App\Models\EmployeeAttendance::firstOrFail()->in_at);
+
+        $log = \App\Models\AttendanceImportLog::firstOrFail();
+        $this->assertSame($device->id, $log->device_id);
+        $this->assertSame(1, $log->rows_count);
+        $this->assertSame('partial', $log->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'attendance_device.import']);
+
+        // Re-import same day updates rather than duplicating.
+        $this->actingAs($manager)->post("/admin/attendance-devices/{$device->id}/import", [
+            'payload' => "E-100,2026-03-02,08:55,,half_day\n",
+        ])->assertRedirect();
+        $this->assertSame(1, \App\Models\EmployeeAttendance::count());
+        $this->assertSame('half_day', \App\Models\EmployeeAttendance::firstOrFail()->status);
+    }
 }

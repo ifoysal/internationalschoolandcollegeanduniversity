@@ -114,6 +114,15 @@ class SelfServiceService
             ->limit(5)
             ->get();
 
+        $semesterResults = \App\Models\SemesterResult::query()
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->with('term:id,name')
+            ->latest()
+            ->get()
+            ->sortByDesc('created_at')
+            ->unique('enrollment_id')
+            ->keyBy('enrollment_id');
+
         $examIds = $results->map(fn ($r) => $r->candidate?->exam_id)->filter()->unique();
         $publishedExamIds = \App\Models\ResultPublication::query()
             ->whereIn('exam_id', $examIds)
@@ -123,6 +132,7 @@ class SelfServiceService
         return [
             'student' => $student,
             'enrollments' => $enrollments,
+            'semesterResults' => $semesterResults,
             'attendance_pct' => $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null,
             'attendance_total' => $totalSessions,
             'results' => $results,

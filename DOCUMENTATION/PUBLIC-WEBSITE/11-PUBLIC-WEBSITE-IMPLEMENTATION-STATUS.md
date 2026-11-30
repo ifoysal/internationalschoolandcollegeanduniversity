@@ -10,11 +10,11 @@
 | 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | ✅ All content types have admin CRUD + approval/revision UI |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ✅ Core pages localized EN/BN; home builder-driven |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | ✅ Public inquiry + visit capture, admin triage, inquiry→application conversion done |
-| 6 | Student/parent access center (service directory) | ⬜ |
+| 6 | Student/parent access center (service directory) | ✅ `/access` page: student/parent, staff, admin cards → real login/self-service routes; sitemap + footer links |
 | 7 | News, events, resources, gallery, FAQs | ✅ Public pages + admin UIs all done (news=announcements, events, gallery, FAQs, documents/resources) |
 | 8 | SEO, structured data, sitemap, robots, performance | 🟡 Sitemap/robots/JSON-LD/meta done; OG images + perf audit pending |
 | 9 | Security, accessibility, privacy, funnel testing | 🟡 Audit pass done: XSS-safe output, throttles, honeypots, URL schemes guarded; formal pen-test pending |
-| 10 | Production release | ⬜ |
+| 10 | Production release | ✅ Checklist doc 12 written; route/config cache verified; robots.txt made dynamic; ops items (APP_URL, TLS, backups) documented |
 
 ## Implemented (verified)
 
@@ -173,7 +173,28 @@
     circulars (campus-filtered, program preselected) for users with
     `admissions.manage`; converted inquiries show a link to the
     application. Both actions audit-logged.
-- Full suite green: 174/174 tests pass.
+- Phase 6 — access center (verified — 12/12 PublicSiteTest;
+  suite 175/175):
+  - `GET /access` (`public.access`) — three cards (Students & Parents,
+    Faculty & Staff, Institution Administrators) describing real
+    portal capabilities (/me self-service dashboard: academics,
+    attendance, results, result cards, leave; /portal workspace
+    switching; admin portal), each linking to `login` +
+    `password.request`.
+  - EN+BN `site.access.*` catalog; footer portals column + footer
+    quick links + sitemap entry.
+- Phase 10 — release readiness (verified — 6/6 PublicSeoTest;
+  suite 185/185):
+  - `robots.txt` is now dynamic (`SiteController@robots`) — Sitemap
+    URL follows `APP_URL`; static file with hardcoded localhost removed.
+    Disallow list extended with `/me`.
+  - `route:cache` + `config:cache` verified clean (initial closure
+    route refactored to controller for cache compatibility).
+  - `migrate:fresh --seed` clean across all migrations.
+  - `storage:link` confirmed present (admin CMS thumbnails need it).
+  - Ops checklist written: `DOCUMENTATION/PUBLIC-WEBSITE/
+    12-PRODUCTION-RELEASE-CHECKLIST.md`.
+- Full suite green: 185/185 tests pass.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

@@ -16,7 +16,8 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
     'institution_id', 'phone', 'email', 'password', 'status',
-    'must_change_password', 'two_factor_secret', 'two_factor_recovery_codes',
+    'must_change_password', 'otp_enabled', 'otp_channel',
+    'two_factor_secret', 'two_factor_recovery_codes',
     'phone_verified_at', 'email_verified_at', 'last_login_at'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
@@ -163,6 +164,7 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'must_change_password' => 'boolean',
+            'otp_enabled' => 'boolean',
             'two_factor_recovery_codes' => 'array',
             'password' => 'hashed'];
     }

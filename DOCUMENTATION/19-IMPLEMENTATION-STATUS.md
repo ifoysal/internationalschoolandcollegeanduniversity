@@ -235,6 +235,12 @@
   subjects, standing thresholds). Transcripts: issue per enrollment
   with unique TR- document number (results.approve), campus-scoped.
   **174/174 tests pass.**
+- Attendance devices: register/edit biometric/RFID/manual/API devices
+  per campus (attendance.manage); CSV punch import upserts
+  employee_attendance by employee_no+date (invalid rows skipped,
+  partial status logged); every import writes attendance_import_logs
+  (rows_count, status, importer) + audit entry. Recent-imports panel
+  on the devices page. **186/186 tests pass.**
 
 ## Known limitations / next tasks
 

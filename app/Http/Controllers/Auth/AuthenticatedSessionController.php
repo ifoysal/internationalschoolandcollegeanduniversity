@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Models\LoginHistory;
 use App\Models\User;
 use App\Models\UserSession;
+use App\Services\OtpService;
+use App\Support\LoginRecorder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,7 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request, OtpService $otp): RedirectResponse
     {
         $identifier = trim((string) $request->validated('identifier'));
         $password = (string) $request->validated('password');
@@ -49,7 +50,7 @@ class AuthenticatedSessionController extends Controller
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
             if ($user) {
-                $this->recordLogin($user, $request, 'failed', 'invalid_password');
+                LoginRecorder::record($user, $request, 'failed', 'invalid_password');
             }
 
             throw ValidationException::withMessages([
@@ -59,7 +60,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! $user->isActive()) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
-            $this->recordLogin($user, $request, 'failed', 'account_'.$user->status);
+            LoginRecorder::record($user, $request, 'failed', 'account_'.$user->status);
 
             throw ValidationException::withMessages([
                 'identifier' => __('auth.inactive'),
@@ -68,12 +69,20 @@ class AuthenticatedSessionController extends Controller
 
         RateLimiter::clear($throttleKey);
 
+        if ($user->otp_enabled) {
+            $otp->issue($user);
+            $request->session()->put('auth.otp_user_id', $user->id);
+            $request->session()->put('auth.otp_remember', $request->boolean('remember'));
+            LoginRecorder::record($user, $request, 'otp_pending', 'otp_required');
+
+            return redirect()->route('otp.verify');
+        }
+
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
         $user->forceFill(['last_login_at' => now()])->save();
-        $this->recordLogin($user, $request, 'success');
-        $this->recordSession($user, $request);
+        LoginRecorder::record($user, $request, 'success', null, true);
 
         return redirect()->intended(
             $user->must_change_password ? route('password.change') : route('dashboard')
@@ -101,49 +110,4 @@ class AuthenticatedSessionController extends Controller
         return redirect()->route('login');
     }
 
-    private function recordSession(User $user, Request $request): void
-    {
-        // A per-login token stored inside the session payload lets logout
-        // find this row even if the session driver re-keys the session id.
-        $token = \Illuminate\Support\Str::random(48);
-        $request->session()->put('auth.login_token', $token);
-
-        UserSession::updateOrCreate(
-            ['user_id' => $user->id, 'session_id' => $request->session()->getId()],
-            [
-                'login_token' => $token,
-                'ip' => $request->ip(),
-                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-                'device_name' => $this->deviceName($request),
-                'last_activity_at' => now(),
-                'revoked_at' => null,
-            ],
-        );
-    }
-
-    private function deviceName(Request $request): string
-    {
-        $ua = (string) $request->userAgent();
-
-        return match (true) {
-            str_contains($ua, 'Android') => 'Android',
-            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
-            str_contains($ua, 'Windows') => 'Windows',
-            str_contains($ua, 'Mac OS') => 'macOS',
-            str_contains($ua, 'Linux') => 'Linux',
-            default => 'Unknown device',
-        };
-    }
-
-    private function recordLogin(User $user, Request $request, string $status, ?string $reason = null): void
-    {
-        LoginHistory::create([
-            'user_id' => $user->id,
-            'ip' => $request->ip(),
-            'user_agent' => substr((string) $request->userAgent(), 0, 1000),
-            'logged_at' => now(),
-            'status' => $status,
-            'reason' => $reason,
-        ]);
-    }
 }

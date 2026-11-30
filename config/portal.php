@@ -145,8 +145,14 @@ return [
                 ]],
                 ['key' => 'portal.nav.operations', 'items' => [
                     ['label' => 'portal.nav.routines', 'route' => 'admin.routines.index', 'permission' => 'teaching.view', 'icon' => 'calendar-week', 'match' => 'admin.routines.*'],
-                    ['label' => 'portal.nav.attendance', 'route' => 'admin.attendance.index', 'permission' => 'attendance.view', 'icon' => 'check2-square', 'match' => 'admin.attendance.*'],
-                    ['label' => 'portal.nav.exam_sessions', 'route' => 'admin.exam-sessions.index', 'permission' => 'exams.view', 'icon' => 'journal-check', 'match' => ['admin.exam-sessions.*', 'admin.exams.*', 'admin.marks.*', 'admin.results.*']],
+                    ['label' => 'portal.nav.attendance', 'route' => 'admin.attendance.index', 'permission' => 'attendance.view', 'icon' => 'check2-square', 'match' => 'admin.attendance.*', 'children' => [
+                        ['label' => 'portal.nav.attendance_corrections', 'route' => 'admin.attendance-corrections.index', 'permission' => 'attendance.view', 'match' => 'admin.attendance-corrections.*'],
+                        ['label' => 'portal.nav.employee_attendance', 'route' => 'admin.employee-attendance.index', 'permission' => 'attendance.manage', 'match' => 'admin.employee-attendance.*'],
+                    ]],
+                    ['label' => 'portal.nav.exam_sessions', 'route' => 'admin.exam-sessions.index', 'permission' => 'exams.view', 'icon' => 'journal-check', 'match' => ['admin.exam-sessions.*', 'admin.exams.*', 'admin.marks.*', 'admin.results.*'], 'children' => [
+                        ['label' => 'portal.nav.semester_results', 'route' => 'admin.semester-results.terms', 'permission' => 'results.view', 'match' => ['admin.semester-results.*']],
+                        ['label' => 'portal.nav.transcripts', 'route' => 'admin.transcripts.index', 'permission' => 'results.view', 'match' => 'admin.transcripts.*'],
+                    ]],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],

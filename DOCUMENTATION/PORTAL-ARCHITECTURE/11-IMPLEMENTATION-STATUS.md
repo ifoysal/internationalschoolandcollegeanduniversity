@@ -42,7 +42,9 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 | Account provisioning | ✅ | `AccountProvisioningService` (find-or-create user by phone/email, temp password + `must_change_password`, role grant, `students.user_id`/`guardians.user_id` link); admin UI on student show page; audited `student.portal_account` / `student.guardian_portal_account` |
 | Result card (self) | ✅ | `GET /me/results/{candidate}` — subject-wise marks/letter/grade point/pass-fail; gated by `result_publications.published_at` and ownership (own student or verified guardian via `visibleStudentIds`); dashboard links only published exams |
 | Self-service leave apply | ✅ | `POST /me/leave` (`self.leave.store`, `permission:leave.apply`) — employee-scoped application, campus-validated leave type, audited `leave.apply`; apply form on `/me` dashboard |
-| Admin nav completeness | ✅ | `config/portal.php` covers all admin modules incl. parallel-work additions: Operations group (routines/attendance/exams) + CMS items (banners/documents/faqs/galleries/leadership/testimonials) |
+| Semester results (self) | ✅ | Latest `semester_results` row per enrollment (term name, CGPA, standing) shown in student-card enrollments table |
+| OTP second factor | ✅ | `users.otp_enabled`/`otp_channel` + `OtpService` (hashed 6-digit codes in `user_verifications`, 10-min TTL, single-use, resend invalidates prior) + `OtpCodeNotification` (mail); login diverts to `otp.verify` guest flow (`OtpController`, per-user+IP throttle, `otp_pending` login-history status); `/security` page toggles OTP behind password confirmation, audited `auth.otp_enabled/disabled`; email channel only (SMS deferred) |
+| Admin nav completeness | ✅ | `config/portal.php` covers all admin modules incl. parallel-work additions: Operations group (routines/attendance/exams) + CMS items (banners/documents/faqs/galleries/leadership/testimonials) + attendance/result corrections, employee attendance, semester results (terms index), transcripts |
 | Notification center / global search / tasks | ⬜ | Phase 9 |
 
 ### Phase-1 test additions

@@ -86,6 +86,27 @@ class SiteController extends Controller
         return redirect()->back();
     }
 
+    public function robots(): \Illuminate\Http\Response
+    {
+        $body = "User-agent: *\n"
+            ."Allow: /\n"
+            ."Disallow: /admin\n"
+            ."Disallow: /portal\n"
+            ."Disallow: /dashboard\n"
+            ."Disallow: /login\n"
+            ."Disallow: /me\n\n"
+            .'Sitemap: '.rtrim(config('app.url'), '/').'/sitemap.xml'."\n";
+
+        return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
+    public function access(): View
+    {
+        return view('public.access', [
+            'institution' => Institution::first(),
+        ]);
+    }
+
     public function contact(): View
     {
         return view('public.contact', [

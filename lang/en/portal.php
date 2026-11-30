@@ -35,6 +35,10 @@ return [
         'routines' => 'Class Routines',
         'attendance' => 'Attendance',
         'exam_sessions' => 'Exams & Results',
+        'attendance_corrections' => 'Attendance Corrections',
+        'employee_attendance' => 'Employee Attendance',
+        'semester_results' => 'Semester Results',
+        'transcripts' => 'Transcripts',
         'academic_years' => 'Academic Years',
         'faculties' => 'Faculties',
         'departments' => 'Departments',
@@ -67,6 +71,7 @@ return [
         'switch_workspace' => 'Switch workspace',
         'my_portals' => 'My portals',
         'logout' => 'Logout',
+        'security' => 'Security settings',
     ],
 
     'footer' => [
@@ -110,6 +115,7 @@ return [
         'pass' => 'Pass',
         'fail' => 'Fail',
         'no_subject_results' => 'No subject-wise results published yet.',
+        'semester_result' => 'Semester result',
         'designation' => 'Designation',
         'employee_no' => 'Employee no.',
         'department' => 'Department',

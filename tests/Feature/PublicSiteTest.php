@@ -116,6 +116,19 @@ class PublicSiteTest extends TestCase
         $this->get('/campuses/'.$this->campus->id)->assertOk();
     }
 
+    public function test_access_center_page_renders(): void
+    {
+        $this->get('/access')
+            ->assertOk()
+            ->assertSee('Access Center')
+            ->assertSee(route('login'), false)
+            ->assertSee(route('password.request'), false);
+
+        // Bangla locale renders translated content.
+        $this->get('/locale/bn');
+        $this->get('/access')->assertOk()->assertSee('অ্যাক্সেস সেন্টার');
+    }
+
     public function test_locale_switching(): void
     {
         $this->get('/locale/bn')->assertRedirect();

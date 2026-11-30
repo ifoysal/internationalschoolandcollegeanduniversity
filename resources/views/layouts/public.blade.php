@@ -208,6 +208,7 @@
                 <div class="col-lg-3 col-md-6">
                     <h6 class="fw-bold mb-3">{{ __('site.footer.portals') }}</h6>
                     <ul class="list-unstyled small footer-links">
+                        <li><a href="{{ route('public.access') }}">{{ __('site.access.title') }}</a></li>
                         <li><a href="{{ route('login') }}">{{ __('site.utility.staff_login') }}</a></li>
                     </ul>
                     <p class="footer-text small mt-3 mb-0">

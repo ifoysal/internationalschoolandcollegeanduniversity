@@ -35,6 +35,10 @@ return [
         'routines' => 'ক্লাস রুটিন',
         'attendance' => 'অনুপস্থিতি',
         'exam_sessions' => 'পরীক্ষা ও ফলাফল',
+        'attendance_corrections' => 'অনুপস্থিতি সংশোধন',
+        'employee_attendance' => 'কর্মচারী উপস্থিতি',
+        'semester_results' => 'সেমিস্টার ফলাফল',
+        'transcripts' => 'ট্রান্সক্রিপ্ট',
         'academic_years' => 'একাডেমিক বছর',
         'faculties' => 'অনুষদ',
         'departments' => 'বিভাগ',
@@ -67,6 +71,7 @@ return [
         'switch_workspace' => 'ওয়ার্কস্পেস পরিবর্তন',
         'my_portals' => 'আমার পোর্টাল',
         'logout' => 'লগ আউট',
+        'security' => 'নিরাপত্তা সেটিংস',
     ],
 
     'footer' => [
@@ -110,6 +115,7 @@ return [
         'pass' => 'পাস',
         'fail' => 'ফেল',
         'no_subject_results' => 'এখনো কোনো বিষয়ভিত্তিক ফলাফল প্রকাশিত হয়নি।',
+        'semester_result' => 'সেমিস্টার ফলাফল',
         'designation' => 'পদবি',
         'employee_no' => 'কর্মচারী নং',
         'department' => 'বিভাগ',

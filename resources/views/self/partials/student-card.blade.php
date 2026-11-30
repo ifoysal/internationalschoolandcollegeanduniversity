@@ -20,16 +20,26 @@
                             <th>{{ __('portal.self.section') }}</th>
                             <th>{{ __('portal.self.year') }}</th>
                             <th>{{ __('portal.self.campus') }}</th>
+                            <th>{{ __('portal.self.semester_result') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($card['enrollments'] as $enrollment)
+                            @php($sr = $card['semesterResults'][$enrollment->id] ?? null)
                             <tr>
                                 <td>{{ $enrollment->program?->name_en ?? '—' }}</td>
                                 <td>{{ $enrollment->class?->name_en ?? '—' }}</td>
                                 <td>{{ $enrollment->section?->name ?? '—' }}</td>
                                 <td>{{ $enrollment->academicYear?->name ?? '—' }}</td>
                                 <td>{{ $enrollment->campus?->name_en ?? '—' }}</td>
+                                <td class="small">
+                                    @if ($sr)
+                                        {{ $sr->term?->name }}: CGPA {{ $sr->cgpa ?? '—' }}
+                                        @if ($sr->standing) · {{ $sr->standing }} @endif
+                                    @else
+                                        —
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

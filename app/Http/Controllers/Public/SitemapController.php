@@ -26,6 +26,7 @@ class SitemapController extends Controller
             ['loc' => route('public.gallery.index'), 'priority' => '0.5', 'changefreq' => 'weekly'],
             ['loc' => route('public.events.index'), 'priority' => '0.7', 'changefreq' => 'weekly'],
             ['loc' => route('public.resources'), 'priority' => '0.6', 'changefreq' => 'weekly'],
+            ['loc' => route('public.access'), 'priority' => '0.5', 'changefreq' => 'yearly'],
         ]);
 
         Program::where('status', 'active')->get(['slug', 'updated_at'])

@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdmissionSessionController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AssessmentSchemeController;
 use App\Http\Controllers\Admin\AttendanceCorrectionController;
+use App\Http\Controllers\Admin\AttendanceDeviceController;
 use App\Http\Controllers\Admin\EmployeeAttendanceController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
@@ -49,6 +50,9 @@ use App\Http\Controllers\Public\ProgramController as PublicProgramController;
 use App\Http\Controllers\Public\SiteController;
 use Illuminate\Support\Facades\Route;
 
+// robots.txt — dynamic so Sitemap URL follows APP_URL.
+Route::get('/robots.txt', [SiteController::class, 'robots'])->name('public.robots');
+
 // ---------- Public website (no auth required) ----------
 Route::middleware('locale')->group(function () {
     Route::get('/', [SiteController::class, 'home'])->name('public.home');
@@ -60,6 +64,7 @@ Route::middleware('locale')->group(function () {
     Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
     Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
     Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
+    Route::get('/access', [SiteController::class, 'access'])->name('public.access');
     Route::get('/pages/{page}', [PublicPageController::class, 'show'])->name('public.pages.show');
     Route::get('/media/{media}', [\App\Http\Controllers\Public\MediaController::class, 'show'])->name('public.media.show');
     Route::get('/admissions/inquire', [\App\Http\Controllers\Public\InquiryController::class, 'inquire'])->name('public.admissions.inquire');
@@ -100,6 +105,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])
         ->middleware('throttle:10,1')
         ->name('password.update.reset');
+
+    // Second-factor OTP step during login (pending session only).
+    Route::get('/otp/verify', [\App\Http\Controllers\Auth\OtpController::class, 'create'])
+        ->name('otp.verify');
+    Route::post('/otp/verify', [\App\Http\Controllers\Auth\OtpController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('otp.verify.store');
+    Route::post('/otp/resend', [\App\Http\Controllers\Auth\OtpController::class, 'resend'])
+        ->middleware('throttle:10,1')
+        ->name('otp.resend');
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
@@ -111,6 +126,11 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         ->name('password.change');
     Route::put('/change-password', [PasswordController::class, 'update'])
         ->name('password.update');
+
+    Route::get('/security', [\App\Http\Controllers\Auth\SecurityController::class, 'edit'])
+        ->name('security.edit');
+    Route::put('/security', [\App\Http\Controllers\Auth\SecurityController::class, 'update'])
+        ->name('security.update');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
@@ -430,6 +450,11 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
 
             Route::get('/employee-attendance', [EmployeeAttendanceController::class, 'index'])->name('employee-attendance.index');
             Route::post('/employee-attendance', [EmployeeAttendanceController::class, 'upsert'])->name('employee-attendance.upsert');
+
+            Route::get('/attendance-devices', [AttendanceDeviceController::class, 'index'])->name('attendance-devices.index');
+            Route::post('/attendance-devices', [AttendanceDeviceController::class, 'store'])->name('attendance-devices.store');
+            Route::put('/attendance-devices/{attendanceDevice}', [AttendanceDeviceController::class, 'update'])->name('attendance-devices.update');
+            Route::post('/attendance-devices/{attendanceDevice}/import', [AttendanceDeviceController::class, 'import'])->name('attendance-devices.import');
         });
         Route::middleware('permission:attendance.view')->group(function () {
             Route::get('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.show');

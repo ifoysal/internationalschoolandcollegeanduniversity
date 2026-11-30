@@ -60,6 +60,7 @@ class PublicNavigation
             ['key' => 'nav.gallery', 'route' => 'public.gallery.index'],
             ['key' => 'nav.events', 'route' => 'public.events.index'],
             ['key' => 'nav.resources', 'route' => 'public.resources'],
+            ['key' => 'access.title', 'route' => 'public.access'],
         ];
     }
 }
