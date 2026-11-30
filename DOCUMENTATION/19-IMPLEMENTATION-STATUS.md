@@ -241,6 +241,17 @@
   partial status logged); every import writes attendance_import_logs
   (rows_count, status, importer) + audit entry. Recent-imports panel
   on the devices page. **186/186 tests pass.**
+- Teaching content (admin, private-system model — staff accounts are
+  admin-provisioned, no public signup): teacher assignment show page
+  manages lesson_plans (title/description/draft|published) and
+  teaching_materials (title/type) per assignment; homework CRUD
+  section+subject scoped with campus enforcement via section→class;
+  assignments CRUD (campus+section cascade — section must belong to
+  campus, draft/published/closed, max_marks) with submission upsert +
+  grading per enrollment (marks capped at max_marks, statuses
+  submitted/graded/returned). File attachments deferred until the
+  file-upload pipeline is wired to these tables. **192/192 tests
+  pass.**
 
 ## Known limitations / next tasks
 

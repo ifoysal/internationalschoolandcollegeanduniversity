@@ -53,6 +53,7 @@
                         <td><span class="badge {{ $a->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ $a->status }}</span></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('teaching.manage'))
+                                <a href="{{ route('admin.teacher-assignments.show', $a) }}" class="btn btn-sm btn-outline-primary">Open</a>
                                 <a href="{{ route('admin.teacher-assignments.edit', $a) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                                 <form method="POST" action="{{ route('admin.teacher-assignments.destroy', $a) }}" class="d-inline" onsubmit="return confirm('Remove this assignment?')">
                                     @csrf @method('DELETE')

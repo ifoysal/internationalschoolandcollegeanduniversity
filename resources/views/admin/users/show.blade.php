@@ -66,7 +66,7 @@
             </div>
         </div>
 
-        <div class="card erp-card">
+        <div class="card erp-card mb-4">
             <div class="card-body">
                 <h2 class="h6 text-muted">Recent logins</h2>
                 <ul class="list-unstyled mb-0 small">
@@ -78,6 +78,47 @@
                 </ul>
             </div>
         </div>
+
+        @if ($canManageSessions)
+            <div class="card erp-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 text-muted mb-0">Active sessions</h2>
+                        @if ($user->sessions->whereNull('revoked_at')->isNotEmpty())
+                            <form method="POST" action="{{ route('admin.users.sessions.revoke-all', $user) }}"
+                                  onsubmit="return confirm('Revoke all active sessions for this user?')">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Revoke all</button>
+                            </form>
+                        @endif
+                    </div>
+                    <ul class="list-unstyled mb-0 small">
+                        @forelse ($user->sessions as $session)
+                            <li class="d-flex justify-content-between align-items-center border-bottom py-2">
+                                <div>
+                                    <div>{{ $session->device_name ?? 'Unknown device' }}</div>
+                                    <div class="text-muted">
+                                        {{ $session->ip ?? '—' }} ·
+                                        last active {{ $session->last_activity_at?->diffForHumans() ?? '—' }}
+                                    </div>
+                                </div>
+                                @if ($session->revoked_at)
+                                    <span class="badge bg-secondary">Revoked</span>
+                                @else
+                                    <form method="POST"
+                                          action="{{ route('admin.users.sessions.revoke', [$user, $session]) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                                    </form>
+                                @endif
+                            </li>
+                        @empty
+                            <li class="text-muted">No recorded sessions.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @endsection

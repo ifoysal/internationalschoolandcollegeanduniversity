@@ -58,6 +58,13 @@ class SiteController extends Controller
                 ->orderBy('sort_order')
                 ->get()
                 ->filter->isCurrentlyVisible(),
+            'heroBanner' => \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
+                ->where('placement', 'home_hero')
+                ->where('is_visible', true)
+                ->orderBy('sort_order')
+                ->get()
+                ->filter->isCurrentlyVisible()
+                ->first(),
         ]);
     }
 

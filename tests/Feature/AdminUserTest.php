@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserCampusAssignment;
 use App\Models\UserProfile;
 use App\Models\UserRole;
+use App\Models\UserSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -191,5 +192,77 @@ class AdminUserTest extends TestCase
 
         $this->actingAs($admin)->get("/admin/users/{$outsider->id}")->assertForbidden();
         $this->actingAs($admin)->get('/admin/users')->assertDontSee($outsider->email);
+    }
+
+    private function sessionFor(User $user, string $sid = 'sid-1'): UserSession
+    {
+        return UserSession::create([
+            'user_id' => $user->id,
+            'session_id' => $sid,
+            'login_token' => 'tok-'.$sid,
+            'ip' => '127.0.0.1',
+            'device_name' => 'Windows',
+            'last_activity_at' => now(),
+        ]);
+    }
+
+    public function test_admin_can_revoke_single_user_session(): void
+    {
+        $admin = $this->admin(['users.view', 'users.manage'], null);
+        $target = $this->targetUser();
+        $session = $this->sessionFor($target);
+
+        $this->actingAs($admin)
+            ->post("/admin/users/{$target->id}/sessions/{$session->id}/revoke")
+            ->assertRedirect();
+
+        $this->assertNotNull($session->fresh()->revoked_at);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'users.session_revoked', 'subject_id' => $target->id,
+        ]);
+    }
+
+    public function test_admin_can_revoke_all_user_sessions(): void
+    {
+        $admin = $this->admin(['users.view', 'users.manage'], null);
+        $target = $this->targetUser();
+        $this->sessionFor($target, 'sid-1');
+        $this->sessionFor($target, 'sid-2');
+
+        $this->actingAs($admin)
+            ->post("/admin/users/{$target->id}/sessions/revoke-all")
+            ->assertRedirect();
+
+        $this->assertSame(2, $target->sessions()->whereNotNull('revoked_at')->count());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'users.sessions_revoked_all', 'subject_id' => $target->id,
+        ]);
+    }
+
+    public function test_session_revocation_requires_manage_permission(): void
+    {
+        $viewer = $this->admin(['users.view'], null);
+        $target = $this->targetUser();
+        $session = $this->sessionFor($target);
+
+        $this->actingAs($viewer)
+            ->post("/admin/users/{$target->id}/sessions/{$session->id}/revoke")
+            ->assertForbidden();
+
+        $this->assertNull($session->fresh()->revoked_at);
+    }
+
+    public function test_cannot_revoke_session_belonging_to_another_user(): void
+    {
+        $admin = $this->admin(['users.view', 'users.manage'], null);
+        $target = $this->targetUser();
+        $other = $this->targetUser();
+        $session = $this->sessionFor($other);
+
+        $this->actingAs($admin)
+            ->post("/admin/users/{$target->id}/sessions/{$session->id}/revoke")
+            ->assertNotFound();
+
+        $this->assertNull($session->fresh()->revoked_at);
     }
 }

@@ -979,4 +979,130 @@ class AdminPhase5Test extends TestCase
         $this->assertSame(1, \App\Models\EmployeeAttendance::count());
         $this->assertSame('half_day', \App\Models\EmployeeAttendance::firstOrFail()->status);
     }
+
+    private function makeSectionFixture(): array
+    {
+        $level = EducationLevel::create(['code' => 'sec2', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'SCI2', 'name_en' => 'Science', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class 9', 'sequence' => 9,
+        ]);
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $section = Section::create([
+            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A', 'status' => 'active',
+        ]);
+        $subject = Subject::create(['code' => 'MAT', 'name_en' => 'Mathematics', 'status' => 'active']);
+
+        return compact('level', 'program', 'class', 'year', 'section', 'subject');
+    }
+
+    public function test_homework_and_assignment_lifecycle(): void
+    {
+        ['section' => $section, 'subject' => $subject, 'class' => $class, 'program' => $program, 'year' => $year] = $this->makeSectionFixture();
+        $manager = $this->userWithPermissions(['teaching.view', 'teaching.manage'], $this->campusA->id);
+
+        // Homework for a campus-B section is rejected.
+        $classB = SchoolClass::create([
+            'campus_id' => $this->campusB->id, 'program_id' => $program->id,
+            'education_level_id' => $class->education_level_id, 'name_en' => 'B Class', 'sequence' => 1,
+        ]);
+        $sectionB = Section::create([
+            'class_id' => $classB->id, 'academic_year_id' => $year->id, 'name' => 'B', 'status' => 'active',
+        ]);
+        $this->actingAs($manager)->post('/admin/homework', [
+            'section_id' => $sectionB->id, 'subject_id' => $subject->id,
+            'title' => 'HW', 'due_on' => '2026-03-10',
+        ])->assertForbidden();
+
+        // Homework CRUD on campus A.
+        $this->actingAs($manager)->post('/admin/homework', [
+            'section_id' => $section->id, 'subject_id' => $subject->id,
+            'title' => 'Chapter 5 exercises', 'due_on' => '2026-03-10',
+        ])->assertRedirect(route('admin.homework.index'));
+        $homework = \App\Models\Homework::firstOrFail();
+        $this->assertSame($section->id, $homework->section_id);
+
+        // Assignment with mismatched campus/section rejected.
+        $this->actingAs($manager)->post('/admin/assignments', [
+            'campus_id' => $this->campusA->id, 'section_id' => $sectionB->id,
+            'subject_id' => $subject->id, 'title' => 'Essay', 'status' => 'published', 'max_marks' => 20,
+        ])->assertStatus(422);
+
+        // Valid assignment + submission grading.
+        $this->actingAs($manager)->post('/admin/assignments', [
+            'campus_id' => $this->campusA->id, 'section_id' => $section->id,
+            'subject_id' => $subject->id, 'title' => 'Essay', 'status' => 'published',
+            'due_on' => '2026-03-15', 'max_marks' => 20,
+        ])->assertRedirect(route('admin.assignments.index'));
+        $assignment = \App\Models\Assignment::firstOrFail();
+
+        $student = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-A1', 'status' => 'active',
+        ]);
+        $enrollment = \App\Models\StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'section_id' => $section->id,
+            'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+
+        // Record submission for an enrollment outside the section → rejected.
+        $this->actingAs($manager)->post("/admin/assignments/{$assignment->id}/submissions", [
+            'enrollment_id' => 'nonexistent', 'marks' => 10, 'status' => 'graded',
+        ])->assertStatus(422);
+
+        // Valid submission + grade.
+        $this->actingAs($manager)->post("/admin/assignments/{$assignment->id}/submissions", [
+            'enrollment_id' => $enrollment->id, 'marks' => 15, 'status' => 'graded',
+        ])->assertRedirect(route('admin.assignments.show', $assignment));
+        $this->assertDatabaseHas('assignment_submissions', [
+            'assignment_id' => $assignment->id, 'enrollment_id' => $enrollment->id,
+            'marks' => 15, 'status' => 'graded',
+        ]);
+
+        // Marks above max rejected.
+        $this->actingAs($manager)->post("/admin/assignments/{$assignment->id}/submissions", [
+            'enrollment_id' => $enrollment->id, 'marks' => 99, 'status' => 'graded',
+        ])->assertSessionHasErrors('marks');
+    }
+
+    public function test_teacher_assignment_lesson_plans_and_materials(): void
+    {
+        ['section' => $section, 'subject' => $subject, 'class' => $class, 'program' => $program, 'year' => $year] = $this->makeSectionFixture();
+        $manager = $this->userWithPermissions(['teaching.view', 'teaching.manage'], $this->campusA->id);
+        $employee = $this->makeEmployee($this->campusA->id, 'EMP-T1');
+
+        $this->actingAs($manager)->post('/admin/teacher-assignments', [
+            'campus_id' => $this->campusA->id, 'employee_id' => $employee->id,
+            'academic_year_id' => $year->id, 'class_id' => $class->id,
+            'section_id' => $section->id, 'subject_id' => $subject->id,
+            'role' => 'subject_teacher', 'status' => 'active',
+        ])->assertRedirect();
+        $ta = \App\Models\TeacherAssignment::firstOrFail();
+
+        $this->actingAs($manager)->get("/admin/teacher-assignments/{$ta->id}")->assertOk();
+
+        $this->actingAs($manager)->post("/admin/teacher-assignments/{$ta->id}/lesson-plans", [
+            'title' => 'Algebra basics', 'status' => 'published', 'description' => 'Intro',
+        ])->assertRedirect(route('admin.teacher-assignments.show', $ta));
+        $this->assertDatabaseHas('lesson_plans', ['assignment_id' => $ta->id, 'title' => 'Algebra basics']);
+
+        $this->actingAs($manager)->post("/admin/teacher-assignments/{$ta->id}/materials", [
+            'title' => 'Worksheet 1', 'type' => 'pdf',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('teaching_materials', ['assignment_id' => $ta->id, 'title' => 'Worksheet 1']);
+
+        // Viewer cannot mutate content.
+        $viewer = $this->userWithPermissions(['teaching.view'], $this->campusA->id);
+        $this->actingAs($viewer)->post("/admin/teacher-assignments/{$ta->id}/lesson-plans", [
+            'title' => 'Nope', 'status' => 'draft',
+        ])->assertForbidden();
+    }
 }

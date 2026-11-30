@@ -158,17 +158,20 @@
         @break
 
     @case('hero')
-        <section class="site-hero {{ $mediaUrl ? 'site-hero-image' : '' }}" @if ($mediaUrl) style="background-image: linear-gradient(115deg, rgba(16,43,70,0.88), rgba(20,125,131,0.78)), url('{{ $mediaUrl }}');" @endif>
+        <section class="site-hero site-hero-xl {{ $mediaUrl ? 'site-hero-image' : '' }}" @if ($mediaUrl) style="background-image: linear-gradient(115deg, rgba(16,43,70,0.88), rgba(20,125,131,0.78)), url('{{ $mediaUrl }}');" @endif>
             <div class="container">
-                @if ($sectionTitle)<h1 class="display-5 mb-3">{{ $sectionTitle }}</h1>@endif
-                @if ($sectionSub)<p class="lead mb-4" style="max-width: 640px;">{{ $sectionSub }}</p>@endif
+                @if ($sectionTitle)<h1 class="display-4 mb-3 fw-bold">{{ $sectionTitle }}</h1>@endif
+                @if ($sectionSub)<p class="lead mb-4" style="max-width: 620px;">{{ $sectionSub }}</p>@endif
                 <div class="d-flex flex-wrap gap-2">
                     @if ($section->cta_url)
                         <a href="{{ $section->cta_url }}" class="btn btn-site-gold btn-lg px-4">{{ $ctaLabel ?? __('site.common.apply_now') }}</a>
+                    @else
+                        <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
                     @endif
-                    <a href="{{ route('public.programs.index') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
+                    <a href="{{ route('public.admissions.inquire') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.request_info') }}</a>
                 </div>
             </div>
+            <div class="hero-wave" aria-hidden="true"></div>
         </section>
         @break
 

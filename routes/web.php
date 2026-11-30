@@ -5,6 +5,8 @@ use App\Http\Controllers\Admin\AdmissionApplicationController;
 use App\Http\Controllers\Admin\AdmissionSessionController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AssessmentSchemeController;
+use App\Http\Controllers\Admin\AssignmentController;
+use App\Http\Controllers\Admin\HomeworkController;
 use App\Http\Controllers\Admin\AttendanceCorrectionController;
 use App\Http\Controllers\Admin\AttendanceDeviceController;
 use App\Http\Controllers\Admin\EmployeeAttendanceController;
@@ -189,6 +191,11 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         Route::middleware('permission:users.update')->group(function () {
             Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
             Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        });
+
+        Route::middleware('permission:users.manage')->group(function () {
+            Route::post('/users/{user}/sessions/revoke-all', [UserController::class, 'revokeAllSessions'])->name('users.sessions.revoke-all');
+            Route::post('/users/{user}/sessions/{session}/revoke', [UserController::class, 'revokeSession'])->name('users.sessions.revoke');
         });
 
         // Academic structure.
@@ -385,15 +392,37 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
         });
 
-        Route::middleware('permission:teaching.view')->group(function () {
-            Route::get('/teacher-assignments', [TeacherAssignmentController::class, 'index'])->name('teacher-assignments.index');
-        });
         Route::middleware('permission:teaching.manage')->group(function () {
             Route::get('/teacher-assignments/create', [TeacherAssignmentController::class, 'create'])->name('teacher-assignments.create');
             Route::post('/teacher-assignments', [TeacherAssignmentController::class, 'store'])->name('teacher-assignments.store');
             Route::get('/teacher-assignments/{teacherAssignment}/edit', [TeacherAssignmentController::class, 'edit'])->name('teacher-assignments.edit');
             Route::put('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'update'])->name('teacher-assignments.update');
             Route::delete('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'destroy'])->name('teacher-assignments.destroy');
+            Route::post('/teacher-assignments/{teacherAssignment}/lesson-plans', [TeacherAssignmentController::class, 'storeLessonPlan'])->name('teacher-assignments.lesson-plans.store');
+            Route::delete('/teacher-assignments/{teacherAssignment}/lesson-plans/{lessonPlan}', [TeacherAssignmentController::class, 'destroyLessonPlan'])->name('teacher-assignments.lesson-plans.destroy');
+            Route::post('/teacher-assignments/{teacherAssignment}/materials', [TeacherAssignmentController::class, 'storeMaterial'])->name('teacher-assignments.materials.store');
+            Route::delete('/teacher-assignments/{teacherAssignment}/materials/{teachingMaterial}', [TeacherAssignmentController::class, 'destroyMaterial'])->name('teacher-assignments.materials.destroy');
+
+            Route::get('/homework/create', [HomeworkController::class, 'create'])->name('homework.create');
+            Route::post('/homework', [HomeworkController::class, 'store'])->name('homework.store');
+            Route::get('/homework/{homework}/edit', [HomeworkController::class, 'edit'])->name('homework.edit');
+            Route::put('/homework/{homework}', [HomeworkController::class, 'update'])->name('homework.update');
+            Route::delete('/homework/{homework}', [HomeworkController::class, 'destroy'])->name('homework.destroy');
+
+            Route::get('/assignments/create', [AssignmentController::class, 'create'])->name('assignments.create');
+            Route::post('/assignments', [AssignmentController::class, 'store'])->name('assignments.store');
+            Route::get('/assignments/{assignment}/edit', [AssignmentController::class, 'edit'])->name('assignments.edit');
+            Route::put('/assignments/{assignment}', [AssignmentController::class, 'update'])->name('assignments.update');
+            Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
+            Route::post('/assignments/{assignment}/submissions', [AssignmentController::class, 'storeSubmission'])->name('assignments.submissions.store');
+            Route::post('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.submissions.grade');
+        });
+        Route::middleware('permission:teaching.view')->group(function () {
+            Route::get('/teacher-assignments', [TeacherAssignmentController::class, 'index'])->name('teacher-assignments.index');
+            Route::get('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'show'])->name('teacher-assignments.show');
+            Route::get('/homework', [HomeworkController::class, 'index'])->name('homework.index');
+            Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
+            Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
         });
 
         // Class routines / timetable (Phase 5). Manage routes register first so

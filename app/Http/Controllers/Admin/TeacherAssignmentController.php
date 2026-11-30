@@ -14,6 +14,7 @@ use App\Models\TeacherAssignment;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class TeacherAssignmentController extends Controller
@@ -93,6 +94,72 @@ class TeacherAssignmentController extends Controller
         Audit::record('teacher_assignment.update', $teacherAssignment, null, $teacherAssignment->only(['campus_id', 'employee_id', 'class_id', 'subject_id', 'status']), $teacherAssignment->campus_id);
 
         return redirect()->route('admin.teacher-assignments.index')->with('status', 'Teacher assignment updated.');
+    }
+
+    public function show(TeacherAssignment $teacherAssignment): View
+    {
+        $this->assertCampusAllowed($teacherAssignment->campus_id);
+
+        $teacherAssignment->load(['employee.user.profile', 'campus', 'academicYear', 'class', 'section', 'subject']);
+
+        return view('admin.teacher-assignments.show', [
+            'assignment' => $teacherAssignment,
+            'lessonPlans' => $teacherAssignment->lessonPlans()->latest()->get(),
+            'materials' => $teacherAssignment->teachingMaterials()->latest()->get(),
+        ]);
+    }
+
+    public function storeLessonPlan(Request $request, TeacherAssignment $teacherAssignment): RedirectResponse
+    {
+        $this->assertCampusAllowed($teacherAssignment->campus_id);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'status' => ['required', \Illuminate\Validation\Rule::in(['draft', 'published'])],
+        ]);
+
+        $plan = $teacherAssignment->lessonPlans()->create($data);
+        Audit::record('lesson_plan.create', $plan, null, $plan->only(['title', 'status']), $teacherAssignment->campus_id);
+
+        return redirect()->route('admin.teacher-assignments.show', $teacherAssignment)->with('status', 'Lesson plan added.');
+    }
+
+    public function destroyLessonPlan(TeacherAssignment $teacherAssignment, \App\Models\LessonPlan $lessonPlan): RedirectResponse
+    {
+        $this->assertCampusAllowed($teacherAssignment->campus_id);
+        abort_unless($lessonPlan->assignment_id === $teacherAssignment->id, 404);
+
+        Audit::record('lesson_plan.delete', $lessonPlan, $lessonPlan->only(['title']), null, $teacherAssignment->campus_id);
+        $lessonPlan->delete();
+
+        return redirect()->route('admin.teacher-assignments.show', $teacherAssignment)->with('status', 'Lesson plan removed.');
+    }
+
+    public function storeMaterial(Request $request, TeacherAssignment $teacherAssignment): RedirectResponse
+    {
+        $this->assertCampusAllowed($teacherAssignment->campus_id);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'type' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $material = $teacherAssignment->teachingMaterials()->create($data);
+        Audit::record('teaching_material.create', $material, null, $material->only(['title', 'type']), $teacherAssignment->campus_id);
+
+        return redirect()->route('admin.teacher-assignments.show', $teacherAssignment)->with('status', 'Material added.');
+    }
+
+    public function destroyMaterial(TeacherAssignment $teacherAssignment, \App\Models\TeachingMaterial $teachingMaterial): RedirectResponse
+    {
+        $this->assertCampusAllowed($teacherAssignment->campus_id);
+        abort_unless($teachingMaterial->assignment_id === $teacherAssignment->id, 404);
+
+        Audit::record('teaching_material.delete', $teachingMaterial, $teachingMaterial->only(['title']), null, $teacherAssignment->campus_id);
+        $teachingMaterial->delete();
+
+        return redirect()->route('admin.teacher-assignments.show', $teacherAssignment)->with('status', 'Material removed.');
     }
 
     public function destroy(TeacherAssignment $teacherAssignment): RedirectResponse

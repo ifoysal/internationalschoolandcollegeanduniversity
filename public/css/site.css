@@ -209,7 +209,7 @@ html[lang="bn"] body {
 
 /* Stats strip */
 .site-stats {
-    background: #fff;
+    background: var(--site-bg);
     border-bottom: 1px solid var(--site-border);
 }
 .site-stat { text-align: center; padding: 1.6rem 0.5rem; }
@@ -431,3 +431,64 @@ a:hover .admission-icon,
     box-shadow: 0 2px 8px rgba(16, 43, 70, 0.05);
 }
 .site-filter-bar .form-label { color: var(--site-muted); }
+
+/* Landing hero — larger presence */
+.site-hero-xl {
+    min-height: 540px;
+    display: flex;
+    align-items: center;
+    padding: 6rem 0 7rem;
+    position: relative;
+    overflow: hidden;
+}
+.site-hero-xl h1 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); }
+.site-hero-xl .lead { font-size: 1.15rem; }
+.site-hero-image { background-size: cover; background-position: center; }
+.hero-wave {
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 70px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'%3E%3Cpath d='M0,40 C360,80 1080,0 1440,40 L1440,70 L0,70 Z' fill='%23F3F6F9'/%3E%3C/svg%3E") no-repeat bottom;
+    background-size: cover;
+    pointer-events: none;
+}
+@media (max-width: 767px) {
+    .site-hero-xl { min-height: 420px; padding: 4rem 0 5.5rem; }
+    .hero-wave { height: 45px; }
+}
+
+/* Section eyebrow label */
+.section-eyebrow {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--site-teal);
+    margin-bottom: 0.4rem;
+}
+.section-eyebrow::before {
+    content: "";
+    display: inline-block;
+    width: 24px; height: 2px;
+    background: var(--site-gold);
+    vertical-align: middle;
+    margin-right: 0.5rem;
+}
+h2 + .section-eyebrow { display: none; }
+
+/* Stats — softer cards */
+.site-stat {
+    border-radius: var(--site-radius);
+    transition: background 0.15s ease;
+}
+.site-stat:hover { background: var(--site-cream); }
+.site-stat .num { transition: color 0.15s ease; }
+.site-stat:hover .num { color: var(--site-navy); }
+
+/* Level chips row */
+.level-chip {
+    padding: 0.45rem 1.1rem;
+    font-size: 0.9rem;
+}
+.text-center .section-eyebrow::before { display: none; }

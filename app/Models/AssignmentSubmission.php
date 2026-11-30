@@ -14,4 +14,7 @@ class AssignmentSubmission extends UlidModel
     {
         return ['submitted_at' => 'datetime', 'marks' => 'decimal:2'];
     }
+
+    public function assignment(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Assignment::class); }
+    public function enrollment(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(StudentEnrollment::class); }
 }

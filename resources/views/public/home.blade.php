@@ -52,25 +52,38 @@
     @endforeach
 @else
 {{-- Hero --}}
-<section class="site-hero">
+@php
+    $heroImg = $heroBanner?->desktopImage;
+    $heroImgUrl = $heroImg ? route('public.media.show', $heroImg) : null;
+    $heroTitle = $heroBanner ? ($bn && $heroBanner->title_bn ? $heroBanner->title_bn : $heroBanner->title_en) : null;
+    $heroSub = $heroBanner ? ($bn && $heroBanner->subtitle_bn ? $heroBanner->subtitle_bn : $heroBanner->subtitle_en) : null;
+    $heroCta = $heroBanner?->cta_url;
+    $heroCtaLabel = $heroBanner ? ($bn && $heroBanner->cta_label_bn ? $heroBanner->cta_label_bn : $heroBanner->cta_label_en) : null;
+@endphp
+<section class="site-hero site-hero-xl {{ $heroImgUrl ? 'site-hero-image' : '' }}" @if ($heroImgUrl) style="background-image: linear-gradient(115deg, rgba(11,31,51,0.82), rgba(15,95,100,0.72)), url('{{ $heroImgUrl }}');" @endif>
     <div class="container">
         <span class="hero-badge">{{ __('site.home.hero_badge') }}</span>
-        <h1 class="display-5 mb-3">{{ $institution?->name_en ?? config('app.name') }}</h1>
-        @if ($institution?->name_bn)
+        <h1 class="display-4 mb-3 fw-bold">{{ $heroTitle ?? ($institution?->name_en ?? config('app.name')) }}</h1>
+        @if (!$heroTitle && $institution?->name_bn)
             <p class="lead fs-5 mb-4 bn-text">{{ $institution->name_bn }}</p>
         @endif
-        @if ($institution?->tagline)
-            <p class="lead mb-2" style="max-width: 640px;">{{ $institution->tagline }}</p>
+        @if ($institution?->tagline && !$heroSub)
+            <p class="lead mb-2" style="max-width: 620px;">{{ $institution->tagline }}</p>
         @endif
-        <p class="lead mb-4" style="max-width: 640px;">
-            {{ __('site.home.hero_lead') }}
+        <p class="lead mb-4" style="max-width: 620px;">
+            {{ $heroSub ?? __('site.home.hero_lead') }}
         </p>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
+            @if ($heroCta)
+                <a href="{{ $heroCta }}" class="btn btn-site-gold btn-lg px-4">{{ $heroCtaLabel ?? __('site.common.apply_now') }}</a>
+            @else
+                <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
+            @endif
             <a href="{{ route('public.admissions.inquire') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.request_info') }}</a>
             <a href="{{ route('public.admissions.visit') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.book_visit') }}</a>
         </div>
     </div>
+    <div class="hero-wave" aria-hidden="true"></div>
 </section>
 
 {{-- Stats --}}
@@ -85,12 +98,27 @@
     </div>
 </section>
 
+{{-- Browse by level --}}
+@if ($levels->isNotEmpty())
+<section class="site-section site-section-alt pt-4 pb-4">
+    <div class="container">
+        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+            <span class="fw-semibold me-2" style="color:var(--site-navy)">{{ __('site.nav.academics') }}:</span>
+            @foreach ($levels as $level)
+                <a href="{{ route('public.programs.index', ['level' => $level->id]) }}" class="level-chip">{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</a>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- About teaser --}}
 <section class="site-section">
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-6">
-                <h2 class="site-heading">{{ __('site.home.welcome') }} {{ $institution?->name_en ?? 'Our Institution' }}</h2>
+                <span class="section-eyebrow">{{ __('site.home.welcome') }}</span>
+                <h2 class="site-heading">{{ $institution?->name_en ?? 'Our Institution' }}</h2>
                 <p class="text-muted">
                     {{ __('site.home.welcome_text') }}
                 </p>
@@ -128,7 +156,10 @@
 {{-- Programs --}}
 <section class="site-section site-section-alt">
     <div class="container">
-        <h2 class="site-heading center">{{ __('site.home.programs_title') }}</h2>
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.academics') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.programs_title') }}</h2>
+        </div>
         <div class="row g-4">
             @forelse ($programs as $program)
                 <div class="col-md-6 col-lg-3">
@@ -159,7 +190,10 @@
 {{-- Admissions strip --}}
 <section class="site-section">
     <div class="container">
-        <h2 class="site-heading center">{{ __('site.home.admissions_title') }}</h2>
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.admissions') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.admissions_title') }}</h2>
+        </div>
         <p class="text-muted text-center mb-4" style="max-width: 640px; margin-inline: auto;">{{ __('site.home.admissions_text') }}</p>
         <div class="row g-4 justify-content-center">
             <div class="col-md-4">
@@ -204,6 +238,7 @@
     <div class="container">
         <div class="row g-5">
             <div class="col-lg-7">
+                <span class="section-eyebrow">{{ __('site.nav.news') }}</span>
                 <h2 class="site-heading">{{ __('site.home.notices_title') }}</h2>
                 @forelse ($announcements as $item)
                     <div class="notice-item">

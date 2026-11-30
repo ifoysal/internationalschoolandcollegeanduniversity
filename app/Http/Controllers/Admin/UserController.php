@@ -10,9 +10,11 @@ use App\Models\User;
 use App\Models\UserCampusAssignment;
 use App\Models\UserProfile;
 use App\Models\UserRole;
+use App\Models\UserSession;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
@@ -104,12 +106,50 @@ class UserController extends Controller
         return redirect()->route('admin.users.show', $user)->with('status', 'User created.');
     }
 
-    public function show(User $user): View
+    public function show(Request $request, User $user): View
     {
         $this->authorize('view', $user);
-        $user->load(['profile', 'roles', 'campusAssignments.campus', 'loginHistories' => fn ($q) => $q->latest()->limit(10)]);
+        $user->load([
+            'profile', 'roles', 'campusAssignments.campus',
+            'loginHistories' => fn ($q) => $q->latest()->limit(10),
+            'sessions' => fn ($q) => $q->latest()->limit(10),
+        ]);
 
-        return view('admin.users.show', compact('user'));
+        return view('admin.users.show', [
+            'user' => $user,
+            'canManageSessions' => $request->user()->hasPermission('users.manage'),
+        ]);
+    }
+
+    public function revokeSession(Request $request, User $user, UserSession $session): RedirectResponse
+    {
+        $this->authorize('view', $user);
+        abort_unless($session->user_id === $user->id, 404);
+
+        if ($session->revoked_at === null) {
+            $session->forceFill(['revoked_at' => now()])->save();
+            Audit::record('users.session_revoked', $user, null, [
+                'session_id' => $session->id,
+                'device_name' => $session->device_name,
+            ]);
+        }
+
+        return back()->with('status', 'Session revoked.');
+    }
+
+    public function revokeAllSessions(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('view', $user);
+
+        $count = $user->sessions()
+            ->whereNull('revoked_at')
+            ->update(['revoked_at' => now()]);
+
+        if ($count > 0) {
+            Audit::record('users.sessions_revoked_all', $user, null, ['count' => $count]);
+        }
+
+        return back()->with('status', "Revoked {$count} active session(s).");
     }
 
     public function edit(User $user): View

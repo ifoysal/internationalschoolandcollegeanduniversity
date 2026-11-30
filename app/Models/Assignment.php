@@ -17,4 +17,10 @@ class Assignment extends UlidModel
     {
         return ['due_on' => 'date', 'max_marks' => 'decimal:2'];
     }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
+    public function section(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Section::class); }
+    public function subject(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Subject::class); }
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
+    public function submissions(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(AssignmentSubmission::class); }
 }
