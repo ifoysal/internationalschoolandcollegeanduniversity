@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\FeeAssignmentController;
 use App\Http\Controllers\Admin\FeeStructureController;
 use App\Http\Controllers\Admin\FeeTypeController;
+use App\Http\Controllers\Admin\FinanceOpsController;
 use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\JournalController;
@@ -542,6 +543,16 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/reports/trial-balance', [FinanceReportController::class, 'trialBalance'])->name('reports.trial-balance');
             Route::get('/reports/ledger', [FinanceReportController::class, 'ledger'])->name('reports.ledger');
             Route::get('/reports/cashbook', [FinanceReportController::class, 'cashbook'])->name('reports.cashbook');
+            Route::get('/accounts', [FinanceOpsController::class, 'accounts'])->name('accounts.index');
+            Route::get('/expenses', [FinanceOpsController::class, 'expenses'])->name('expenses.index');
+            Route::get('/income', [FinanceOpsController::class, 'income'])->name('income.index');
+        });
+        Route::middleware('permission:accounts.manage')->group(function () {
+            Route::post('/accounts', [FinanceOpsController::class, 'storeAccount'])->name('accounts.store');
+            Route::post('/expenses', [FinanceOpsController::class, 'storeExpense'])->name('expenses.store');
+            Route::post('/expenses/{expense}/decide', [FinanceOpsController::class, 'decideExpense'])->name('expenses.decide');
+            Route::post('/expenses/{expense}/pay', [FinanceOpsController::class, 'payExpense'])->name('expenses.pay');
+            Route::post('/income', [FinanceOpsController::class, 'storeIncome'])->name('income.store');
         });
         Route::middleware('permission:payroll.view')->group(function () {
             Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');

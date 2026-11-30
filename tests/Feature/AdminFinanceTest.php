@@ -391,6 +391,53 @@ class AdminFinanceTest extends TestCase
         $this->assertDatabaseHas('journal_entries', ['source_type' => 'payroll_run', 'source_id' => $run->id]);
     }
 
+    public function test_expense_approve_pay_and_income_post_journals(): void
+    {
+        $admin = $this->userWithPermissions(['accounts.view', 'accounts.manage'], $this->campusA->id);
+        $this->seed(FinanceSeeder::class);
+
+        // Chart of accounts page + create account.
+        $this->actingAs($admin)->get('/admin/accounts')->assertOk();
+        $this->actingAs($admin)->post('/admin/accounts', [
+            'code' => '5900', 'name_en' => 'Misc Expenses', 'type' => 'expense', 'is_postable' => '1',
+        ])->assertRedirect(route('admin.accounts.index'));
+
+        // Expense: record → approve → pay.
+        $this->actingAs($admin)->post('/admin/expenses', [
+            'campus_id' => $this->campusA->id, 'expense_date' => '2026-02-01',
+            'payee' => 'Stationery', 'amount' => '2500.00', 'payment_method' => 'cash',
+        ])->assertRedirect(route('admin.expenses.index'));
+        $expense = \App\Models\Expense::firstOrFail();
+        $this->assertSame('pending', $expense->status);
+
+        $this->actingAs($admin)->post("/admin/expenses/{$expense->id}/decide", ['decision' => 'approved'])
+            ->assertRedirect();
+        $this->assertSame('approved', $expense->fresh()->status);
+        $this->assertDatabaseHas('financial_approvals', ['subject_id' => $expense->id, 'decision' => 'approved']);
+
+        // Cannot pay before approval path is respected — pay now.
+        $this->actingAs($admin)->post("/admin/expenses/{$expense->id}/pay")->assertRedirect();
+        $expense->refresh();
+        $this->assertSame('paid', $expense->status);
+        $this->assertNotNull($expense->journal_entry_id);
+        $entry = JournalEntry::findOrFail($expense->journal_entry_id);
+        $this->assertSame(250000, (int) $entry->total_debit_poisha);
+
+        // Income record posts Dr cash / Cr income account.
+        $incomeAccount = ChartOfAccount::where('code', '4100')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/income', [
+            'campus_id' => $this->campusA->id, 'account_id' => $incomeAccount->id,
+            'income_date' => '2026-02-02', 'source' => 'Rent', 'amount' => '10000.00',
+            'payment_method' => 'bank_transfer',
+        ])->assertRedirect(route('admin.income.index'));
+        $income = \App\Models\IncomeRecord::firstOrFail();
+        $this->assertNotNull($income->journal_entry_id);
+        $this->assertSame(1000000, (int) JournalEntry::findOrFail($income->journal_entry_id)->total_debit_poisha);
+
+        $this->actingAs($admin)->get('/admin/expenses')->assertOk();
+        $this->actingAs($admin)->get('/admin/income')->assertOk();
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

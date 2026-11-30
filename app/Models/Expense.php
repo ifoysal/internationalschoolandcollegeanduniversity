@@ -8,4 +8,6 @@ class Expense extends UlidModel
 
     protected $guarded = [];
 
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
+    public function category(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ExpenseCategory::class, "category_id"); }
 }

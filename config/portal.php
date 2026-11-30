@@ -164,6 +164,14 @@ return [
                         ['label' => 'portal.nav.transcripts', 'route' => 'admin.transcripts.index', 'permission' => 'results.view', 'match' => 'admin.transcripts.*'],
                     ]],
                 ]],
+                ['key' => 'portal.nav.library', 'items' => [
+                    ['label' => 'portal.nav.books', 'route' => 'admin.books.index', 'permission' => 'library.view', 'icon' => 'book', 'match' => 'admin.books.*'],
+                    ['label' => 'portal.nav.library_members', 'route' => 'admin.library-members.index', 'permission' => 'library.view', 'icon' => 'person-vcard', 'match' => 'admin.library-members.*'],
+                    ['label' => 'portal.nav.book_issues', 'route' => 'admin.book-issues.index', 'permission' => 'library.view', 'icon' => 'box-arrow-right', 'match' => 'admin.book-issues.*'],
+                    ['label' => 'portal.nav.book_reservations', 'route' => 'admin.book-reservations.index', 'permission' => 'library.view', 'icon' => 'bookmark-star', 'match' => 'admin.book-reservations.*'],
+                    ['label' => 'portal.nav.library_fines', 'route' => 'admin.library-fines.index', 'permission' => 'library.fines.manage', 'icon' => 'cash', 'match' => 'admin.library-fines.*'],
+                    ['label' => 'portal.nav.library_masters', 'route' => 'admin.library-masters.index', 'permission' => 'library.manage', 'icon' => 'diagram-2', 'match' => 'admin.library-masters.*'],
+                ]],
                 ['key' => 'portal.nav.finance', 'items' => [
                     ['label' => 'portal.nav.fee_types', 'route' => 'admin.fee-types.index', 'permission' => 'fees.view', 'icon' => 'tags', 'match' => 'admin.fee-types.*'],
                     ['label' => 'portal.nav.fee_structures', 'route' => 'admin.fee-structures.index', 'permission' => 'fees.view', 'icon' => 'diagram-2', 'match' => 'admin.fee-structures.*'],
@@ -176,6 +184,9 @@ return [
                         ['label' => 'portal.nav.cashbook', 'route' => 'admin.reports.cashbook', 'permission' => 'accounts.view', 'match' => 'admin.reports.cashbook'],
                     ]],
                     ['label' => 'portal.nav.payroll', 'route' => 'admin.payroll.index', 'permission' => 'payroll.view', 'icon' => 'wallet2', 'match' => 'admin.payroll.*'],
+                    ['label' => 'portal.nav.accounts', 'route' => 'admin.accounts.index', 'permission' => 'accounts.view', 'icon' => 'journal-bookmark', 'match' => 'admin.accounts.*'],
+                    ['label' => 'portal.nav.expenses', 'route' => 'admin.expenses.index', 'permission' => 'accounts.view', 'icon' => 'cart-dash', 'match' => 'admin.expenses.*'],
+                    ['label' => 'portal.nav.income', 'route' => 'admin.income.index', 'permission' => 'accounts.view', 'icon' => 'graph-up-arrow', 'match' => 'admin.income.*'],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],

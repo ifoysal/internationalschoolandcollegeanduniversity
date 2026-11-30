@@ -14,7 +14,7 @@
 | 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers done; enrollment subjects/course registrations + document upload pending |
 | 5 | Teacher & parent portals | 🟡 Admin-side teaching content done (lesson plans, materials, homework, assignments/submissions); portal dashboards pending portal login work |
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
-| 7 | Fees, payments, accounting | 🟡 Schema complete (finance + payroll tables); fee types/structures/assignments, invoices+payments+allocations, double-entry journals, journal viewer + trial balance/ledger/cashbook reports done; late fees, refunds, scholarships UI, COA management UI, online gateways pending |
+| 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations, journals, trial balance/ledger/cashbook, COA admin, expenses (approve→pay→journal) + other income (auto-journal) done; late fees, refunds, scholarships UI, expense categories admin, online gateways pending |
 | 8 | HR & payroll | 🟡 Payroll periods/runs done: generate→calculate (fixed + % of basic components)→approve→pay (salary_payments + Dr salaries/Cr cash-bank journal); salary structures/components, contracts, leave balances/documents/clearances admin UI pending |
 | 9 | Library, transport, hostel, inventory | ⬜ Not started |
 | 10 | Communication, documents, notifications | ⬜ Not started |
@@ -276,7 +276,10 @@
   generation calculating gross/deductions/net from salary structures
   (fixed + percent_of_basic components), draft→approved→paid lifecycle,
   payment creates salary_payments + Dr 5000/Cr 1000|1100 journal
-  (payroll.view/payroll.manage). **206 tests; finance suite 9/9.**
+  (payroll.view/payroll.manage). Accounting ops: COA browser + account
+  create (accounts.manage), expenses pending→approved/rejected
+  (financial_approvals)→paid posting Dr 5100/Cr cash|bank, other income
+  posting Dr cash|bank/Cr income account. **207/207 tests pass.**
 
 ## Known limitations / next tasks
 

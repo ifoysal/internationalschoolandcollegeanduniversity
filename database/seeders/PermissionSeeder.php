@@ -118,6 +118,11 @@ class PermissionSeeder extends Seeder
         ['accounts.manage', 'finance', 'Manage chart of accounts and journal entries'],
         ['payroll.view', 'hr', 'View payroll runs and payslips'],
         ['payroll.manage', 'hr', 'Run and manage payroll'],
+        // Library (Phase 9)
+        ['library.view', 'library', 'View library catalog and circulation'],
+        ['library.manage', 'library', 'Manage library catalog, branches, members and masters'],
+        ['library.circulate', 'library', 'Issue, return and reserve books'],
+        ['library.fines.manage', 'library', 'Manage library fines'],
     ];
 
     public function run(): void
