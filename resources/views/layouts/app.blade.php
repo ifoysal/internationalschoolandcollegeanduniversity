@@ -19,20 +19,29 @@
     $activeCampus = $portalCampus ?? null;
     $campusChoices = $portalCampuses ?? collect();
     $institution = auth()->user()->institution;
-    $activeNavLabel = null;
+
+    // Active trail for the topbar breadcrumb: group → item → child.
+    $crumbTrail = [];
     foreach ($navGroups as $navGroup) {
         foreach ($navGroup['items'] as $navItem) {
-            if (! $navItem['active']) {
-                continue;
-            }
-            $activeNavLabel = $navItem['label'];
+            $itemActive = $navItem['active'];
+            $childActive = null;
             foreach ($navItem['children'] as $navChild) {
                 if ($navChild['active']) {
-                    $activeNavLabel = $navChild['label'];
-                    break 2;
+                    $childActive = $navChild;
+                    break;
                 }
             }
-            break 2;
+            if ($itemActive) {
+                if ($navGroup['key']) {
+                    $crumbTrail[] = __($navGroup['key']);
+                }
+                $crumbTrail[] = $navItem['label'];
+                if ($childActive) {
+                    $crumbTrail[] = $childActive['label'];
+                }
+                break 2;
+            }
         }
     }
 @endphp
@@ -41,62 +50,84 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name'))</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @stack('styles')
 </head>
 <body>
+<a class="visually-hidden-focusable erp-skip-link" href="#erpContent">{{ __('portal.a11y.skip_to_content') }}</a>
 <div class="erp-shell">
     {{-- Sidebar / off-canvas navigation --}}
     <div class="offcanvas-lg offcanvas-start erp-sidebar" tabindex="-1" id="erpSidebar">
         <div class="offcanvas-header erp-sidebar-header">
-            <div>
-                <a class="erp-sidebar-brand" href="{{ route($portalCfg['dashboard']) }}">
-                    {{ $institution?->name_en ?? config('app.name') }}
-                </a>
-                <div class="erp-sidebar-institution small">
-                    {{ $institution?->name_bn }}
+            <div class="erp-sidebar-brand-wrap">
+                @if ($institution?->logo_url)
+                    <img src="{{ $institution->logo_url }}" alt="" class="erp-sidebar-logo">
+                @endif
+                <div>
+                    <a class="erp-sidebar-brand" href="{{ route($portalCfg['dashboard']) }}">
+                        {{ $institution?->name_en ?? config('app.name') }}
+                    </a>
+                    <div class="erp-sidebar-institution small">
+                        {{ $institution?->name_bn }}
+                    </div>
                 </div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
         </div>
         <div class="offcanvas-body erp-sidebar-body p-0">
             <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
                 @foreach ($navGroups as $group)
+                    @php $groupId = 'navGroup'.$loop->index; @endphp
                     <div class="erp-nav-group">
                         @if ($group['key'])
-                            <div class="erp-nav-group-title">
+                            <button type="button" class="erp-nav-group-title erp-nav-toggle"
+                                    data-bs-toggle="collapse" data-bs-target="#{{ $groupId }}"
+                                    aria-expanded="true"
+                                    aria-controls="{{ $groupId }}">
                                 <span class="erp-nav-group-dot" aria-hidden="true"></span>
-                                <span>{{ __($group['key']) }}</span>
-                            </div>
+                                <span class="erp-nav-group-label">{{ __($group['key']) }}</span>
+                                <i class="bi bi-chevron-down erp-nav-chevron" aria-hidden="true"></i>
+                            </button>
                         @endif
-                        <ul class="nav flex-column">
-                            @foreach ($group['items'] as $item)
-                                <li class="nav-item">
-                                    <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
-                                       href="{{ route($item['route']) }}">
-                                        @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
-                                        <span>{{ $item['label'] }}</span>
-                                    </a>
-                                    @if (! empty($item['children']))
-                                        <ul class="nav flex-column erp-nav-sub">
-                                            @foreach ($item['children'] as $child)
-                                                <li class="nav-item">
-                                                    <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
-                                                       href="{{ route($child['route']) }}">
-                                                        <span>{{ $child['label'] }}</span>
-                                                    </a>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
+                        <div id="{{ $group['key'] ? $groupId : 'navGroupPlain'.$loop->index }}"
+                             class="collapse show">
+                            <ul class="nav flex-column">
+                                @foreach ($group['items'] as $item)
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ $item['active'] && empty($item['children']) ? 'active' : '' }}"
+                                           href="{{ route($item['route']) }}">
+                                            @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
+                                            <span>{{ $item['label'] }}</span>
+                                            @if (! empty($item['children']))
+                                                <i class="bi bi-chevron-right erp-nav-item-chevron" aria-hidden="true"></i>
+                                            @endif
+                                        </a>
+                                        @if (! empty($item['children']))
+                                            <ul class="nav flex-column erp-nav-sub">
+                                                @foreach ($item['children'] as $child)
+                                                    <li class="nav-item">
+                                                        <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
+                                                           href="{{ route($child['route']) }}">
+                                                            <span>{{ $child['label'] }}</span>
+                                                        </a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
                     </div>
                 @endforeach
             </nav>
+        </div>
+        <div class="erp-sidebar-footer">
+            <span class="erp-sidebar-footer-text">{{ __('portal.footer.erp') }}</span>
         </div>
     </div>
 
@@ -104,20 +135,24 @@
     <div class="erp-main">
         <header class="erp-topbar">
             <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button"
-                    data-bs-toggle="offcanvas" data-bs-target="#erpSidebar" aria-controls="erpSidebar">
+                    data-bs-toggle="offcanvas" data-bs-target="#erpSidebar" aria-controls="erpSidebar"
+                    aria-label="{{ __('portal.a11y.toggle_navigation') }}">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
-            <div class="erp-topbar-title">
-                <span class="erp-portal-name">{{ __($portalCfg['label_key']) }}</span>
+            <nav class="erp-breadcrumb" aria-label="{{ __('portal.a11y.breadcrumb') }}">
+                <a class="erp-crumb erp-crumb-portal" href="{{ route($portalCfg['dashboard']) }}">
+                    {{ __($portalCfg['label_key']) }}
+                </a>
+                @foreach ($crumbTrail as $crumb)
+                    <i class="bi bi-chevron-right erp-crumb-sep" aria-hidden="true"></i>
+                    <span class="erp-crumb {{ $loop->last ? 'erp-crumb-current' : '' }}">{{ $crumb }}</span>
+                @endforeach
                 @hasSection('page_heading')
-                    <span class="erp-crumb-sep">/</span>
-                    <span class="erp-page-heading">@yield('page_heading')</span>
-                @elseif ($activeNavLabel)
-                    <span class="erp-crumb-sep">/</span>
-                    <span class="erp-page-heading">{{ $activeNavLabel }}</span>
+                    <i class="bi bi-chevron-right erp-crumb-sep" aria-hidden="true"></i>
+                    <span class="erp-crumb erp-crumb-current">@yield('page_heading')</span>
                 @endif
-            </div>
+            </nav>
 
             <div class="erp-topbar-actions ms-auto">
                 @if ($activeRoleName)
@@ -173,24 +208,36 @@
             </div>
         </header>
 
-        <main class="erp-content container-fluid py-4">
+        <main class="erp-content container-fluid py-4" id="erpContent">
             @if (session('status'))
-                <div class="alert alert-success">{{ session('status') }}</div>
+                <div class="alert alert-success alert-dismissible fade show erp-alert" role="alert">
+                    <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ session('status') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('portal.a11y.dismiss') }}"></button>
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="alert alert-danger alert-dismissible fade show erp-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>{{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('portal.a11y.dismiss') }}"></button>
+                </div>
             @endif
             @if ($errors->any())
-                <div class="alert alert-danger">
-                    <ul class="mb-0">
+                <div class="alert alert-danger alert-dismissible fade show erp-alert" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+                    <strong>{{ __('portal.forms.validation_failed') }}</strong>
+                    <ul class="mb-0 mt-1">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('portal.a11y.dismiss') }}"></button>
                 </div>
             @endif
             @yield('content')
         </main>
 
         <footer class="erp-footer text-center text-muted small py-3">
-            {{ $institution?->name_en ?? config('app.name') }} · {{ __('portal.footer.erp') }}
+            {{ $institution?->name_en ?? config('app.name') }} · {{ __('portal.footer.erp') }} · {{ date('Y') }}
         </footer>
     </div>
 </div>
@@ -204,7 +251,17 @@
         if (active && active.scrollIntoView) {
             active.scrollIntoView({ block: 'nearest' });
         }
+
+        // Auto-dismiss success alerts after a few seconds.
+        document.querySelectorAll('.erp-alert.alert-success').forEach(function (el) {
+            setTimeout(function () {
+                if (window.bootstrap && bootstrap.Alert) {
+                    bootstrap.Alert.getOrCreateInstance(el).close();
+                }
+            }, 5000);
+        });
     });
 </script>
+@stack('scripts')
 </body>
 </html>

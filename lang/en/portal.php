@@ -140,6 +140,17 @@ return [
         'erp' => 'Institutional ERP',
     ],
 
+    'a11y' => [
+        'skip_to_content' => 'Skip to main content',
+        'toggle_navigation' => 'Toggle navigation',
+        'breadcrumb' => 'Breadcrumb',
+        'dismiss' => 'Dismiss',
+    ],
+
+    'forms' => [
+        'validation_failed' => 'Please fix the following errors:',
+    ],
+
     'select' => [
         'title' => 'Choose your workspace',
         'subtitle' => 'You have multiple roles. Select the workspace you want to open.',

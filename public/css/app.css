@@ -1,16 +1,25 @@
 /* Institutional ERP design tokens */
 :root {
     --erp-navy: #102B46;
+    --erp-navy-deep: #0B1F33;
     --erp-teal: #147D83;
+    --erp-teal-dark: #0F5F64;
+    --erp-teal-soft: rgba(20, 125, 131, 0.14);
     --erp-gold: #E5B65C;
-    --erp-neutral: #F3F6F9;
+    --erp-neutral: #F1F5F9;
     --erp-ink: #1c2733;
+    --erp-border: #E2E8F0;
+    --erp-sidebar-bg: #0F2233;
+    --erp-sidebar-hover: rgba(255, 255, 255, 0.06);
+    --erp-sidebar-text: #CBD5E1;
+    --erp-sidebar-muted: #7C8DA6;
 }
 
 body {
     background-color: var(--erp-neutral);
     color: var(--erp-ink);
     font-family: "Segoe UI", "Noto Sans Bengali", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
 .erp-navbar {
@@ -33,9 +42,9 @@ body {
 }
 
 .erp-card {
-    border: 0;
     border-radius: 0.75rem;
     box-shadow: 0 1px 3px rgba(16, 43, 70, 0.08);
+    border: 1px solid rgba(226, 232, 240, 0.7);
 }
 
 .erp-login-wrap {
@@ -51,6 +60,27 @@ body {
     max-width: 420px;
 }
 
+/* ---------- Theme: primary actions use brand teal ---------- */
+.btn-primary {
+    --bs-btn-bg: var(--erp-teal);
+    --bs-btn-border-color: var(--erp-teal);
+    --bs-btn-hover-bg: var(--erp-teal-dark);
+    --bs-btn-hover-border-color: var(--erp-teal-dark);
+    --bs-btn-active-bg: var(--erp-teal-dark);
+    --bs-btn-active-border-color: var(--erp-teal-dark);
+    --bs-btn-disabled-bg: var(--erp-teal);
+    --bs-btn-disabled-border-color: var(--erp-teal);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--erp-teal);
+    --bs-btn-border-color: var(--erp-teal);
+    --bs-btn-hover-bg: var(--erp-teal);
+    --bs-btn-hover-border-color: var(--erp-teal);
+    --bs-btn-active-bg: var(--erp-teal-dark);
+    --bs-btn-active-border-color: var(--erp-teal-dark);
+}
+
 /* ---------- Portal shell ---------- */
 .erp-shell {
     display: flex;
@@ -60,40 +90,72 @@ body {
 
 .erp-sidebar {
     width: 264px;
-    background: #ffffff;
-    color: var(--erp-ink);
-    border-right: 1px solid #E2E8F0;
+    background: var(--erp-sidebar-bg);
+    color: var(--erp-sidebar-text);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
 }
 
 .erp-sidebar-header {
-    border-bottom: 1px solid #EEF2F6;
-    padding: 1rem 1.25rem;
-    background: linear-gradient(135deg, var(--erp-navy) 0%, var(--erp-teal) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1rem 1.1rem;
+    background: linear-gradient(135deg, var(--erp-navy-deep) 0%, var(--erp-navy) 60%, #14506b 100%);
+}
+
+.erp-sidebar-brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.erp-sidebar-logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 3px;
+    flex-shrink: 0;
 }
 
 .erp-sidebar-brand {
     color: #fff;
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.98rem;
+    line-height: 1.2;
     text-decoration: none;
     display: block;
 }
 
 .erp-sidebar-institution {
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--erp-sidebar-muted);
 }
 
 .erp-sidebar-body {
     overflow-y: auto;
     flex: 1 1 auto;
     min-height: 0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.erp-sidebar-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.7rem 1.25rem;
+    flex-shrink: 0;
+}
+
+.erp-sidebar-footer-text {
+    font-size: 0.72rem;
+    color: var(--erp-sidebar-muted);
+    letter-spacing: 0.02em;
 }
 
 .erp-nav {
-    padding: 0.75rem 0.6rem 2rem;
+    padding: 0.6rem 0.6rem 1.5rem;
 }
 
 .erp-nav-group {
@@ -101,7 +163,7 @@ body {
 }
 
 .erp-nav-group + .erp-nav-group {
-    border-top: 1px solid #EEF2F6;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
     margin-top: 0.35rem;
     padding-top: 0.35rem;
 }
@@ -143,28 +205,35 @@ body {
     }
 }
 
-.erp-sidebar-body {
-    scrollbar-width: thin;
-    scrollbar-color: #CBD5E1 transparent;
-}
-
 .erp-nav-group-title {
     display: flex;
     align-items: center;
     gap: 0.55rem;
+    width: 100%;
     padding: 0.7rem 0.65rem 0.3rem;
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: #94A3B8;
+    color: var(--erp-sidebar-muted);
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 0.4rem;
+}
+
+.erp-nav-toggle:hover,
+.erp-nav-toggle:focus {
+    color: #E2E8F0;
+    background: var(--erp-sidebar-hover);
 }
 
 .erp-nav-group-dot {
     width: 8px;
     height: 8px;
     border-radius: 3px;
-    background: var(--erp-teal, #147D83);
+    background: var(--erp-teal);
     flex-shrink: 0;
 }
 
@@ -174,9 +243,22 @@ body {
 .erp-nav-group:nth-of-type(6n+5) .erp-nav-group-dot { background: #8B5CF6; }
 .erp-nav-group:nth-of-type(6n+0) .erp-nav-group-dot { background: #EC4899; }
 
+.erp-nav-group-label {
+    flex: 1;
+}
+
+.erp-nav-chevron {
+    font-size: 0.65rem;
+    transition: transform 0.15s ease;
+}
+
+.erp-nav-toggle[aria-expanded="false"] .erp-nav-chevron {
+    transform: rotate(-90deg);
+}
+
 .erp-nav .nav-link {
-    color: #475569;
-    padding: 0.45rem 0.65rem;
+    color: var(--erp-sidebar-text);
+    padding: 0.42rem 0.65rem;
     margin: 1px 0;
     font-size: 0.88rem;
     border-radius: 0.5rem;
@@ -191,34 +273,50 @@ body {
     width: 1.15rem;
     text-align: center;
     flex-shrink: 0;
-    color: #94A3B8;
+    color: var(--erp-sidebar-muted);
 }
 
 .erp-nav .nav-link:hover,
 .erp-nav .nav-link:focus {
-    color: var(--erp-navy);
-    background: #F1F5F9;
+    color: #fff;
+    background: var(--erp-sidebar-hover);
 }
 
 .erp-nav .nav-link:hover .bi {
-    color: var(--erp-teal);
+    color: var(--erp-gold);
 }
 
 .erp-nav .nav-link.active {
-    color: var(--erp-teal-dark, #0F5F64);
-    background: rgba(20, 125, 131, 0.09);
+    color: #fff;
+    background: var(--erp-teal-soft);
     border-left-color: var(--erp-teal);
     font-weight: 600;
 }
 
 .erp-nav .nav-link.active .bi {
-    color: var(--erp-teal);
+    color: var(--erp-gold);
+}
+
+.erp-nav-item-chevron {
+    margin-left: auto;
+    font-size: 0.65rem;
+    color: var(--erp-sidebar-muted);
 }
 
 .erp-nav-sub .nav-link {
     padding-left: 2.1rem;
     font-size: 0.82rem;
-    color: #64748B;
+    color: var(--erp-sidebar-muted);
+}
+
+.erp-nav-sub .nav-link:hover {
+    color: #fff;
+}
+
+.erp-nav-sub .nav-link.active {
+    color: var(--erp-gold);
+    background: var(--erp-sidebar-hover);
+    border-left-color: var(--erp-gold);
 }
 
 .erp-main {
@@ -232,34 +330,50 @@ body {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.6rem 1rem;
+    padding: 0 1rem;
+    min-height: 56px;
     background: #fff;
-    border-bottom: 1px solid var(--erp-border, #E2E8F0);
+    border-bottom: 1px solid var(--erp-border);
+    box-shadow: 0 1px 2px rgba(16, 43, 70, 0.04);
     position: sticky;
     top: 0;
     z-index: 10;
 }
 
-.erp-topbar-title {
-    font-weight: 600;
-    color: var(--erp-ink);
-    white-space: nowrap;
+.erp-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.erp-portal-name {
+.erp-crumb {
+    color: var(--erp-sidebar-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+    padding: 0.15rem 0.3rem;
+    border-radius: 0.3rem;
+}
+
+.erp-crumb-portal {
     color: var(--erp-teal);
+    font-weight: 600;
+}
+
+.erp-crumb-portal:hover {
+    background: var(--erp-teal-soft);
+}
+
+.erp-crumb-current {
+    color: var(--erp-ink);
+    font-weight: 600;
 }
 
 .erp-crumb-sep {
-    color: #94a3b8;
-    margin: 0 0.35rem;
-}
-
-.erp-page-heading {
-    font-weight: 500;
-    color: var(--erp-ink);
+    font-size: 0.6rem;
+    color: #CBD5E1;
 }
 
 .erp-topbar-actions {
@@ -274,7 +388,7 @@ body {
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
     background: var(--erp-neutral);
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--erp-border);
     color: var(--erp-ink);
     font-size: 0.8rem;
     white-space: nowrap;
@@ -299,12 +413,12 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
-    background: var(--erp-teal);
+    background: linear-gradient(135deg, var(--erp-teal), var(--erp-navy));
     color: #fff;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 700;
     flex-shrink: 0;
 }
@@ -319,9 +433,66 @@ body {
     flex: 1;
 }
 
-.erp-footer {
-    border-top: 1px solid #E2E8F0;
+/* Content typography inside the shell */
+.erp-content .card-header {
     background: #fff;
+    border-bottom: 1px solid var(--erp-border);
+    font-weight: 600;
+}
+
+.erp-content .table > :not(caption) > * > * {
+    padding: 0.65rem 0.75rem;
+}
+
+.erp-content .table > thead > tr > th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #64748B;
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--erp-border);
+    white-space: nowrap;
+}
+
+.erp-content .table-hover > tbody > tr:hover > * {
+    background: rgba(20, 125, 131, 0.05);
+}
+
+.erp-alert {
+    border-radius: 0.6rem;
+    border: 0;
+    box-shadow: 0 1px 3px rgba(16, 43, 70, 0.1);
+}
+
+.erp-alert i {
+    font-size: 1rem;
+}
+
+.erp-footer {
+    border-top: 1px solid var(--erp-border);
+    background: #fff;
+}
+
+/* Accessibility */
+.erp-skip-link {
+    position: absolute;
+    top: -100%;
+    left: 1rem;
+    z-index: 2000;
+    background: var(--erp-navy);
+    color: #fff;
+    padding: 0.5rem 1rem;
+    border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.erp-skip-link:focus {
+    top: 0;
+}
+
+:focus-visible {
+    outline: 2px solid var(--erp-teal);
+    outline-offset: 2px;
 }
 
 /* Mobile: sidebar becomes off-canvas */
@@ -339,6 +510,10 @@ body {
 
     .erp-sidebar.show {
         transform: translateX(0);
+    }
+
+    .erp-breadcrumb .erp-crumb:not(.erp-crumb-portal):not(.erp-crumb-current) {
+        display: none;
     }
 }
 
@@ -376,4 +551,44 @@ body {
 
 .erp-stat-navy {
     border-left-color: var(--erp-navy);
+}
+
+/* ---------- Print: reports, invoices, transcripts ---------- */
+@media print {
+    .erp-sidebar,
+    .erp-topbar,
+    .erp-footer,
+    .erp-skip-link,
+    .no-print,
+    .btn,
+    .dropdown,
+    form {
+        display: none !important;
+    }
+
+    .erp-shell {
+        display: block;
+        height: auto;
+        padding-left: 0;
+        overflow: visible;
+    }
+
+    .erp-main {
+        height: auto;
+        overflow: visible;
+    }
+
+    .erp-content {
+        overflow: visible;
+        padding: 0 !important;
+    }
+
+    .erp-card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .table-responsive {
+        overflow: visible;
+    }
 }
