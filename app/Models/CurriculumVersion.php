@@ -17,4 +17,9 @@ class CurriculumVersion extends UlidModel
     {
         return $this->belongsTo(Curriculum::class);
     }
+
+    public function subjects(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(CurriculumSubject::class);
+    }
 }

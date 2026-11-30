@@ -12,4 +12,19 @@ class CurriculumSubject extends UlidModel
     {
         return ['is_compulsory' => 'boolean', 'credit_hours' => 'decimal:1', 'full_marks' => 'decimal:2'];
     }
+
+    public function curriculumVersion(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CurriculumVersion::class);
+    }
+
+    public function subject(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Subject::class);
+    }
+
+    public function educationLevel(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(EducationLevel::class);
+    }
 }

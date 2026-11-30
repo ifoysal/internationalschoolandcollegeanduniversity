@@ -182,6 +182,48 @@ class AdminAcademicTest extends TestCase
         $this->assertDatabaseHas('subjects', ['code' => 'MAT101', 'is_credit_based' => true]);
     }
 
+    public function test_shift_crud_scoped_and_curriculum_subject_mapping(): void
+    {
+        $manager = $this->userWithPermissions(['classes.manage'], $this->campusA->id);
+
+        $this->actingAs($manager)->post('/admin/shifts', [
+            'campus_id' => $this->campusB->id, 'name' => 'Morning',
+        ])->assertForbidden();
+
+        $this->actingAs($manager)->post('/admin/shifts', [
+            'campus_id' => $this->campusA->id, 'name' => 'Morning',
+            'starts_at' => '07:30', 'ends_at' => '12:30',
+        ])->assertRedirect(route('admin.shifts.index'));
+        $this->assertDatabaseHas('shifts', ['campus_id' => $this->campusA->id, 'name' => 'Morning']);
+
+        // Curriculum mapping (global, permission-gated).
+        $currAdmin = $this->userWithPermissions(['curricula.view', 'curricula.manage']);
+        $curriculum = \App\Models\Curriculum::create(['code' => 'test', 'name_en' => 'Test']);
+        $version = \App\Models\CurriculumVersion::create(['curriculum_id' => $curriculum->id, 'version' => '1']);
+        $subject = \App\Models\Subject::create(['code' => 'S1', 'name_en' => 'Subj']);
+        $level = \App\Models\EducationLevel::create(['code' => 'pri', 'name_en' => 'Primary', 'category' => 'primary']);
+
+        $this->actingAs($currAdmin)->post("/admin/curricula/{$version->id}/subjects", [
+            'subject_id' => $subject->id, 'education_level_id' => $level->id,
+            'is_compulsory' => '1', 'credit_hours' => 3, 'full_marks' => 100,
+        ])->assertRedirect(route('admin.curricula.show', $version));
+
+        $mapping = \App\Models\CurriculumSubject::firstOrFail();
+        $this->assertTrue($mapping->is_compulsory);
+
+        // Same subject+level cannot be mapped twice.
+        $this->actingAs($currAdmin)->post("/admin/curricula/{$version->id}/subjects", [
+            'subject_id' => $subject->id, 'education_level_id' => $level->id,
+        ])->assertSessionHasErrors('subject_id');
+
+        // Viewer without manage permission cannot add.
+        $viewer = $this->userWithPermissions(['curricula.view']);
+        $subject2 = \App\Models\Subject::create(['code' => 'S2', 'name_en' => 'Subj2']);
+        $this->actingAs($viewer)->post("/admin/curricula/{$version->id}/subjects", [
+            'subject_id' => $subject2->id, 'education_level_id' => $level->id,
+        ])->assertForbidden();
+    }
+
     public function test_department_rejects_faculty_from_other_campus(): void
     {
         $facultyB = Faculty::create(['campus_id' => $this->campusB->id, 'code' => 'F', 'name_en' => 'F']);

@@ -12,4 +12,9 @@ class Shift extends UlidModel
     {
         return [];
     }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
 }

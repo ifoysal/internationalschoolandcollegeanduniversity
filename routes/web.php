@@ -3,12 +3,14 @@
 use App\Http\Controllers\Admin\AcademicYearController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
+use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
+use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -136,12 +138,27 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::middleware('permission:classes.view')->group(function () {
             Route::get('/sections', [SectionController::class, 'index'])->name('sections.index');
+            Route::get('/shifts', [ShiftController::class, 'index'])->name('shifts.index');
         });
         Route::middleware('permission:classes.manage')->group(function () {
             Route::get('/sections/create', [SectionController::class, 'create'])->name('sections.create');
             Route::post('/sections', [SectionController::class, 'store'])->name('sections.store');
             Route::get('/sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
             Route::put('/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
+
+            Route::get('/shifts/create', [ShiftController::class, 'create'])->name('shifts.create');
+            Route::post('/shifts', [ShiftController::class, 'store'])->name('shifts.store');
+            Route::get('/shifts/{shift}/edit', [ShiftController::class, 'edit'])->name('shifts.edit');
+            Route::put('/shifts/{shift}', [ShiftController::class, 'update'])->name('shifts.update');
+        });
+
+        Route::middleware('permission:curricula.view')->group(function () {
+            Route::get('/curricula', [CurriculumController::class, 'index'])->name('curricula.index');
+            Route::get('/curricula/{version}', [CurriculumController::class, 'show'])->name('curricula.show');
+        });
+        Route::middleware('permission:curricula.manage')->group(function () {
+            Route::post('/curricula/{version}/subjects', [CurriculumController::class, 'storeSubject'])->name('curricula.subjects.store');
+            Route::delete('/curricula/{version}/subjects/{mapping}', [CurriculumController::class, 'destroySubject'])->name('curricula.subjects.destroy');
         });
 
         Route::middleware('permission:subjects.view')->group(function () {

@@ -10,7 +10,7 @@
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | ⬜ Not started |
-| 3 | Academic & curriculum engine | 🟡 Schema + models + seeders done; admin CRUD for years/faculties/departments/programs/classes/sections/subjects done; curriculum mapping, assessment schemes, grading scales UI pending |
+| 3 | Academic & curriculum engine | 🟡 Schema + models + seeders done; admin CRUD for years/faculties/departments/programs/classes/sections/subjects/shifts done; curriculum subject mapping done; assessment schemes, grading scales, promotion policies UI pending |
 | 4 | Admission & SIS | ⬜ Not started |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
@@ -106,6 +106,10 @@
   (class+year unique, shift/room scope-validated), subjects (global
   catalog, unique code). Campus→program/dept dropdown filtering via
   data attributes. **43/43 tests pass.**
+- Admin CRUD (Phase 3, batch 3): shifts (campus-scoped, gated under
+  classes.* permissions), curriculum browser + per-version subject
+  mapping (composite-unique subject+level, compulsory/credits/marks,
+  audit-logged add/remove). **44/44 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -128,6 +132,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 43 passed
+php artisan test           # 44 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
