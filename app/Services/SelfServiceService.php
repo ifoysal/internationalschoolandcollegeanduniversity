@@ -129,6 +129,53 @@ class SelfServiceService
             ->whereNotNull('published_at')
             ->pluck('exam_id');
 
+        $sectionIds = $enrollments->pluck('section_id')->filter()->unique();
+
+        $homework = \App\Models\Homework::query()
+            ->whereIn('section_id', $sectionIds)
+            ->with('subject:id,code,name_en')
+            ->orderBy('due_on')
+            ->limit(10)
+            ->get();
+
+        $assignments = \App\Models\Assignment::query()
+            ->whereIn('section_id', $sectionIds)
+            ->whereIn('status', ['published', 'closed'])
+            ->with('subject:id,code,name_en')
+            ->orderBy('due_on')
+            ->limit(10)
+            ->get();
+
+        $submissions = \App\Models\AssignmentSubmission::query()
+            ->whereIn('assignment_id', $assignments->pluck('id'))
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->get()
+            ->keyBy(fn ($s) => $s->assignment_id.':'.$s->enrollment_id);
+
+        $enrollmentsBySection = $enrollments->keyBy('section_id');
+        $assignments->each(function ($a) use ($submissions, $enrollmentsBySection) {
+            $enrollment = $enrollmentsBySection->get($a->section_id);
+            $a->setRelation('mySubmission', $enrollment
+                ? $submissions->get($a->id.':'.$enrollment->id)
+                : null);
+        });
+
+        $invoices = \App\Models\Invoice::query()
+            ->where('student_id', $student->id)
+            ->whereIn('status', ['issued', 'partial', 'paid'])
+            ->with(['items.feeType:id,name_en'])
+            ->latest('issue_date')
+            ->limit(10)
+            ->get();
+
+        $payments = \App\Models\PaymentAllocation::query()
+            ->whereIn('invoice_id', $invoices->pluck('id'))
+            ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
+            ->with(['payment.method', 'invoice:id,invoice_no'])
+            ->latest()
+            ->limit(8)
+            ->get();
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
@@ -137,6 +184,10 @@ class SelfServiceService
             'attendance_total' => $totalSessions,
             'results' => $results,
             'publishedExamIds' => $publishedExamIds,
+            'homework' => $homework,
+            'assignments' => $assignments,
+            'invoices' => $invoices,
+            'payments' => $payments,
         ];
     }
 

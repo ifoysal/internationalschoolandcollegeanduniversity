@@ -28,6 +28,7 @@ class CampusRequest extends FormRequest
             'type' => ['required', Rule::in(['school', 'college', 'university', 'mixed'])],
             'address' => ['nullable', 'string', 'max:1000'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'cover_image_id' => ['nullable', Rule::exists('cms_media', 'id')],
             'status' => ['required', Rule::in(['active', 'suspended', 'closed'])],
         ];
     }

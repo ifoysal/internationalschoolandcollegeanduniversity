@@ -35,7 +35,7 @@
 <section class="site-section">
     <div class="container" style="max-width: 800px">
         <div class="d-flex gap-3 align-items-center mb-4 small text-muted">
-            <span class="type-badge bg-success-subtle text-success">{{ ucfirst($announcement->type) }}</span>
+            <span class="type-badge bg-success-subtle text-success">{{ __("site.types.".$announcement->type) }}</span>
             <span>{{ __('site.common.published_on') }}: {{ $announcement->published_at?->format('d M Y, h:i A') }}</span>
             @if ($announcement->campus)<span>· {{ $bn && $announcement->campus->name_bn ? $announcement->campus->name_bn : $announcement->campus->name_en }}</span>@endif
         </div>

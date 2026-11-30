@@ -187,6 +187,23 @@ class PublicSiteTest extends TestCase
         $this->get('/announcements/'.$published->id)->assertOk()->assertSee('Body text');
     }
 
+    public function test_announcements_filter_by_type_and_search(): void
+    {
+        $mk = fn (string $type, string $title, $at) => Announcement::create([
+            'institution_id' => $this->institution->id,
+            'type' => $type, 'title' => $title, 'body' => 'Body',
+            'status' => 'published', 'published_at' => $at,
+        ]);
+        // News is newest so the layout ticker doesn't leak the notice title.
+        $mk('notice', 'Exam Schedule Published', now()->subDays(2));
+        $mk('news', 'Sports Day Winner', now()->subHour());
+
+        $this->get('/announcements?type=news')->assertOk()
+            ->assertSee('Sports Day Winner')->assertDontSee('Exam Schedule Published');
+        $this->get('/announcements?q=Sports')->assertOk()
+            ->assertSee('Sports Day Winner')->assertDontSee('Exam Schedule Published');
+    }
+
     public function test_contact_form_stores_message(): void
     {
         $this->post('/contact', [

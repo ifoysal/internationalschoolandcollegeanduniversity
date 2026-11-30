@@ -1,0 +1,298 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\Campus;
+use App\Models\ChartOfAccount;
+use App\Models\EducationLevel;
+use App\Models\FeeStructure;
+use App\Models\FeeType;
+use App\Models\Institution;
+use App\Models\Invoice;
+use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Models\Payment;
+use App\Models\PaymentMethod;
+use App\Models\Permission;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
+use App\Models\StudentFeeAssignment;
+use App\Models\StudentProfile;
+use App\Models\User;
+use App\Models\UserRole;
+use Database\Seeders\FinanceSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AdminFinanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Institution $institution;
+
+    private Campus $campusA;
+
+    private Campus $campusB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->institution = Institution::create(['name_en' => 'Test Inst', 'status' => 'active']);
+        $this->campusA = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'A',
+            'name_en' => 'Campus A', 'type' => 'mixed', 'status' => 'active',
+        ]);
+        $this->campusB = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'B',
+            'name_en' => 'Campus B', 'type' => 'mixed', 'status' => 'active',
+        ]);
+        $this->seed(FinanceSeeder::class);
+    }
+
+    private function userWithPermissions(array $permissionKeys, ?string $scopedCampusId = null): User
+    {
+        $role = Role::create([
+            'institution_id' => null, 'key' => 'test_'.uniqid(),
+            'name' => 'Test Role', 'is_system' => false,
+        ]);
+        foreach ($permissionKeys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['key' => $key],
+                ['module' => explode('.', $key)[0], 'description' => $key],
+            );
+            $role->permissions()->attach($permission->id);
+        }
+        $user = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'campus_id' => $scopedCampusId,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
+    }
+
+    private function makeEnrollment(string $campusId = null, string $no = 'S-1'): StudentEnrollment
+    {
+        $campus = $campusId ? Campus::findOrFail($campusId) : $this->campusA;
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => 'FY'.$no,
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $level = EducationLevel::create(['code' => 'L'.$no, 'name_en' => 'Level '.$no, 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $campus->id, 'education_level_id' => $level->id,
+            'code' => 'P'.$no, 'name_en' => 'Program '.$no, 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $campus->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class '.$no, 'sequence' => 1,
+        ]);
+        $student = Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => $no, 'status' => 'active',
+        ]);
+        StudentProfile::create(['student_id' => $student->id, 'name_en' => 'Student '.$no]);
+
+        return StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $campus->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+    }
+
+    private function makeActiveStructure(string $campusId = null): array
+    {
+        $campus = $campusId ? Campus::findOrFail($campusId) : $this->campusA;
+        $year = AcademicYear::firstOrCreate([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+        ], ['starts_on' => '2026-01-01', 'ends_on' => '2026-12-31']);
+        $type = FeeType::create(['code' => 'TUI-'.$campus->code, 'name_en' => 'Tuition', 'status' => 'active']);
+        $structure = FeeStructure::create([
+            'campus_id' => $campus->id, 'academic_year_id' => $year->id,
+            'name' => 'Structure '.$campus->code, 'status' => 'active',
+        ]);
+        $structure->items()->create([
+            'fee_type_id' => $type->id, 'amount_poisha' => 120000, 'frequency' => 'one_time',
+        ]);
+
+        return [$structure, $type, $year];
+    }
+
+    public function test_fee_type_and_structure_crud(): void
+    {
+        $admin = $this->userWithPermissions(['fees.view', 'fees.manage'], $this->campusA->id);
+
+        $this->actingAs($admin)->post('/admin/fee-types/categories', [
+            'name_en' => 'Academic', 'name_bn' => 'একাডেমিক',
+        ])->assertRedirect(route('admin.fee-types.index'));
+
+        $category = \App\Models\FeeCategory::firstOrFail();
+        $this->actingAs($admin)->post('/admin/fee-types', [
+            'category_id' => $category->id, 'code' => 'EXAM', 'name_en' => 'Exam Fee', 'is_recurring' => '1',
+        ])->assertRedirect(route('admin.fee-types.index'));
+        $this->assertDatabaseHas('fee_types', ['code' => 'EXAM', 'category_id' => $category->id]);
+
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $this->actingAs($admin)->post('/admin/fee-structures', [
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $structure->academic_year_id,
+            'name' => 'New Structure', 'status' => 'draft',
+            'items' => [[
+                'fee_type_id' => FeeType::where('code', 'TUI-A')->firstOrFail()->id,
+                'amount' => '500.00', 'frequency' => 'monthly', 'due_day' => 10,
+            ]],
+        ])->assertRedirect(route('admin.fee-structures.index'));
+
+        $new = FeeStructure::where('name', 'New Structure')->firstOrFail();
+        $this->assertSame(50000, (int) $new->items()->first()->amount_poisha);
+    }
+
+    public function test_assignment_rejects_cross_campus_structure(): void
+    {
+        $admin = $this->userWithPermissions(['fees.view', 'fees.manage'], $this->campusA->id);
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-A1');
+        [$structureB] = $this->makeActiveStructure($this->campusB->id);
+
+        $this->actingAs($admin)->post('/admin/fee-assignments', [
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structureB->id,
+            'effective_from' => '2026-01-01',
+        ])->assertStatus(422);
+
+        [$structureA] = $this->makeActiveStructure($this->campusA->id);
+        $this->actingAs($admin)->post('/admin/fee-assignments', [
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structureA->id,
+            'effective_from' => '2026-01-01',
+        ])->assertRedirect(route('admin.fee-assignments.index'));
+
+        $this->assertDatabaseHas('student_fee_assignments', [
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structureA->id,
+        ]);
+    }
+
+    public function test_invoice_issue_posts_journal_and_payment_settles(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage', 'payments.view', 'payments.manage'],
+            $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-INV');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        // Create draft invoice from the assignment.
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ])->assertRedirect();
+
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame('draft', $invoice->status);
+        $this->assertSame(120000, (int) $invoice->total_poisha);
+        $this->assertSame(120000, (int) $invoice->balance_poisha);
+
+        // Issue → journal entry posted (Dr AR 1200, Cr income 4000).
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue")->assertRedirect();
+        $invoice->refresh();
+        $this->assertSame('issued', $invoice->status);
+        $this->assertNotNull($invoice->journal_entry_id);
+
+        $entry = JournalEntry::findOrFail($invoice->journal_entry_id);
+        $this->assertSame('posted', $entry->status);
+        $this->assertSame(120000, (int) $entry->total_debit_poisha);
+        $this->assertSame(120000, (int) $entry->total_credit_poisha);
+
+        // Record a full payment with explicit allocation.
+        $method = PaymentMethod::where('key', 'cash')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id,
+            'payer_name' => 'Parent', 'amount' => '1200.00',
+            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '1200.00']],
+        ])->assertRedirect(route('admin.payments.index'));
+
+        $payment = Payment::firstOrFail();
+        $this->assertSame('verified', $payment->status);
+        $this->assertSame(120000, (int) $payment->amount_poisha);
+
+        $invoice->refresh();
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame(120000, (int) $invoice->paid_poisha);
+        $this->assertSame(0, (int) $invoice->balance_poisha);
+
+        // Payment journal exists and is balanced.
+        $payEntry = JournalEntry::where('source_type', 'payment')->where('source_id', $payment->id)->firstOrFail();
+        $this->assertSame($payEntry->total_debit_poisha, $payEntry->total_credit_poisha);
+        $this->assertTrue(JournalLine::where('entry_id', $payEntry->id)->count() >= 2);
+    }
+
+    public function test_partial_payment_marks_invoice_partial(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage', 'payments.view', 'payments.manage'],
+            $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-PART');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+
+        // No explicit allocations → auto-allocate oldest-first for ৳500.
+        $method = PaymentMethod::where('key', 'bkash')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id,
+            'amount' => '500.00',
+        ]);
+
+        $invoice->refresh();
+        $this->assertSame('partial', $invoice->status);
+        $this->assertSame(50000, (int) $invoice->paid_poisha);
+        $this->assertSame(70000, (int) $invoice->balance_poisha);
+    }
+
+    public function test_finance_routes_require_permissions(): void
+    {
+        $viewer = $this->userWithPermissions([], $this->campusA->id);
+
+        $this->actingAs($viewer)->get('/admin/fee-types')->assertForbidden();
+        $this->actingAs($viewer)->get('/admin/invoices')->assertForbidden();
+        $this->actingAs($viewer)->get('/admin/payments')->assertForbidden();
+
+        $finance = $this->userWithPermissions(['fees.view', 'invoices.view', 'payments.view'], $this->campusA->id);
+        $this->actingAs($finance)->get('/admin/fee-types')->assertOk();
+        $this->actingAs($finance)->get('/admin/invoices')->assertOk();
+        $this->actingAs($finance)->get('/admin/payments')->assertOk();
+        // Manage actions are gated separately.
+        $this->actingAs($finance)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => PaymentMethod::first()->id,
+            'amount' => '10.00',
+        ])->assertForbidden();
+    }
+
+    public function test_journal_rejects_unbalanced_entry(): void
+    {
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+
+        app(\App\Services\JournalService::class)->post([
+            ['account_id' => ChartOfAccount::where('code', '1000')->first()->id, 'debit_poisha' => 100],
+        ], ['institution_id' => $this->institution->id]);
+    }
+}

@@ -12,10 +12,10 @@
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
 | 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers done; enrollment subjects/course registrations + document upload pending |
-| 5 | Teacher & parent portals | ⬜ Not started |
-| 6 | Attendance, exams, results | ⬜ Not started |
-| 7 | Fees, payments, accounting | ⬜ Not started |
-| 8 | HR & payroll | ⬜ Not started |
+| 5 | Teacher & parent portals | 🟡 Admin-side teaching content done (lesson plans, materials, homework, assignments/submissions); portal dashboards pending portal login work |
+| 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
+| 7 | Fees, payments, accounting | 🟡 Schema complete (finance + payroll tables); fee types/categories, fee structures+items, student assignments+adjustments, invoices+issue/cancel, payments+allocations+auto-allocation, double-entry journals (JournalService, balanced, immutable-posted) done with admin UI + tests; late fees, refunds, scholarships UI, journals/ledger/trial-balance/cashbook reports, payroll run UI pending |
+| 8 | HR & payroll | 🟡 Schema complete (salary grades/structures/components, contracts, assignments, leave balances/documents/clearances, payroll periods/runs/items, salary payments); admin UI pending |
 | 9 | Library, transport, hostel, inventory | ⬜ Not started |
 | 10 | Communication, documents, notifications | ⬜ Not started |
 | 11 | Reports & analytics | ⬜ Not started |
@@ -252,6 +252,26 @@
   submitted/graded/returned). File attachments deferred until the
   file-upload pipeline is wired to these tables. **192/192 tests
   pass.**
+- Phase 6 finance core: migrations `000182_create_finance_tables`
+  (fee categories/types/structures/items, student fee
+  assignments/adjustments, invoices/items, payments/methods/gateways/
+  events, allocations, refunds, scholarships, financial years/periods,
+  chart of accounts, journal entries/lines, cash/bank accounts +
+  transactions/reconciliations, expenses/income) and
+  `000183_create_payroll_tables` (salary grades/structures/components,
+  contracts, salary assignments, leave balances/documents/clearances,
+  payroll periods/runs/items/components, salary payments); ~40 models;
+  `JournalService` double-entry posting (balanced debit=credit,
+  posted immutable); `Money` poisha helper; `FinanceSeeder` (payment
+  methods, minimal COA per institution). Admin UI: `/admin/fee-types`
+  (categories+types), `/admin/fee-structures` (items, BDT→poisha),
+  `/admin/fee-assignments` (+discount/waiver/surcharge adjustments),
+  `/admin/invoices` (generate from assignment, issue→journal, cancel),
+  `/admin/payments` (record+verify, explicit or FIFO auto-allocation,
+  unallocated remainder → student advance account 2200, payment
+  journal Dr cash/bank Cr AR/advances). All campus-scoped +
+  permission-gated (fees.*/invoices.*/payments.*) + audit-logged.
+  **201/201 tests pass.**
 
 ## Known limitations / next tasks
 

@@ -19,13 +19,15 @@
         <div class="row g-4 mb-5">
             @forelse ($campuses as $campus)
                 <div class="col-md-6 col-lg-4">
-                    <div class="contact-tile">
+                    <a href="{{ route('public.campuses.show', $campus) }}" class="text-decoration-none">
+                    <div class="contact-tile" style="transition:transform .15s ease, box-shadow .15s ease">
                         <div class="icon">&#127961;</div>
-                        <h6 class="fw-bold">{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</h6>
+                        <h6 class="fw-bold" style="color:var(--site-navy)">{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</h6>
                         @if (!$bn && $campus->name_bn)<div class="small text-muted mb-2">{{ $campus->name_bn }}</div>@endif
                         <p class="small text-muted mb-2">{{ $campus->address ?? __('site.pages.campuses.address_tba') }}</p>
                         @if ($campus->phone)<p class="small mb-0">&#9742; {{ $campus->phone }}</p>@endif
                     </div>
+                    </a>
                 </div>
             @empty
                 <div class="col-12 text-muted">{{ __('site.pages.contact.empty') }}</div>

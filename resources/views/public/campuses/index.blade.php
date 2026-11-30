@@ -21,6 +21,9 @@
                 <div class="col-md-6 col-lg-4">
                     <a href="{{ route('public.campuses.show', $campus) }}" class="text-decoration-none">
                     <div class="site-card">
+                        @if ($campus->coverImage)
+                            <img src="{{ route('public.media.show', $campus->coverImage) }}" class="card-img-top" alt="{{ $bn && $campus->coverImage->alt_bn ? $campus->coverImage->alt_bn : $campus->coverImage->alt_en }}" loading="lazy" style="height:180px;object-fit:cover">
+                        @endif
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-start mb-2">
                                 <h5 class="site-card-title mb-0">{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</h5>

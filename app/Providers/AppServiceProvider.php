@@ -24,6 +24,8 @@ class AppServiceProvider extends ServiceProvider
                 ->whereNull('campus_id')
                 ->latest('published_at')
                 ->first());
+            $view->with('siteInstitution', \App\Models\Institution::first());
+            $view->with('siteCampus', \App\Models\Campus::where('status', 'active')->orderBy('code')->first());
         });
     }
 }

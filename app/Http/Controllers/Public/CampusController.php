@@ -12,7 +12,7 @@ class CampusController extends Controller
     {
         $campuses = Campus::where('status', 'active')
             ->withCount(['programs', 'faculties', 'departments'])
-            ->with('institution')
+            ->with(['institution', 'coverImage'])
             ->get();
 
         return view('public.campuses.index', [
@@ -25,7 +25,7 @@ class CampusController extends Controller
     {
         abort_unless($campus->status === 'active', 404);
 
-        $campus->load(['institution', 'buildings.rooms', 'programs.educationLevel', 'faculties', 'departments']);
+        $campus->load(['institution', 'coverImage', 'buildings.rooms', 'programs.educationLevel', 'faculties', 'departments']);
 
         return view('public.campuses.show', [
             'campus' => $campus,

@@ -90,6 +90,109 @@
                     </table>
                 </div>
             @endif
+
+            @if ($card['homework']->isNotEmpty() || $card['assignments']->isNotEmpty())
+                <h6 class="text-muted">{{ __('portal.self.coursework') }}</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>{{ __('portal.self.title') }}</th>
+                                <th>{{ __('portal.self.subject') }}</th>
+                                <th>{{ __('portal.self.due_on') }}</th>
+                                <th>{{ __('portal.self.my_submission') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($card['assignments'] as $assignment)
+                                <tr>
+                                    <td>
+                                        {{ $assignment->title }}
+                                        @if ($assignment->max_marks)
+                                            <span class="text-muted small">({{ $assignment->max_marks }} {{ __('portal.self.marks') }})</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $assignment->subject?->name_en ?? '—' }}</td>
+                                    <td>{{ $assignment->due_on?->toDateString() ?? '—' }}</td>
+                                    <td class="small">
+                                        @php($sub = $assignment->mySubmission)
+                                        @if ($sub)
+                                            {{ $sub->status }}@if ($sub->marks !== null) · {{ $sub->marks }} {{ __('portal.self.marks') }}@endif
+                                        @else
+                                            <span class="text-muted">{{ __('portal.self.not_submitted') }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                            @foreach ($card['homework'] as $hw)
+                                <tr>
+                                    <td>{{ $hw->title }}</td>
+                                    <td>{{ $hw->subject?->name_en ?? '—' }}</td>
+                                    <td>{{ $hw->due_on?->toDateString() ?? '—' }}</td>
+                                    <td class="text-muted small">{{ __('portal.self.homework_label') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            @if ($card['invoices']->isNotEmpty() || $card['payments']->isNotEmpty())
+                <h6 class="text-muted">{{ __('portal.self.fees') }}</h6>
+                @if ($card['invoices']->isNotEmpty())
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('portal.self.invoice') }}</th>
+                                    <th>{{ __('portal.self.issue_date') }}</th>
+                                    <th>{{ __('portal.self.due_date') }}</th>
+                                    <th>{{ __('portal.self.total') }}</th>
+                                    <th>{{ __('portal.self.paid') }}</th>
+                                    <th>{{ __('portal.self.balance') }}</th>
+                                    <th>{{ __('portal.self.status') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($card['invoices'] as $invoice)
+                                    <tr>
+                                        <td>
+                                            {{ $invoice->invoice_no }}
+                                            <div class="text-muted small">
+                                                @foreach ($invoice->items->take(3) as $item)
+                                                    {{ $item->description }} ({{ \App\Support\Money::format($item->total_poisha) }})@if (! $loop->last), @endif
+                                                @endforeach
+                                                @if ($invoice->items->count() > 3)…@endif
+                                            </div>
+                                        </td>
+                                        <td>{{ $invoice->issue_date ?? '—' }}</td>
+                                        <td>{{ $invoice->due_date ?? '—' }}</td>
+                                        <td>{{ \App\Support\Money::format($invoice->total_poisha) }}</td>
+                                        <td>{{ \App\Support\Money::format($invoice->paid_poisha) }}</td>
+                                        <td>{{ \App\Support\Money::format($invoice->balance_poisha) }}</td>
+                                        <td><span class="badge bg-{{ $invoice->status === 'paid' ? 'success' : ($invoice->status === 'partial' ? 'warning text-dark' : 'info text-dark') }}">{{ $invoice->status }}</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                @if ($card['payments']->isNotEmpty())
+                    <h6 class="text-muted">{{ __('portal.self.payments') }}</h6>
+                    <ul class="list-unstyled mb-0 small">
+                        @foreach ($card['payments'] as $allocation)
+                            <li class="d-flex justify-content-between border-bottom py-1">
+                                <span>
+                                    {{ $allocation->payment?->receipt_no ?? '—' }}
+                                    <span class="text-muted">· {{ $allocation->invoice?->invoice_no }} · {{ $allocation->payment?->method?->name_en ?? '—' }}</span>
+                                </span>
+                                <span>{{ \App\Support\Money::format($allocation->amount_poisha) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            @endif
         @endif
     </div>
 </div>

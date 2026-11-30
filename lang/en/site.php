@@ -100,6 +100,9 @@ return [
             'subtitle' => 'Official announcements, circulars and news from the institution.',
             'empty' => 'No notices published yet.',
             'back' => 'Back to Notices',
+            'search_ph' => 'Search notices…',
+            'all_types' => 'All types',
+            'all' => 'All',
         ],
         'campuses' => [
             'title' => 'Our Campuses',
@@ -147,6 +150,12 @@ return [
         'visit_submit' => 'Request Visit',
         'success' => 'Thank you! Your inquiry has been received. Our team will contact you soon.',
         'visit_success' => 'Thank you! Your campus visit request has been received. We will confirm shortly.',
+    ],
+    'types' => [
+        'notice' => 'Notice',
+        'news' => 'News',
+        'event' => 'Event',
+        'circular' => 'Circular',
     ],
     'detail' => [
         'home' => 'Home',

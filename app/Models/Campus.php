@@ -14,7 +14,7 @@ class Campus extends UlidModel
 
     protected $fillable = [
         'institution_id', 'code', 'slug', 'name_en', 'name_bn', 'type',
-        'address', 'phone', 'principal_user_id', 'status'];
+        'address', 'phone', 'cover_image_id', 'principal_user_id', 'status'];
 
     public function institution(): BelongsTo
     {
@@ -53,5 +53,10 @@ class Campus extends UlidModel
     public function programs(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(Program::class);
+    }
+
+    public function coverImage(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CmsMedia::class, 'cover_image_id');
     }
 }

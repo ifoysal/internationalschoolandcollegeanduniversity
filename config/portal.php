@@ -62,8 +62,8 @@ return [
     // Role key → default dashboard route name. Unmapped roles fall back
     // to the generic `dashboard` route until their portal ships.
     // Academic/executive roles reuse the admin workspace until their
-    // dedicated portals land (Phase 4/5); finance/HR/service roles stay
-    // on the generic dashboard until their modules exist.
+    // dedicated portals land (Phase 4/5); service/library/transport roles
+    // stay on the generic dashboard until their modules exist.
     'role_dashboards' => [
         'super_admin' => 'admin.dashboard',
         'institution_admin' => 'admin.dashboard',
@@ -81,6 +81,11 @@ return [
         'exam_controller' => 'admin.dashboard',
         'exam_officer' => 'admin.dashboard',
         'result_processor' => 'admin.dashboard',
+        'finance_controller' => 'admin.dashboard',
+        'accountant' => 'admin.dashboard',
+        'cashier' => 'admin.dashboard',
+        'hr_manager' => 'admin.dashboard',
+        'hr_officer' => 'admin.dashboard',
         'teacher' => 'self.dashboard',
         'student' => 'self.dashboard',
         'parent' => 'self.dashboard',
@@ -104,6 +109,7 @@ return [
                 'accounts_admin', 'principal', 'vice_principal', 'vice_chancellor',
                 'director', 'hod', 'academic_admin', 'admission_officer',
                 'admission_manager', 'exam_controller', 'exam_officer', 'result_processor',
+                'finance_controller', 'accountant', 'cashier', 'hr_manager', 'hr_officer',
             ],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
@@ -142,17 +148,27 @@ return [
                         ['label' => 'portal.nav.assessment_schemes', 'route' => 'admin.assessment-schemes.index', 'permission' => 'curricula.view', 'match' => 'admin.assessment-schemes.*'],
                     ]],
                     ['label' => 'portal.nav.policies', 'route' => 'admin.policies.index', 'permission' => 'programs.view', 'icon' => 'file-earmark-text', 'match' => 'admin.policies.*'],
+                    ['label' => 'portal.nav.homework', 'route' => 'admin.homework.index', 'permission' => 'teaching.view', 'icon' => 'journal-text', 'match' => 'admin.homework.*'],
+                    ['label' => 'portal.nav.assignments', 'route' => 'admin.assignments.index', 'permission' => 'teaching.view', 'icon' => 'clipboard-data', 'match' => 'admin.assignments.*'],
                 ]],
                 ['key' => 'portal.nav.operations', 'items' => [
                     ['label' => 'portal.nav.routines', 'route' => 'admin.routines.index', 'permission' => 'teaching.view', 'icon' => 'calendar-week', 'match' => 'admin.routines.*'],
                     ['label' => 'portal.nav.attendance', 'route' => 'admin.attendance.index', 'permission' => 'attendance.view', 'icon' => 'check2-square', 'match' => 'admin.attendance.*', 'children' => [
                         ['label' => 'portal.nav.attendance_corrections', 'route' => 'admin.attendance-corrections.index', 'permission' => 'attendance.view', 'match' => 'admin.attendance-corrections.*'],
                         ['label' => 'portal.nav.employee_attendance', 'route' => 'admin.employee-attendance.index', 'permission' => 'attendance.manage', 'match' => 'admin.employee-attendance.*'],
+                        ['label' => 'portal.nav.attendance_devices', 'route' => 'admin.attendance-devices.index', 'permission' => 'attendance.manage', 'match' => 'admin.attendance-devices.*'],
                     ]],
                     ['label' => 'portal.nav.exam_sessions', 'route' => 'admin.exam-sessions.index', 'permission' => 'exams.view', 'icon' => 'journal-check', 'match' => ['admin.exam-sessions.*', 'admin.exams.*', 'admin.marks.*', 'admin.results.*'], 'children' => [
                         ['label' => 'portal.nav.semester_results', 'route' => 'admin.semester-results.terms', 'permission' => 'results.view', 'match' => ['admin.semester-results.*']],
                         ['label' => 'portal.nav.transcripts', 'route' => 'admin.transcripts.index', 'permission' => 'results.view', 'match' => 'admin.transcripts.*'],
                     ]],
+                ]],
+                ['key' => 'portal.nav.finance', 'items' => [
+                    ['label' => 'portal.nav.fee_types', 'route' => 'admin.fee-types.index', 'permission' => 'fees.view', 'icon' => 'tags', 'match' => 'admin.fee-types.*'],
+                    ['label' => 'portal.nav.fee_structures', 'route' => 'admin.fee-structures.index', 'permission' => 'fees.view', 'icon' => 'diagram-2', 'match' => 'admin.fee-structures.*'],
+                    ['label' => 'portal.nav.fee_assignments', 'route' => 'admin.fee-assignments.index', 'permission' => 'fees.view', 'icon' => 'person-check', 'match' => 'admin.fee-assignments.*'],
+                    ['label' => 'portal.nav.invoices', 'route' => 'admin.invoices.index', 'permission' => 'invoices.view', 'icon' => 'receipt', 'match' => 'admin.invoices.*'],
+                    ['label' => 'portal.nav.payments', 'route' => 'admin.payments.index', 'permission' => 'payments.view', 'icon' => 'cash-coin', 'match' => 'admin.payments.*'],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],

@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             AcademicSeeder::class,
             WebsiteSeeder::class,
             ExamTypeSeeder::class,
+            FinanceSeeder::class,
         ]);
     }
 }

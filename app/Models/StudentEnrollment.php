@@ -61,4 +61,6 @@ class StudentEnrollment extends UlidModel
     {
         return $this->hasMany(EnrollmentStatusHistory::class, "enrollment_id");
     }
+
+    public function feeAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(StudentFeeAssignment::class); }
 }

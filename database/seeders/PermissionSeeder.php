@@ -106,6 +106,18 @@ class PermissionSeeder extends Seeder
         ['results.view', 'exams', 'View student results'],
         ['results.approve', 'exams', 'Approve and publish results'],
         ['results.correct', 'exams', 'Request result corrections'],
+        // Finance & accounting (Phase 6)
+        ['fees.view', 'finance', 'View fee structures and student fee assignments'],
+        ['fees.manage', 'finance', 'Manage fee structures and adjustments'],
+        ['invoices.view', 'finance', 'View invoices'],
+        ['invoices.manage', 'finance', 'Create and manage invoices'],
+        ['payments.view', 'finance', 'View payments and receipts'],
+        ['payments.manage', 'finance', 'Record and verify payments'],
+        ['payments.refund', 'finance', 'Approve refunds'],
+        ['accounts.view', 'finance', 'View chart of accounts and journals'],
+        ['accounts.manage', 'finance', 'Manage chart of accounts and journal entries'],
+        ['payroll.view', 'hr', 'View payroll runs and payslips'],
+        ['payroll.manage', 'hr', 'Run and manage payroll'],
     ];
 
     public function run(): void

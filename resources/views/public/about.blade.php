@@ -28,10 +28,12 @@
                 <div class="row g-3">
                     @foreach ($levels as $level)
                         <div class="col-sm-6 col-md-4">
-                            <div class="contact-tile">
-                                <div class="fw-semibold">{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</div>
-                                <div class="small text-muted">{{ ucfirst(str_replace('_', ' ', $level->category)) }}</div>
-                            </div>
+                            <a href="{{ route('public.programs.index', ['level' => $level->id]) }}" class="text-decoration-none">
+                                <div class="contact-tile h-100" style="transition:transform .15s ease, box-shadow .15s ease">
+                                    <div class="fw-semibold" style="color:var(--site-navy)">{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</div>
+                                    <div class="small text-muted">{{ ucfirst(str_replace('_', ' ', $level->category)) }}</div>
+                                </div>
+                            </a>
                         </div>
                     @endforeach
                 </div>
@@ -67,7 +69,10 @@
 @if (isset($leadership) && $leadership->isNotEmpty())
 <section class="site-section site-section-alt">
     <div class="container">
-        <h2 class="site-heading center mb-4">{{ __('site.pages.about.leadership') }}</h2>
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.about') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.pages.about.leadership') }}</h2>
+        </div>
         <div class="row g-4">
             @foreach ($leadership as $person)
                 @php $msg = $bn && $person->message_bn ? $person->message_bn : $person->message_en; @endphp

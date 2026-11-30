@@ -337,6 +337,93 @@ class SelfServiceTest extends TestCase
         $this->actingAs($user)->get(route('self.results.show', $otherCandidate))->assertNotFound();
     }
 
+    public function test_student_sees_coursework_for_enrolled_section(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        [, , , $section] = $fixture;
+        $student = $this->makeStudent($user, $fixture);
+        $enrollment = $student->enrollments()->first();
+        $subject = \App\Models\Subject::create(['code' => 'ENG', 'name_en' => 'English', 'is_credit_based' => false]);
+
+        \App\Models\Homework::create([
+            'section_id' => $section->id, 'subject_id' => $subject->id,
+            'title' => 'Read chapter 4', 'due_on' => '2026-03-01',
+        ]);
+
+        $published = \App\Models\Assignment::create([
+            'campus_id' => $this->campus->id, 'section_id' => $section->id,
+            'subject_id' => $subject->id, 'title' => 'Essay one',
+            'status' => 'published', 'max_marks' => 20, 'due_on' => '2026-03-10',
+        ]);
+        \App\Models\Assignment::create([
+            'campus_id' => $this->campus->id, 'section_id' => $section->id,
+            'subject_id' => $subject->id, 'title' => 'Hidden draft',
+            'status' => 'draft',
+        ]);
+        \App\Models\AssignmentSubmission::create([
+            'assignment_id' => $published->id, 'enrollment_id' => $enrollment->id,
+            'marks' => 18, 'status' => 'graded',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('Read chapter 4');
+        $response->assertSee('Essay one');
+        $response->assertSee('18');
+        $response->assertDontSee('Hidden draft');
+    }
+
+    public function test_student_sees_invoices_and_verified_payments(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        $student = $this->makeStudent($user, $fixture);
+
+        $invoice = \App\Models\Invoice::create([
+            'institution_id' => $this->institution->id,
+            'campus_id' => $this->campus->id,
+            'invoice_no' => 'INV-001', 'student_id' => $student->id,
+            'status' => 'partial', 'issue_date' => '2026-02-01', 'due_date' => '2026-03-01',
+            'total_poisha' => 120000, 'paid_poisha' => 50000, 'balance_poisha' => 70000,
+        ]);
+        \App\Models\Invoice::create([
+            'institution_id' => $this->institution->id,
+            'campus_id' => $this->campus->id,
+            'invoice_no' => 'INV-DRAFT', 'student_id' => $student->id,
+            'status' => 'draft', 'total_poisha' => 99900,
+        ]);
+        \App\Models\InvoiceItem::create([
+            'invoice_id' => $invoice->id, 'description' => 'Tuition fee',
+            'qty' => 1, 'unit_poisha' => 120000, 'total_poisha' => 120000,
+        ]);
+        $payment = \App\Models\Payment::create([
+            'campus_id' => $this->campus->id, 'institution_id' => $this->institution->id,
+            'receipt_no' => 'RCP-1', 'amount_poisha' => 50000, 'status' => 'verified',
+            'received_at' => now(),
+        ]);
+        \App\Models\Payment::create([
+            'campus_id' => $this->campus->id, 'institution_id' => $this->institution->id,
+            'receipt_no' => 'RCP-PENDING', 'amount_poisha' => 10000, 'status' => 'pending',
+        ]);
+        \App\Models\PaymentAllocation::create([
+            'payment_id' => $payment->id, 'invoice_id' => $invoice->id, 'amount_poisha' => 50000,
+        ]);
+        $pendingPayment = \App\Models\Payment::where('receipt_no', 'RCP-PENDING')->first();
+        \App\Models\PaymentAllocation::create([
+            'payment_id' => $pendingPayment->id, 'invoice_id' => $invoice->id, 'amount_poisha' => 10000,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('INV-001');
+        $response->assertSee('Tuition fee');
+        $response->assertSee('RCP-1');
+        $response->assertSee('৳1,200.00');
+        $response->assertDontSee('INV-DRAFT');
+        $response->assertDontSee('RCP-PENDING');
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');

@@ -99,7 +99,7 @@
                             <a href="{{ route('public.announcements.show', $item) }}" class="site-card-title text-decoration-none">
                                 {{ $pick($item->title, $item->title_bn) }}
                             </a>
-                            <div class="mt-1"><span class="type-badge bg-success-subtle text-success">{{ ucfirst($item->type) }}</span></div>
+                            <div class="mt-1"><span class="type-badge bg-success-subtle text-success">{{ __("site.types.".$item->type) }}</span></div>
                         </div>
                     </div>
                 @empty

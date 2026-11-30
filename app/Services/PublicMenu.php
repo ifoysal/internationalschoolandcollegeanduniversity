@@ -5,18 +5,46 @@ namespace App\Services;
 use App\Models\CmsMenu;
 use App\Models\CmsMenuItem;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Resolves CMS-driven public menus. Returns null when no active menu
  * exists for the location so callers can fall back to the static
  * PublicNavigation defaults.
+ *
+ * Resolved menus are cached for 5 minutes per locale; call flush()
+ * after any menu/item write so admin changes appear immediately.
  */
 class PublicMenu
 {
+    private const LOCATIONS = ['header', 'footer', 'utility', 'mobile'];
+    private const LOCALES = ['en', 'bn'];
+    private const TTL = 300;
+
     /**
      * @return Collection<int, array{label: string, url: ?string, target: string, children: Collection}>|null
      */
     public static function forLocation(string $location): ?Collection
+    {
+        $locale = app()->getLocale();
+
+        return Cache::remember(
+            "public.menu.{$location}.{$locale}",
+            self::TTL,
+            fn () => self::resolve($location, $locale)
+        );
+    }
+
+    public static function flush(): void
+    {
+        foreach (self::LOCATIONS as $location) {
+            foreach (self::LOCALES as $locale) {
+                Cache::forget("public.menu.{$location}.{$locale}");
+            }
+        }
+    }
+
+    private static function resolve(string $location, string $locale): ?Collection
     {
         $menu = CmsMenu::where('location', $location)
             ->where('is_active', true)
@@ -31,13 +59,13 @@ class PublicMenu
         $items = $menu->items
             ->filter->isCurrentlyVisible()
             ->map(fn (CmsMenuItem $item) => [
-                'label' => self::label($item),
+                'label' => self::label($item, $locale),
                 'url' => $item->resolveUrl(),
                 'target' => $item->target,
                 'children' => $item->children
                     ->filter->isCurrentlyVisible()
                     ->map(fn (CmsMenuItem $c) => [
-                        'label' => self::label($c),
+                        'label' => self::label($c, $locale),
                         'url' => $c->resolveUrl(),
                         'target' => $c->target,
                     ])
@@ -49,9 +77,9 @@ class PublicMenu
         return $items->isEmpty() ? null : $items;
     }
 
-    private static function label(CmsMenuItem $item): string
+    private static function label(CmsMenuItem $item, string $locale): string
     {
-        if (app()->getLocale() === 'bn' && $item->label_bn) {
+        if ($locale === 'bn' && $item->label_bn) {
             return $item->label_bn;
         }
 

@@ -251,7 +251,7 @@
                                 {{ $bn && $item->title_bn ? $item->title_bn : $item->title }}
                             </a>
                             <div class="mt-1">
-                                <span class="type-badge bg-success-subtle text-success">{{ ucfirst($item->type) }}</span>
+                                <span class="type-badge bg-success-subtle text-success">{{ __("site.types.".$item->type) }}</span>
                                 @if ($item->campus)<span class="text-muted small ms-2">{{ $bn && $item->campus->name_bn ? $item->campus->name_bn : $item->campus->name_en }}</span>@endif
                             </div>
                         </div>

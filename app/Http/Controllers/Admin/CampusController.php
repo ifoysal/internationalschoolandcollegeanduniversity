@@ -33,7 +33,10 @@ class CampusController extends Controller
     {
         $this->authorize('create', Campus::class);
 
-        return view('admin.campuses.form', ['campus' => null]);
+        return view('admin.campuses.form', [
+            'campus' => null,
+            'media' => \App\Models\CmsMedia::where('kind', 'image')->latest()->limit(50)->get(),
+        ]);
     }
 
     public function store(CampusRequest $request): RedirectResponse
@@ -67,14 +70,17 @@ class CampusController extends Controller
     {
         $this->authorize('update', $campus);
 
-        return view('admin.campuses.form', compact('campus'));
+        return view('admin.campuses.form', [
+            'campus' => $campus,
+            'media' => \App\Models\CmsMedia::where('kind', 'image')->latest()->limit(50)->get(),
+        ]);
     }
 
     public function update(CampusRequest $request, Campus $campus): RedirectResponse
     {
         $this->authorize('update', $campus);
 
-        $old = $campus->only(['code', 'name_en', 'name_bn', 'type', 'address', 'phone', 'status']);
+        $old = $campus->only(['code', 'name_en', 'name_bn', 'type', 'address', 'phone', 'cover_image_id', 'status']);
         $campus->update($request->validated());
 
         Audit::record('campus.update', $campus, $old, $campus->only(array_keys($old)), $campus->id);

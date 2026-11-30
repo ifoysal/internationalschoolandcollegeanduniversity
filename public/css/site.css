@@ -318,11 +318,21 @@ a.level-chip:hover { background: var(--site-teal); color: #fff; }
 
 /* Page hero (inner pages) */
 .site-page-hero {
-    background: linear-gradient(120deg, var(--site-navy), var(--site-teal-dark));
+    background:
+        radial-gradient(1200px 300px at 85% -50%, rgba(229, 182, 92, 0.14), transparent 60%),
+        linear-gradient(120deg, var(--site-navy), var(--site-teal-dark));
     color: #fff;
-    padding: 3rem 0;
+    padding: 3.5rem 0;
+    position: relative;
 }
 .site-page-hero h1 { font-weight: 800; }
+.site-page-hero::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--site-gold), transparent 60%);
+}
 .site-breadcrumb { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
 .site-breadcrumb a { color: var(--site-gold); text-decoration: none; }
 
@@ -492,3 +502,9 @@ h2 + .section-eyebrow { display: none; }
     font-size: 0.9rem;
 }
 .text-center .section-eyebrow::before { display: none; }
+a.level-chip.active,
+.level-chip.active {
+    background: var(--site-teal);
+    border-color: var(--site-teal);
+    color: #fff;
+}

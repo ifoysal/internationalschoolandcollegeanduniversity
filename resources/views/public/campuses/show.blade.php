@@ -17,7 +17,8 @@
 @endpush
 
 @section('content')
-<section class="site-page-hero">
+@php $coverUrl = $campus->coverImage ? route('public.media.show', $campus->coverImage) : null; @endphp
+<section class="site-page-hero {{ $coverUrl ? 'site-page-hero-image' : '' }}" @if ($coverUrl) style="background-image: linear-gradient(120deg, rgba(11,31,51,0.88), rgba(15,95,100,0.8)), url('{{ $coverUrl }}'); background-size: cover; background-position: center;" @endif>
     <div class="container">
         <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / <a href="{{ route('public.campuses.index') }}">{{ __('site.detail.campuses') }}</a> / {{ $campus->name_en }}</div>
         <h1>{{ $campus->name_en }}</h1>

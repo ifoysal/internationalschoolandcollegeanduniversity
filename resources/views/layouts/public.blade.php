@@ -14,6 +14,11 @@
         <meta property="og:description" content="@yield('meta_description')">
     @endif
     <meta property="og:url" content="{{ url()->current() }}">
+    @php $ogImage = ($institution ?? $siteInstitution)?->logo_url; @endphp
+    @if ($ogImage)
+        <meta property="og:image" content="{{ $ogImage }}">
+        <meta name="twitter:image" content="{{ $ogImage }}">
+    @endif
     <meta name="twitter:card" content="summary">
     <link rel="alternate" hreflang="en" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="bn" href="{{ route('locale.switch', 'bn') }}">
@@ -27,8 +32,6 @@
     <a class="skip-link" href="#main-content">{{ __('site.common.skip_to_content') }}</a>
 
     @php
-        $siteInstitution = $institution ?? \App\Models\Institution::first();
-        $siteCampus = \App\Models\Campus::where('status', 'active')->orderBy('code')->first();
         $siteName = $siteInstitution?->name_en ?? config('app.name');
         $siteNameBn = $siteInstitution?->name_bn;
         $sitePhone = $siteCampus?->phone;
@@ -171,6 +174,8 @@
             </div>
         </div>
     </nav>
+
+    @include('public.partials.page-top-banners')
 
     <main id="main-content">
         @if (session('status'))

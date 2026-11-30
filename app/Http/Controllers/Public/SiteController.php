@@ -20,12 +20,19 @@ class SiteController extends Controller
     public function home(): View
     {
         $institution = Institution::first();
+        $campuses = Campus::where('status', 'active')->withCount('programs')->get();
+        $homeBanners = \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
+            ->whereIn('placement', ['home_top', 'home_hero'])
+            ->where('is_visible', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->filter->isCurrentlyVisible();
 
         return view('public.home', [
             'institution' => $institution,
-            'campuses' => Campus::where('status', 'active')->withCount('programs')->get(),
+            'campuses' => $campuses,
             'stats' => [
-                'campuses' => Campus::where('status', 'active')->count(),
+                'campuses' => $campuses->count(),
                 'programs' => Program::where('status', 'active')->count(),
                 'subjects' => Subject::where('status', 'active')->count(),
                 'levels' => EducationLevel::count(),
@@ -52,19 +59,8 @@ class SiteController extends Controller
                 ->orderBy('sort_order')
                 ->get(),
             'testimonials' => \App\Models\CmsTestimonial::published()->with('photo')->latest()->limit(6)->get(),
-            'banners' => \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
-                ->where('placement', 'home_top')
-                ->where('is_visible', true)
-                ->orderBy('sort_order')
-                ->get()
-                ->filter->isCurrentlyVisible(),
-            'heroBanner' => \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
-                ->where('placement', 'home_hero')
-                ->where('is_visible', true)
-                ->orderBy('sort_order')
-                ->get()
-                ->filter->isCurrentlyVisible()
-                ->first(),
+            'banners' => $homeBanners->where('placement', 'home_top')->values(),
+            'heroBanner' => $homeBanners->where('placement', 'home_hero')->first(),
         ]);
     }
 

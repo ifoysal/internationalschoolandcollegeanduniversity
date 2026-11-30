@@ -49,7 +49,11 @@ class RoleSeeder extends Seeder
         'accounts_admin' => [
             'name' => 'Accounts Administrator',
             'name_bn' => 'হিসাব প্রশাসক',
-            'permissions' => ['campus.view', 'users.view', 'files.view', 'files.upload'],
+            'permissions' => [
+                'campus.view', 'users.view', 'files.view', 'files.upload',
+                'fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage',
+            ],
         ],
         'teacher' => [
             'name' => 'Teacher',
@@ -191,22 +195,37 @@ class RoleSeeder extends Seeder
         'accounts_admin' => [
             'name' => 'Accounts Manager',
             'name_bn' => 'হিসাব ব্যবস্থাপক',
-            'permissions' => ['campus.view', 'users.view', 'students.view', 'files.view', 'files.upload'],
+            'permissions' => [
+                'campus.view', 'users.view', 'students.view', 'files.view', 'files.upload',
+                'fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage',
+            ],
         ],
         'accountant' => [
             'name' => 'Accountant',
             'name_bn' => 'হিসাবরক্ষক',
-            'permissions' => ['campus.view', 'students.view', 'files.view', 'files.upload'],
+            'permissions' => [
+                'campus.view', 'students.view', 'files.view', 'files.upload',
+                'fees.view', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage',
+            ],
         ],
         'cashier' => [
             'name' => 'Cashier',
             'name_bn' => 'ক্যাশিয়ার',
-            'permissions' => ['campus.view', 'students.view', 'files.view'],
+            'permissions' => [
+                'campus.view', 'students.view', 'files.view',
+                'fees.view', 'invoices.view', 'payments.view', 'payments.manage',
+            ],
         ],
         'finance_controller' => [
             'name' => 'Finance Controller',
             'name_bn' => 'অর্থgyi নিয়ন্ত্রক',
-            'permissions' => ['campus.view', 'audit.view', 'students.view', 'files.view', 'files.upload'],
+            'permissions' => [
+                'campus.view', 'audit.view', 'students.view', 'files.view', 'files.upload',
+                'fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage', 'payments.refund',
+            ],
         ],
         'hr_manager' => [
             'name' => 'HR Manager',

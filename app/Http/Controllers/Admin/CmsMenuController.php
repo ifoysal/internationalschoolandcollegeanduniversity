@@ -21,6 +21,7 @@ class CmsMenuController extends Controller
         ]);
 
         CmsMenu::create($data + ['institution_id' => \App\Models\Institution::value('id')]);
+        \App\Services\PublicMenu::flush();
 
         return redirect()->route('admin.menus.index')->with('status', 'Menu created.');
     }
@@ -50,6 +51,7 @@ class CmsMenuController extends Controller
     public function storeItem(CmsMenuItemRequest $request, CmsMenu $menu): RedirectResponse
     {
         $menu->items()->create($request->validated() + ['is_visible' => $request->boolean('is_visible', true)]);
+        \App\Services\PublicMenu::flush();
 
         return redirect()->route('admin.menus.edit', $menu)->with('status', 'Menu item added.');
     }
@@ -59,6 +61,7 @@ class CmsMenuController extends Controller
         abort_unless($item->menu_id === $menu->id, 404);
 
         $item->update($request->validated() + ['is_visible' => $request->boolean('is_visible', true)]);
+        \App\Services\PublicMenu::flush();
 
         return redirect()->route('admin.menus.edit', $menu)->with('status', 'Menu item updated.');
     }
@@ -68,6 +71,7 @@ class CmsMenuController extends Controller
         abort_unless($item->menu_id === $menu->id, 404);
 
         $item->delete();
+        \App\Services\PublicMenu::flush();
 
         return redirect()->route('admin.menus.edit', $menu)->with('status', 'Menu item deleted.');
     }

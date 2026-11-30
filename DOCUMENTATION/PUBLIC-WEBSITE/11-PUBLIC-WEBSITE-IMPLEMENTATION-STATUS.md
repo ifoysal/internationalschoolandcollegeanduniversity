@@ -221,3 +221,34 @@ list is the migration plan, not current schema.
    backfill in migration.
 6. Search: MySQL FULLTEXT vs LIKE — decide at Phase 7 (SQLite test compat).
 7. reCAPTCHA/SMS provider — config placeholders only; no fake verification.
+
+## Latest updates (post-release-checklist polish)
+
+- **Landing page redesign** — taller hero with optional CMS `home_hero`
+  banner background, SVG wave edge, stats band, "browse by level" chips
+  wired to `/programs?level=`, admissions CTA strip, eyebrow section
+  labels. CMS `hero` homepage-section type matches.
+- **Inner-page design pass** — page heroes get gold accent bar + radial
+  glow; about level tiles + contact campus tiles link to detail pages;
+  programs index shows localized result count.
+- **`page_top` banners** — global banners render as promo strips on all
+  inner pages via `public.partials.page-top-banners` in the public layout.
+- **Announcements filtering** — `?q=` + `?type=` filters with chip UI;
+  type names localized via `site.types.*`.
+- **Campus cover images** — `campuses.cover_image_id` → `cms_media`
+  (migration 182); admin campus form media picker; public campuses index
+  card thumbnails + campus detail hero background.
+- **SEO extras** — `og:image`/`twitter:image` from institution logo
+  (`Institution::logo_url` accessor added); dynamic `robots.txt`;
+  JSON-LD on home/program/campus/announcement/event/FAQ pages.
+- **Inquiry→application conversion** — `admission_inquiries.
+  admission_application_id` (migration 180), convert action gated by
+  `admissions.manage`, admin UI on inquiry detail.
+- **Access center** — `/access` public page linking to real login routes
+  for students/parents, faculty/staff, and administrators.
+- **Performance pass** — CMS menus cached 5 min per locale via
+  `PublicMenu` (`Cache::remember`, flushed on menu/item writes);
+  `layouts.public` view composer now supplies `siteInstitution` +
+  `siteCampus` once per render (was up to 3 duplicate queries);
+  homepage reuses the campuses collection for stats and fetches
+  home_top + home_hero banners in one query. Warm homepage hit: ~18 queries.

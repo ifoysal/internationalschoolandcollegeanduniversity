@@ -60,6 +60,16 @@
                             <input type="text" class="form-control" id="phone" name="phone"
                                    value="{{ old('phone', $campus?->phone) }}" maxlength="30">
                         </div>
+                        <div class="col-md-6">
+                            <label for="cover_image_id" class="form-label">Cover image (public site)</label>
+                            <select class="form-select" id="cover_image_id" name="cover_image_id">
+                                <option value="">— None —</option>
+                                @foreach (($media ?? []) as $m)
+                                    <option value="{{ $m->id }}" @selected(old('cover_image_id', $campus?->cover_image_id) === $m->id)>{{ $m->original_name ?? $m->path }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Shown on the public campuses page. Upload via Website → Media Library.</div>
+                        </div>
                     </div>
 
                     <div class="mt-4 d-flex gap-2">

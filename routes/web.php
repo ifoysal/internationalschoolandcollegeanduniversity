@@ -15,6 +15,11 @@ use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\ClassRoutineController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\FeeAssignmentController;
+use App\Http\Controllers\Admin\FeeStructureController;
+use App\Http\Controllers\Admin\FeeTypeController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
@@ -487,6 +492,46 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         });
         Route::middleware('permission:attendance.view')->group(function () {
             Route::get('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.show');
+        });
+
+        // Finance: fees, invoices, payments (Phase 6). Manage routes first so
+        // /create paths are not captured by wildcards.
+        Route::middleware('permission:fees.manage')->group(function () {
+            Route::post('/fee-types/categories', [FeeTypeController::class, 'storeCategory'])->name('fee-types.categories.store');
+            Route::delete('/fee-types/categories/{feeCategory}', [FeeTypeController::class, 'destroyCategory'])->name('fee-types.categories.destroy');
+            Route::post('/fee-types', [FeeTypeController::class, 'storeType'])->name('fee-types.store');
+            Route::put('/fee-types/{feeType}', [FeeTypeController::class, 'updateType'])->name('fee-types.update');
+            Route::delete('/fee-types/{feeType}', [FeeTypeController::class, 'destroyType'])->name('fee-types.destroy');
+
+            Route::get('/fee-structures/create', [FeeStructureController::class, 'create'])->name('fee-structures.create');
+            Route::post('/fee-structures', [FeeStructureController::class, 'store'])->name('fee-structures.store');
+            Route::get('/fee-structures/{feeStructure}/edit', [FeeStructureController::class, 'edit'])->name('fee-structures.edit');
+            Route::put('/fee-structures/{feeStructure}', [FeeStructureController::class, 'update'])->name('fee-structures.update');
+            Route::delete('/fee-structures/{feeStructure}', [FeeStructureController::class, 'destroy'])->name('fee-structures.destroy');
+
+            Route::post('/fee-assignments', [FeeAssignmentController::class, 'store'])->name('fee-assignments.store');
+            Route::delete('/fee-assignments/{studentFeeAssignment}', [FeeAssignmentController::class, 'destroy'])->name('fee-assignments.destroy');
+            Route::post('/fee-adjustments', [FeeAssignmentController::class, 'storeAdjustment'])->name('fee-adjustments.store');
+
+            Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
+            Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+            Route::post('/invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
+            Route::post('/invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
+
+            Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
+            Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
+        });
+        Route::middleware('permission:fees.view')->group(function () {
+            Route::get('/fee-types', [FeeTypeController::class, 'index'])->name('fee-types.index');
+            Route::get('/fee-structures', [FeeStructureController::class, 'index'])->name('fee-structures.index');
+            Route::get('/fee-assignments', [FeeAssignmentController::class, 'index'])->name('fee-assignments.index');
+        });
+        Route::middleware('permission:invoices.view')->group(function () {
+            Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+        });
+        Route::middleware('permission:payments.view')->group(function () {
+            Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
         });
 
         // Examinations & results (Phase 5). Manage routes register first so

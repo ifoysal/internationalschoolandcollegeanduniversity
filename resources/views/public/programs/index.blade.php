@@ -47,6 +47,10 @@
             </div>
         </form>
 
+        @if ($programs->total() > 0)
+            <p class="text-muted small mb-3">{{ __('site.pages.programs.results', ['count' => $programs->total()]) }}</p>
+        @endif
+
         <div class="row g-4">
             @forelse ($programs as $program)
                 <div class="col-md-6 col-lg-4">

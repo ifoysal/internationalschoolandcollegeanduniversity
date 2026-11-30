@@ -28,4 +28,9 @@ class Institution extends UlidModel
     {
         return $this->hasMany(InstitutionSetting::class);
     }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        return $this->logo_path ? asset('storage/'.$this->logo_path) : null;
+    }
 }
