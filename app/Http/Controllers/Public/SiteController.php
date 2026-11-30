@@ -58,6 +58,15 @@ class SiteController extends Controller
         ]);
     }
 
+    public function switchLocale(string $locale): RedirectResponse
+    {
+        abort_unless(in_array($locale, \App\Http\Middleware\SetLocale::LOCALES, true), 404);
+
+        session(['locale' => $locale]);
+
+        return redirect()->back();
+    }
+
     public function contact(): View
     {
         return view('public.contact', [

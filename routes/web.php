@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AcademicYearController;
+use App\Http\Controllers\Admin\AdmissionApplicationController;
+use App\Http\Controllers\Admin\AdmissionSessionController;
 use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\AssessmentSchemeController;
 use App\Http\Controllers\Admin\BuildingController;
@@ -30,17 +32,22 @@ use App\Http\Controllers\Public\SiteController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public website (no auth required) ----------
-Route::get('/', [SiteController::class, 'home'])->name('public.home');
-Route::get('/about', [SiteController::class, 'about'])->name('public.about');
-Route::get('/programs', [PublicProgramController::class, 'index'])->name('public.programs.index');
-Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('public.programs.show');
-Route::get('/campuses', [PublicCampusController::class, 'index'])->name('public.campuses.index');
-Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
-Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
-Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
-Route::post('/contact', [SiteController::class, 'contactStore'])
-    ->middleware('throttle:10,1')
-    ->name('public.contact.store');
+Route::middleware('locale')->group(function () {
+    Route::get('/', [SiteController::class, 'home'])->name('public.home');
+    Route::get('/about', [SiteController::class, 'about'])->name('public.about');
+    Route::get('/programs', [PublicProgramController::class, 'index'])->name('public.programs.index');
+    Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('public.programs.show');
+    Route::get('/campuses', [PublicCampusController::class, 'index'])->name('public.campuses.index');
+    Route::get('/campuses/{campus}', [PublicCampusController::class, 'show'])->name('public.campuses.show');
+    Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
+    Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
+    Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
+    Route::post('/contact', [SiteController::class, 'contactStore'])
+        ->middleware('throttle:10,1')
+        ->name('public.contact.store');
+    Route::get('/locale/{locale}', [SiteController::class, 'switchLocale'])
+        ->name('locale.switch');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])
@@ -229,6 +236,25 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/enrollments', [EnrollmentController::class, 'store'])->name('enrollments.store');
             Route::get('/enrollments/{enrollment}/edit', [EnrollmentController::class, 'edit'])->name('enrollments.edit');
             Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
+        });
+
+        // Admissions (Phase 4)
+        Route::middleware('permission:admissions.manage')->group(function () {
+            Route::get('/admission-sessions/create', [AdmissionSessionController::class, 'create'])->name('admission-sessions.create');
+            Route::post('/admission-sessions', [AdmissionSessionController::class, 'store'])->name('admission-sessions.store');
+            Route::get('/admission-sessions/{admissionSession}/edit', [AdmissionSessionController::class, 'edit'])->name('admission-sessions.edit');
+            Route::put('/admission-sessions/{admissionSession}', [AdmissionSessionController::class, 'update'])->name('admission-sessions.update');
+            Route::post('/admission-sessions/{admissionSession}/circulars', [AdmissionSessionController::class, 'storeCircular'])->name('admission-sessions.circulars.store');
+            Route::post('/admission-sessions/{admissionSession}/circulars/{circular}/status', [AdmissionSessionController::class, 'updateCircularStatus'])->name('admission-sessions.circulars.status');
+            Route::post('/admission-applications', [AdmissionApplicationController::class, 'store'])->name('admission-applications.store');
+            Route::post('/admission-applications/{admissionApplication}/status', [AdmissionApplicationController::class, 'updateStatus'])->name('admission-applications.status');
+            Route::post('/admission-applications/{admissionApplication}/reviews', [AdmissionApplicationController::class, 'storeReview'])->name('admission-applications.reviews.store');
+        });
+        Route::middleware('permission:admissions.view')->group(function () {
+            Route::get('/admission-sessions', [AdmissionSessionController::class, 'index'])->name('admission-sessions.index');
+            Route::get('/admission-sessions/{admissionSession}', [AdmissionSessionController::class, 'show'])->name('admission-sessions.show');
+            Route::get('/admission-applications', [AdmissionApplicationController::class, 'index'])->name('admission-applications.index');
+            Route::get('/admission-applications/{admissionApplication}', [AdmissionApplicationController::class, 'show'])->name('admission-applications.show');
         });
 
         Route::middleware('permission:subjects.view')->group(function () {

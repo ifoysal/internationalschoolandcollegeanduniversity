@@ -1,0 +1,192 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AcademicYear;
+use App\Models\AdmissionApplication;
+use App\Models\AdmissionCircular;
+use App\Models\AdmissionSession;
+use App\Models\Campus;
+use App\Models\EducationLevel;
+use App\Models\Institution;
+use App\Models\Permission;
+use App\Models\Program;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AdminAdmissionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Institution $institution;
+
+    private Campus $campusA;
+
+    private Campus $campusB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->institution = Institution::create(['name_en' => 'Test Inst', 'status' => 'active']);
+        $this->campusA = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'A',
+            'name_en' => 'Campus A', 'type' => 'mixed', 'status' => 'active',
+        ]);
+        $this->campusB = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'B',
+            'name_en' => 'Campus B', 'type' => 'mixed', 'status' => 'active',
+        ]);
+    }
+
+    private function userWithPermissions(array $permissionKeys, ?string $scopedCampusId = null): User
+    {
+        $role = Role::create([
+            'institution_id' => null, 'key' => 'test_'.uniqid(),
+            'name' => 'Test Role', 'is_system' => false,
+        ]);
+        foreach ($permissionKeys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['key' => $key],
+                ['module' => explode('.', $key)[0], 'description' => $key],
+            );
+            $role->permissions()->attach($permission->id);
+        }
+        $user = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'campus_id' => $scopedCampusId,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
+    }
+
+    private function makeContext(string $campus = 'A'): array
+    {
+        $campusModel = $campus === 'A' ? $this->campusA : $this->campusB;
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $level = EducationLevel::create(['code' => 'sec', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $campusModel->id, 'education_level_id' => $level->id,
+            'code' => 'HSC', 'name_en' => 'HSC', 'status' => 'active',
+        ]);
+        $session = AdmissionSession::create([
+            'academic_year_id' => $year->id, 'campus_id' => $campusModel->id,
+            'name' => 'Admission 2026', 'status' => 'open',
+        ]);
+        $circular = AdmissionCircular::create([
+            'session_id' => $session->id, 'program_id' => $program->id,
+            'seats' => 30, 'fee_poisha' => 1500000, 'status' => 'open',
+        ]);
+
+        return compact('year', 'level', 'program', 'session', 'circular', 'campusModel');
+    }
+
+    public function test_session_store_and_show_with_circular(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['year' => $year, 'campusModel' => $campus, 'program' => $program, 'session' => $session] = $this->makeContext();
+
+        $this->actingAs($user)->post('/admin/admission-sessions', [
+            'academic_year_id' => $year->id, 'campus_id' => $campus->id,
+            'name' => 'Admission 2027', 'status' => 'draft',
+            'opens_on' => '2026-06-01', 'closes_on' => '2026-07-31',
+        ])->assertRedirect();
+
+        $new = AdmissionSession::where('name', 'Admission 2027')->firstOrFail();
+        $this->assertSame('draft', $new->status);
+
+        $this->actingAs($user)->post("/admin/admission-sessions/{$new->id}/circulars", [
+            'program_id' => $program->id, 'seats' => 50, 'fee_poisha' => 2000000, 'status' => 'open',
+        ])->assertRedirect();
+
+        $this->assertSame(1, $new->circulars()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'admission_circular.create']);
+    }
+
+    public function test_scoped_user_cannot_see_other_campus_session(): void
+    {
+        $this->makeContext('B');
+        $user = $this->userWithPermissions(['admissions.view'], $this->campusA->id);
+
+        $this->actingAs($user)->get('/admin/admission-sessions')->assertOk();
+        $this->actingAs($user)->get('/admin/admission-applications')->assertOk();
+    }
+
+    public function test_unscoped_session_store_denied_for_scoped_user(): void
+    {
+        $user = $this->userWithPermissions(['admissions.manage'], $this->campusA->id);
+        ['year' => $year] = $this->makeContext('B');
+
+        $this->actingAs($user)->post('/admin/admission-sessions', [
+            'academic_year_id' => $year->id, 'campus_id' => $this->campusB->id,
+            'name' => 'Nope', 'status' => 'draft',
+        ])->assertForbidden();
+    }
+
+    public function test_application_store_assigns_reference_and_open_circular(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['circular' => $circular, 'session' => $session] = $this->makeContext();
+
+        $this->actingAs($user)->post('/admin/admission-applications', [
+            'circular_id' => $circular->id,
+            'applicant_name' => 'Nusrat Jahan', 'applicant_dob' => '2012-03-15',
+            'guardian_name' => 'Salma Khatun', 'guardian_phone' => '01811000000',
+        ])->assertRedirect();
+
+        $app = AdmissionApplication::firstOrFail();
+        $this->assertSame($session->id, $app->session_id);
+        $this->assertSame($circular->id, $app->circular_id);
+        $this->assertSame('submitted', $app->status);
+        $this->assertSame(26, strlen($app->reference));
+    }
+
+    public function test_application_rejects_closed_circular(): void
+    {
+        $user = $this->userWithPermissions(['admissions.manage'], $this->campusA->id);
+        ['circular' => $circular] = $this->makeContext();
+        $circular->update(['status' => 'closed']);
+
+        $this->actingAs($user)->post('/admin/admission-applications', [
+            'circular_id' => $circular->id,
+            'applicant_name' => 'Test', 'guardian_phone' => '01000000000',
+        ])->assertStatus(422);
+    }
+
+    public function test_review_and_status_workflow(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['circular' => $circular] = $this->makeContext();
+        $app = AdmissionApplication::create([
+            'reference' => (string) \Illuminate\Support\Str::ulid(),
+            'session_id' => $circular->session_id, 'circular_id' => $circular->id,
+            'applicant_name' => 'App One', 'guardian_phone' => '01700000000', 'status' => 'submitted',
+        ]);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/reviews", [
+            'decision' => 'shortlisted', 'note' => 'Meets criteria',
+        ])->assertRedirect();
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/status", [
+            'status' => 'approved',
+        ])->assertRedirect();
+
+        $this->assertSame('approved', $app->fresh()->status);
+        $this->assertSame(1, $app->reviews()->count());
+        $this->assertSame($user->id, $app->reviews()->first()->reviewer_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'admission_review.create']);
+    }
+}

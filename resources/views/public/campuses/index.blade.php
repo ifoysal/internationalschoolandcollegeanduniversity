@@ -16,6 +16,7 @@
         <div class="row g-4">
             @forelse ($campuses as $campus)
                 <div class="col-md-6 col-lg-4">
+                    <a href="{{ route('public.campuses.show', $campus) }}" class="text-decoration-none">
                     <div class="site-card">
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-start mb-2">
@@ -34,6 +35,7 @@
                             </div>
                         </div>
                     </div>
+                    </a>
                 </div>
             @empty
                 <div class="col-12 text-center text-muted py-5">Campus information will be published soon.</div>

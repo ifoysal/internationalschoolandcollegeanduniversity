@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
+use App\Models\Institution;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
@@ -15,7 +16,10 @@ class AnnouncementController extends Controller
             ->latest('published_at')
             ->paginate(15);
 
-        return view('public.announcements.index', compact('announcements'));
+        return view('public.announcements.index', [
+            'announcements' => $announcements,
+            'institution' => Institution::first(),
+        ]);
     }
 
     public function show(Announcement $announcement): View
@@ -27,6 +31,9 @@ class AnnouncementController extends Controller
             404
         );
 
-        return view('public.announcements.show', ['announcement' => $announcement]);
+        return view('public.announcements.show', [
+            'announcement' => $announcement,
+            'institution' => $announcement->institution ?? Institution::first(),
+        ]);
     }
 }

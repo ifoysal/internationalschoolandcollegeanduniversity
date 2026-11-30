@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \Illuminate\Support\Facades\View::composer('layouts.public', function ($view) {
+            $view->with('tickerAnnouncement', \App\Models\Announcement::published()
+                ->whereNull('campus_id')
+                ->latest('published_at')
+                ->first());
+        });
     }
 }

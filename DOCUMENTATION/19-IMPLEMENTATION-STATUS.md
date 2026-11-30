@@ -11,7 +11,7 @@
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
-| 4 | Admission & SIS | 🟡 Schema complete (33 tables: geo, students, guardians, 12 admission tables, enrollments); student + enrollment CRUD done; admission workflow UI and student documents/addresses/medical UI pending |
+| 4 | Admission & SIS | 🟡 Schema complete (33 tables); student/enrollment CRUD + admission sessions/circulars/applications/reviews/status UI done; test schedules/results, interviews, merit lists, offers/waitlists, application→student conversion, student documents/addresses/medical UI pending |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
 | 7 | Fees, payments, accounting | ⬜ Not started |
@@ -130,6 +130,12 @@
   active link per student+guardian), enrollments (campus/program/class/
   section cascade validation, duplicate active + roll uniqueness,
   status history). **59/59 tests pass.**
+- Admission workflow UI: sessions CRUD (year+campus scoped, unique name
+  per year+campus), circulars per session (program must belong to session
+  campus, open-circular status quick-toggle), applications index/show
+  with filters, record-application modal (ULID reference, open circular
+  only), review decisions, manual status transitions across 9 statuses.
+  All campus-scope enforced + audit-logged. **65/65 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -152,6 +158,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 59 passed
+php artisan test           # 65 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

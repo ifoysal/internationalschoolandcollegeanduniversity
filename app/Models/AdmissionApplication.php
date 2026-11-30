@@ -8,6 +8,11 @@ class AdmissionApplication extends UlidModel
 {
     use SoftDeletes;
 
+    public const STATUSES = [
+        'submitted', 'under_review', 'shortlisted', 'approved',
+        'rejected', 'offered', 'waitlisted', 'enrolled', 'withdrawn',
+    ];
+
     protected $table = 'admission_applications';
 
     protected $fillable = ['reference', 'session_id', 'circular_id', 'applicant_name', 'applicant_dob', 'guardian_phone', 'guardian_name', 'status', 'student_id', 'duplicate_flag', 'guardian_phone'];

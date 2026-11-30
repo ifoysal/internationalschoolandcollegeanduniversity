@@ -12,4 +12,14 @@ class AdmissionReview extends UlidModel
     {
         return ['reviewed_at' => 'datetime'];
     }
+
+    public function application(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionApplication::class, 'application_id');
+    }
+
+    public function reviewer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewer_id');
+    }
 }

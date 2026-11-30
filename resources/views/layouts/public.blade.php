@@ -3,67 +3,127 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('app.name'))</title>
+    <title>@yield('title', ($siteName ?? config('app.name')))</title>
+    @hasSection('meta_description')
+        <meta name="description" content="@yield('meta_description')">
+    @endif
+    <link rel="canonical" href="@yield('canonical', url()->current())">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="@yield('title', ($siteName ?? config('app.name')))">
+    @hasSection('meta_description')
+        <meta property="og:description" content="@yield('meta_description')">
+    @endif
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta name="twitter:card" content="summary">
+    <link rel="alternate" hreflang="en" href="{{ url()->current() }}">
+    <link rel="alternate" hreflang="bn" href="{{ route('locale.switch', 'bn') }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}">
 </head>
 <body class="site-body">
+    <a class="skip-link" href="#main-content">{{ __('site.common.skip_to_content') }}</a>
+
     @php
         $siteInstitution = $institution ?? \App\Models\Institution::first();
         $siteCampus = \App\Models\Campus::where('status', 'active')->orderBy('code')->first();
         $siteName = $siteInstitution?->name_en ?? config('app.name');
         $siteNameBn = $siteInstitution?->name_bn;
         $sitePhone = $siteCampus?->phone;
+        $currentLocale = app()->getLocale();
+        $otherLocale = $currentLocale === 'bn' ? 'en' : 'bn';
+        $otherLocaleLabel = $otherLocale === 'bn' ? 'বাংলা' : 'English';
+        $navItems = \App\Support\PublicNavigation::primary();
+        $utilityItems = \App\Support\PublicNavigation::utility();
     @endphp
 
-    <div class="site-topbar">
-        <div class="container d-flex justify-content-between align-items-center py-1">
-            <div class="site-topbar-left">
-                @if ($siteNameBn)<span class="me-2">{{ $siteNameBn }}</span>@endif
-                <span>{{ $siteName }}</span>
+    {{-- Announcement ticker --}}
+    @if (isset($tickerAnnouncement) && $tickerAnnouncement)
+        <div class="site-ticker" role="region" aria-label="{{ __('site.nav.news') }}">
+            <div class="container d-flex align-items-center py-1">
+                <span class="ticker-label">{{ ucfirst($tickerAnnouncement->type) }}</span>
+                <a href="{{ route('public.announcements.show', $tickerAnnouncement) }}" class="ticker-text">
+                    {{ app()->getLocale() === 'bn' && $tickerAnnouncement->title_bn ? $tickerAnnouncement->title_bn : $tickerAnnouncement->title }}
+                </a>
             </div>
-            <div class="site-topbar-right">
+        </div>
+    @endif
+
+    {{-- Utility bar --}}
+    <div class="site-utility">
+        <div class="container d-flex justify-content-between align-items-center py-1">
+            <div class="site-utility-left">
+                @if ($siteNameBn)<span class="me-2 bn-text">{{ $siteNameBn }}</span>@endif
+                <span>{{ $siteName }}</span>
                 @if ($sitePhone)
-                    <span class="me-3">&#9742; {{ $sitePhone }}</span>
+                    <span class="d-none d-md-inline ms-3">&#9742; {{ $sitePhone }}</span>
                 @endif
-                <a href="{{ route('login') }}" class="text-white text-decoration-none">Staff / Student Login</a>
+            </div>
+            <div class="site-utility-right d-flex align-items-center gap-3">
+                @foreach ($utilityItems as $item)
+                    <a href="{{ route($item['route']) }}" class="utility-link">{{ __("site.{$item['key']}") }}</a>
+                @endforeach
+                <a href="{{ route('locale.switch', $otherLocale) }}" class="utility-link locale-switch" hreflang="{{ $otherLocale }}">
+                    {{ $otherLocaleLabel }}
+                </a>
             </div>
         </div>
     </div>
 
-    <nav class="navbar navbar-expand-lg site-navbar sticky-top">
+    {{-- Main navigation --}}
+    <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="{{ __('site.nav.home') }}">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('public.home') }}">
-                <span class="site-logo">{{ mb_substr($siteName, 0, 1) }}</span>
+                <span class="site-logo" aria-hidden="true">{{ mb_substr($siteName, 0, 1) }}</span>
                 <span class="ms-2">
                     <span class="d-block fw-bold lh-1">{{ $siteName }}</span>
-                    @if ($siteNameBn)<small class="text-white-50">{{ $siteNameBn }}</small>@endif
+                    @if ($siteNameBn)<small class="brand-sub">{{ $siteNameBn }}</small>@endif
                 </span>
             </a>
-            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#siteNav">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="collapse navbar-collapse" id="siteNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.home') ? 'active' : '' }}" href="{{ route('public.home') }}">Home</a></li>
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.about') ? 'active' : '' }}" href="{{ route('public.about') }}">About Us</a></li>
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.programs.*') ? 'active' : '' }}" href="{{ route('public.programs.index') }}">Programs</a></li>
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.campuses.*') ? 'active' : '' }}" href="{{ route('public.campuses.index') }}">Campuses</a></li>
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.announcements.*') ? 'active' : '' }}" href="{{ route('public.announcements.index') }}">Notices</a></li>
-                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('public.contact*') ? 'active' : '' }}" href="{{ route('public.contact') }}">Contact</a></li>
-                    <li class="nav-item ms-lg-2"><a class="btn btn-site-gold btn-sm" href="{{ route('login') }}">Portal Login</a></li>
-                </ul>
+            <div class="offcanvas offcanvas-end site-offcanvas" tabindex="-1" id="siteNavOffcanvas" aria-labelledby="siteNavOffcanvasLabel">
+                <div class="offcanvas-header">
+                    <h5 class="offcanvas-title" id="siteNavOffcanvasLabel">{{ $siteName }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body">
+                    <ul class="navbar-nav">
+                        @foreach ($navItems as $item)
+                            @php
+                                $isActive = (array) ($item['match'] ?? $item['route']);
+                                $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
+                            @endphp
+                            <li class="nav-item">
+                                <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
+                                @if (!empty($item['children']))
+                                    <ul class="nav flex-column submenu">
+                                        @foreach ($item['children'] as $child)
+                                            <li class="nav-item">
+                                                <a class="nav-link small" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                    <hr>
+                    <a href="{{ route('locale.switch', $otherLocale) }}" class="btn btn-outline-light btn-sm w-100 mb-2" hreflang="{{ $otherLocale }}">{{ $otherLocaleLabel }}</a>
+                    <a href="{{ route('login') }}" class="btn btn-site-gold btn-sm w-100">{{ __('site.utility.staff_login') }}</a>
+                </div>
             </div>
         </div>
     </nav>
 
-    <main>
+    <main id="main-content">
         @if (session('status'))
-            <div class="container mt-3"><div class="alert alert-success">{{ session('status') }}</div></div>
+            <div class="container mt-3"><div class="alert alert-success" role="status">{{ session('status') }}</div></div>
         @endif
         @if ($errors->any())
-            <div class="container mt-3"><div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
+            <div class="container mt-3"><div class="alert alert-danger" role="alert"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
         @endif
         @yield('content')
     </main>
@@ -71,40 +131,47 @@
     <footer class="site-footer mt-5">
         <div class="container py-5">
             <div class="row g-4">
-                <div class="col-md-4">
+                <div class="col-lg-4 col-md-6">
                     <h5 class="fw-bold mb-3">{{ $siteName }}</h5>
-                    @if ($siteNameBn)<p class="text-white-50 mb-1">{{ $siteNameBn }}</p>@endif
-                    <p class="text-white-50 small mb-0">
+                    @if ($siteNameBn)<p class="brand-sub mb-1">{{ $siteNameBn }}</p>@endif
+                    <p class="footer-text small mb-0">
                         {{ $siteCampus?->address ?? '' }}
                         @if ($siteCampus?->address && $sitePhone)<br>@endif
                         @if ($sitePhone)&#9742; {{ $sitePhone }}@endif
                     </p>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold mb-3">Quick Links</h6>
-                    <ul class="list-unstyled small">
-                        <li><a href="{{ route('public.about') }}">About the Institution</a></li>
-                        <li><a href="{{ route('public.programs.index') }}">Academic Programs</a></li>
-                        <li><a href="{{ route('public.campuses.index') }}">Our Campuses</a></li>
-                        <li><a href="{{ route('public.announcements.index') }}">Notices &amp; News</a></li>
-                        <li><a href="{{ route('public.contact') }}">Contact Us</a></li>
-                    </ul>
-                </div>
-                <div class="col-md-4">
-                    <h6 class="fw-bold mb-3">Portals</h6>
-                    <ul class="list-unstyled small">
-                        <li><a href="{{ route('login') }}">Staff Login</a></li>
-                        <li><a href="{{ route('login') }}">Student Login</a></li>
-                        <li><a href="{{ route('login') }}">Parent Login</a></li>
-                    </ul>
                     @if ($siteInstitution?->eiin)
-                        <p class="text-white-50 small mt-3 mb-0">EIIN: {{ $siteInstitution->eiin }}</p>
+                        <p class="footer-text small mt-3 mb-0">EIIN: {{ $siteInstitution->eiin }}</p>
                     @endif
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold mb-3">{{ __('site.footer.quick_links') }}</h6>
+                    <ul class="list-unstyled small footer-links">
+                        @foreach (\App\Support\PublicNavigation::footerLinks() as $link)
+                            <li><a href="{{ route($link['route']) }}">{{ __("site.{$link['key']}") }}</a></li>
+                        @endforeach
+                    </ul>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold mb-3">{{ __('site.footer.portals') }}</h6>
+                    <ul class="list-unstyled small footer-links">
+                        <li><a href="{{ route('login') }}">{{ __('site.utility.staff_login') }}</a></li>
+                    </ul>
+                    <p class="footer-text small mt-3 mb-0">
+                        {{ __('site.utility.language') }} / English
+                    </p>
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold mb-3">{{ __('site.footer.contact') }}</h6>
+                    <ul class="list-unstyled small footer-links">
+                        <li><a href="{{ route('public.contact') }}">{{ __('site.nav.contact') }}</a></li>
+                        @if ($sitePhone)<li>&#9742; {{ $sitePhone }}</li>@endif
+                        @if ($siteCampus?->address)<li>{{ $siteCampus->address }}</li>@endif
+                    </ul>
                 </div>
             </div>
         </div>
         <div class="site-footer-bottom text-center py-3 small">
-            &copy; {{ date('Y') }} {{ $siteName }}. All rights reserved.
+            &copy; {{ date('Y') }} {{ $siteName }}. {{ __('site.footer.rights') }}
         </div>
     </footer>
 

@@ -15,6 +15,22 @@ class CampusController extends Controller
             ->with('institution')
             ->get();
 
-        return view('public.campuses.index', compact('campuses'));
+        return view('public.campuses.index', [
+            'campuses' => $campuses,
+            'institution' => $campuses->first()?->institution ?? \App\Models\Institution::first(),
+        ]);
+    }
+
+    public function show(Campus $campus): View
+    {
+        abort_unless($campus->status === 'active', 404);
+
+        $campus->load(['institution', 'buildings.rooms', 'programs.educationLevel', 'faculties', 'departments']);
+
+        return view('public.campuses.show', [
+            'campus' => $campus,
+            'institution' => $campus->institution ?? \App\Models\Institution::first(),
+            'levels' => $campus->programs->pluck('educationLevel')->filter()->unique('id')->sortBy('code')->values(),
+        ]);
     }
 }

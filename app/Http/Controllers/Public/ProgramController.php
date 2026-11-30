@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Models\Campus;
+use App\Models\Institution;
 use App\Models\Program;
 use Illuminate\View\View;
 
@@ -16,7 +16,10 @@ class ProgramController extends Controller
             ->orderBy('name_en')
             ->paginate(24);
 
-        return view('public.programs.index', compact('programs'));
+        return view('public.programs.index', [
+            'programs' => $programs,
+            'institution' => Institution::first(),
+        ]);
     }
 
     public function show(Program $program): View
@@ -25,6 +28,9 @@ class ProgramController extends Controller
 
         $program->load(['campus', 'educationLevel', 'department', 'curriculumVersion.curriculum']);
 
-        return view('public.programs.show', ['program' => $program]);
+        return view('public.programs.show', [
+            'program' => $program,
+            'institution' => $program->campus?->institution ?? Institution::first(),
+        ]);
     }
 }
