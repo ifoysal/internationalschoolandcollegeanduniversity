@@ -53,10 +53,51 @@ class PublicSiteTest extends TestCase
         ]);
 
         $this->get('/programs')->assertOk()->assertSee('BSc in Computer Science');
-        $this->get('/programs/'.$program->id)
+        $this->get('/programs/'.$program->slug)
             ->assertOk()
             ->assertSee('BSc in Computer Science')
             ->assertSee('BSC-CS');
+        // ULID fallback still resolves for legacy links.
+        $this->get('/programs/'.$program->id)->assertOk();
+    }
+
+    public function test_program_slug_is_generated(): void
+    {
+        $program = Program::create([
+            'campus_id' => $this->campus->id,
+            'education_level_id' => \App\Models\EducationLevel::create([
+                'code' => 'ug2', 'name_en' => 'Undergraduate', 'category' => 'undergraduate',
+            ])->id,
+            'code' => 'BSC-CS2', 'name_en' => 'BSc Computer Science & IT', 'status' => 'active',
+        ]);
+
+        $this->assertSame('bsc-computer-science-it', $program->slug);
+    }
+
+    public function test_campus_detail_page(): void
+    {
+        $this->get('/campuses')->assertOk()->assertSee('Main Campus');
+        $this->get('/campuses/'.$this->campus->slug)
+            ->assertOk()
+            ->assertSee('Main Campus')
+            ->assertSee('Dhaka');
+        $this->get('/campuses/'.$this->campus->id)->assertOk();
+    }
+
+    public function test_locale_switching(): void
+    {
+        $this->get('/locale/bn')->assertRedirect();
+        $this->assertEquals('bn', session('locale'));
+
+        $this->get('/')->assertOk()->assertSee('হোম');
+
+        $this->get('/locale/en');
+        $this->get('/')->assertOk()->assertSee('Home');
+    }
+
+    public function test_invalid_locale_rejected(): void
+    {
+        $this->get('/locale/fr')->assertNotFound();
     }
 
     public function test_inactive_program_returns_404(): void

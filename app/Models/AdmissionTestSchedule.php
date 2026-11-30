@@ -10,6 +10,16 @@ class AdmissionTestSchedule extends UlidModel
 
     protected function casts(): array
     {
-        return ['test_date' => 'date', 'starts_at' => 'datetime', 'max_marks' => 'integer'];
+        return ['test_date' => 'date', 'max_marks' => 'integer'];
+    }
+
+    public function session(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionSession::class, 'session_id');
+    }
+
+    public function results(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionTestResult::class, 'schedule_id');
     }
 }

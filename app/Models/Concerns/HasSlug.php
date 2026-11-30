@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
@@ -19,19 +20,26 @@ trait HasSlug
             ->first();
     }
 
-    protected static function bootHasSlug(): void
+    /**
+     * Set the slug during insert — mirrors HasUniqueIds so it also works
+     * when seeders run with model events disabled (WithoutModelEvents).
+     */
+    protected function performInsert(Builder $query)
     {
-        static::creating(function (Model $model) {
-            if (empty($model->slug)) {
-                $model->slug = static::uniqueSlug($model);
-            }
-        });
+        if (empty($this->slug)) {
+            $this->slug = static::uniqueSlug($this);
+        }
 
-        static::updating(function (Model $model) {
-            if ($model->isDirty('slug') && empty($model->slug)) {
-                $model->slug = static::uniqueSlug($model);
-            }
-        });
+        parent::performInsert($query);
+    }
+
+    protected function performUpdate(Builder $query)
+    {
+        if ($this->isDirty('slug') && empty($this->slug)) {
+            $this->slug = static::uniqueSlug($this);
+        }
+
+        parent::performUpdate($query);
     }
 
     protected static function uniqueSlug(Model $model): string

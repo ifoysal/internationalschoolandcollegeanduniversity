@@ -101,6 +101,138 @@
                 </form>
             </div>
         </div>
+
+        @if($application->session?->testSchedules?->isNotEmpty())
+        <div class="card erp-card mb-4">
+            <div class="card-header fw-semibold">Test results</div>
+            <div class="card-body">
+                @foreach($application->session->testSchedules->sortBy('test_date') as $t)
+                    @php $res = $application->testResults->firstWhere('schedule_id', $t->id); @endphp
+                    <form method="POST" action="{{ route('admin.admission-applications.test-results.store', $application) }}" class="row g-2 align-items-end mb-2">
+                        @csrf
+                        <input type="hidden" name="schedule_id" value="{{ $t->id }}">
+                        <div class="col-5">
+                            <label class="form-label small mb-0">{{ $t->name }} <span class="text-muted">({{ $t->test_date?->format('d M') }}, /{{ $t->max_marks }})</span></label>
+                        </div>
+                        <div class="col-3">
+                            <input type="number" step="0.01" name="marks" class="form-control form-control-sm" placeholder="Marks" value="{{ $res?->marks }}">
+                        </div>
+                        <div class="col-4">
+                            <select name="result" class="form-select form-select-sm">
+                                <option value="">—</option>
+                                @foreach (['pass', 'fail', 'absent'] as $r)
+                                    <option value="{{ $r }}" @selected($res?->result === $r)>{{ ucfirst($r) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Save</button></div>
+                    </form>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
+        <div class="card erp-card mb-4">
+            <div class="card-header fw-semibold">Interviews ({{ $application->interviews->count() }})</div>
+            <ul class="list-group list-group-flush">
+                @forelse($application->interviews->sortByDesc('interviewed_at') as $i)
+                    <li class="list-group-item py-2">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ $i->panel ?? 'Panel' }}@if($i->score !== null) — <strong>{{ $i->score }}</strong>@endif</span>
+                            <small class="text-muted">{{ $i->interviewed_at?->format('d M Y') }}</small>
+                        </div>
+                        @if($i->notes)<div class="small text-muted">{{ $i->notes }}</div>@endif
+                    </li>
+                @empty
+                    <li class="list-group-item text-muted py-2">No interviews yet.</li>
+                @endforelse
+            </ul>
+            <div class="card-body border-top">
+                <form method="POST" action="{{ route('admin.admission-applications.interviews.store', $application) }}" class="row g-2">
+                    @csrf
+                    <div class="col-5"><input type="text" name="panel" class="form-control form-control-sm" placeholder="Panel"></div>
+                    <div class="col-3"><input type="number" step="0.01" name="score" class="form-control form-control-sm" placeholder="Score"></div>
+                    <div class="col-4"><input type="text" name="notes" class="form-control form-control-sm" placeholder="Notes"></div>
+                    <div class="col-12"><button class="btn btn-sm btn-outline-primary">Record interview</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card erp-card mb-4">
+            <div class="card-header fw-semibold">Offers &amp; waitlist</div>
+            <ul class="list-group list-group-flush">
+                @forelse($application->offers->sortByDesc('created_at') as $o)
+                    <li class="list-group-item py-2 d-flex justify-content-between align-items-center">
+                        <span>Offer — <span class="badge text-bg-{{ $o->status === 'accepted' ? 'success' : ($o->status === 'declined' ? 'danger' : 'info') }}">{{ ucfirst($o->status) }}</span>
+                            @if($o->expires_at) <small class="text-muted">expires {{ $o->expires_at->format('d M Y') }}</small>@endif
+                        </span>
+                        @if($o->status === 'sent')
+                            <span class="d-flex gap-1">
+                                <form method="POST" action="{{ route('admin.admission-applications.offers.respond', [$application, $o]) }}">
+                                    @csrf
+                                    <input type="hidden" name="response" value="accepted">
+                                    <button class="btn btn-sm btn-success">Accept</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.admission-applications.offers.respond', [$application, $o]) }}">
+                                    @csrf
+                                    <input type="hidden" name="response" value="declined">
+                                    <button class="btn btn-sm btn-outline-danger">Decline</button>
+                                </form>
+                            </span>
+                        @endif
+                    </li>
+                @empty
+                    <li class="list-group-item text-muted py-2">No offers.</li>
+                @endforelse
+                @foreach($application->waitlistEntries as $w)
+                    <li class="list-group-item py-2">
+                        Waitlist — position {{ $w->position ?? '—' }} <span class="badge text-bg-warning">{{ ucfirst($w->status) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="card-body border-top d-flex gap-2">
+                <form method="POST" action="{{ route('admin.admission-applications.offers.store', $application) }}" class="d-flex gap-2 flex-grow-1">
+                    @csrf
+                    <input type="date" name="expires_at" class="form-control form-control-sm" title="Offer expiry">
+                    <button class="btn btn-sm btn-primary text-nowrap" style="background:var(--erp-teal);border-color:var(--erp-teal)">Send offer</button>
+                </form>
+                <form method="POST" action="{{ route('admin.admission-applications.waitlist.store', $application) }}" class="d-flex gap-2">
+                    @csrf
+                    <input type="number" name="position" min="1" class="form-control form-control-sm" style="width:80px" placeholder="Pos">
+                    <button class="btn btn-sm btn-outline-warning text-nowrap">Waitlist</button>
+                </form>
+            </div>
+        </div>
+
+        @if(! $application->student_id)
+        <div class="card erp-card">
+            <div class="card-header fw-semibold">Convert to student</div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('admin.admission-applications.convert', $application) }}">
+                    @csrf
+                    <div class="row g-2">
+                        <div class="col-7">
+                            <label class="form-label">Student no</label>
+                            <input type="text" name="student_no" class="form-control form-control-sm" required placeholder="e.g. STU-2026-0001">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label">Admitted on</label>
+                            <input type="date" name="admitted_on" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Guardian relation</label>
+                            <select name="guardian_relation" class="form-select form-select-sm">
+                                @foreach (['father', 'mother', 'guardian'] as $r)
+                                    <option value="{{ $r }}">{{ ucfirst($r) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-primary mt-2" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create student record</button>
+                </form>
+            </div>
+        </div>
+        @endif
         @endif
     </div>
 </div>

@@ -6,18 +6,17 @@
 {{-- Hero --}}
 <section class="site-hero">
     <div class="container">
-        <span class="hero-badge">Est. Excellence in Education</span>
+        <span class="hero-badge">{{ __('site.home.hero_badge') }}</span>
         <h1 class="display-5 mb-3">{{ $institution?->name_en ?? config('app.name') }}</h1>
         @if ($institution?->name_bn)
             <p class="lead fs-5 mb-4">{{ $institution->name_bn }}</p>
         @endif
         <p class="lead mb-4" style="max-width: 640px;">
-            A multi-campus institution offering NCTB, Cambridge, Edexcel, IB and
-            credit-based programs — managed through one modern ERP platform.
+            {{ __('site.home.hero_lead') }}
         </p>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">Explore Programs</a>
-            <a href="{{ route('public.announcements.index') }}" class="btn btn-outline-light btn-lg px-4">Latest Notices</a>
+            <a href="{{ route('public.programs.index') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.common.explore_programs') }}</a>
+            <a href="{{ route('public.announcements.index') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.nav.news') }}</a>
             <a href="{{ route('public.contact') }}" class="btn btn-outline-light btn-lg px-4">Contact Us</a>
         </div>
     </div>
@@ -27,10 +26,10 @@
 <section class="site-stats">
     <div class="container">
         <div class="row">
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['campuses'] }}</div><div class="lbl">Campuses</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['programs'] }}</div><div class="lbl">Programs</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['subjects'] }}</div><div class="lbl">Subjects</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['levels'] }}</div><div class="lbl">Education Levels</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['campuses'] }}</div><div class="lbl">{{ __('site.home.stats_campuses') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['programs'] }}</div><div class="lbl">{{ __('site.home.stats_programs') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['subjects'] }}</div><div class="lbl">{{ __('site.home.stats_subjects') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['levels'] }}</div><div class="lbl">{{ __('site.home.stats_levels') }}</div></div></div>
         </div>
     </div>
 </section>
@@ -40,16 +39,14 @@
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-6">
-                <h2 class="site-heading">Welcome to {{ $institution?->name_en ?? 'Our Institution' }}</h2>
+                <h2 class="site-heading">{{ __('site.home.welcome') }} {{ $institution?->name_en ?? 'Our Institution' }}</h2>
                 <p class="text-muted">
-                    We are committed to providing quality education across school, college and
-                    university levels. Our campuses serve students with modern facilities,
-                    qualified faculty and internationally recognized curricula.
+                    {{ __('site.home.welcome_text') }}
                 </p>
                 @if ($institution?->eiin)
                     <p class="text-muted small">EIIN: <strong>{{ $institution->eiin }}</strong></p>
                 @endif
-                <a href="{{ route('public.about') }}" class="btn btn-outline-success">Learn More About Us</a>
+                <a href="{{ route('public.about') }}" class="btn btn-outline-success">{{ __('site.common.learn_more') }}</a>
             </div>
             <div class="col-lg-6">
                 <div class="row g-3">
@@ -75,7 +72,7 @@
 {{-- Programs --}}
 <section class="site-section site-section-alt">
     <div class="container">
-        <h2 class="site-heading center">Our Academic Programs</h2>
+        <h2 class="site-heading center">{{ __('site.home.programs_title') }}</h2>
         <div class="row g-4">
             @forelse ($programs as $program)
                 <div class="col-md-6 col-lg-3">
@@ -108,7 +105,7 @@
     <div class="container">
         <div class="row g-5">
             <div class="col-lg-7">
-                <h2 class="site-heading">Latest Notices &amp; News</h2>
+                <h2 class="site-heading">{{ __('site.home.notices_title') }}</h2>
                 @forelse ($announcements as $item)
                     <div class="notice-item">
                         <div class="notice-date">
@@ -128,10 +125,10 @@
                 @empty
                     <p class="text-muted">No notices published yet.</p>
                 @endforelse
-                <a href="{{ route('public.announcements.index') }}" class="btn btn-sm btn-outline-success mt-2">All notices</a>
+                <a href="{{ route('public.announcements.index') }}" class="btn btn-sm btn-outline-success mt-2">{{ __('site.home.all_notices') }}</a>
             </div>
             <div class="col-lg-5">
-                <h2 class="site-heading">Academic Calendar</h2>
+                <h2 class="site-heading">{{ __('site.home.calendar_title') }}</h2>
                 @forelse ($events as $event)
                     <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                         <div>
@@ -156,9 +153,9 @@
 {{-- CTA --}}
 <section class="site-section site-section-alt text-center">
     <div class="container">
-        <h2 class="site-heading center">Begin Your Journey With Us</h2>
-        <p class="text-muted mb-4">Admissions are open. Contact our admission office or visit any campus for details.</p>
-        <a href="{{ route('public.contact') }}" class="btn btn-site-gold btn-lg px-4">Contact Admission Office</a>
+        <h2 class="site-heading center">{{ __('site.home.cta_title') }}</h2>
+        <p class="text-muted mb-4">{{ __('site.home.cta_text') }}</p>
+        <a href="{{ route('public.contact') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.home.cta_button') }}</a>
     </div>
 </section>
 @endsection

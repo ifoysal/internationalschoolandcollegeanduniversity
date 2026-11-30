@@ -83,9 +83,18 @@ class StudentController extends Controller
     public function show(Student $student): View
     {
         $this->authorizeStudent($student);
-        $student->load(['profile', 'guardians', 'enrollments.program', 'enrollments.campus', 'enrollments.academicYear', 'statusHistories.actor']);
+        $student->load([
+            'profile', 'guardians', 'enrollments.program', 'enrollments.campus', 'enrollments.academicYear',
+            'statusHistories.actor', 'addresses.division', 'addresses.district', 'addresses.upazila',
+            'identifiers', 'previousEducation', 'medicalRecords', 'documents',
+        ]);
 
-        return view('admin.students.show', compact('student'));
+        return view('admin.students.show', [
+            'student' => $student,
+            'divisions' => \App\Models\GeoDivision::orderBy('name_en')->get(['id', 'name_en']),
+            'districts' => \App\Models\GeoDistrict::orderBy('name_en')->get(['id', 'name_en', 'division_id']),
+            'upazilas' => \App\Models\GeoUpazila::orderBy('name_en')->get(['id', 'name_en', 'district_id']),
+        ]);
     }
 
     public function edit(Student $student): View
@@ -154,6 +163,77 @@ class StudentController extends Controller
         Audit::record('student.guardian_link', $student, null, ['guardian_phone' => $request->input('guardian_phone')]);
 
         return redirect()->route('admin.students.show', $student)->with('status', 'Guardian linked.');
+    }
+
+    public function storeAddress(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'type' => ['required', \Illuminate\Validation\Rule::in(['present', 'permanent', 'correspondence'])],
+            'division_id' => ['nullable', \Illuminate\Validation\Rule::exists('geo_divisions', 'id')],
+            'district_id' => ['nullable', \Illuminate\Validation\Rule::exists('geo_districts', 'id')->where('division_id', $request->input('division_id'))],
+            'upazila_id' => ['nullable', \Illuminate\Validation\Rule::exists('geo_upazilas', 'id')->where('district_id', $request->input('district_id'))],
+            'line' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $student->addresses()->create($data);
+
+        Audit::record('student.address', $student, null, ['type' => $data['type']], null);
+
+        return back()->with('status', 'Address added.');
+    }
+
+    public function storeIdentifier(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'type' => ['required', 'string', 'max:30'],
+            'value' => ['required', 'string', 'max:120', \Illuminate\Validation\Rule::unique('student_identifiers', 'value')->where('type', $request->input('type'))],
+        ]);
+
+        $student->identifiers()->create($data);
+
+        Audit::record('student.identifier', $student, null, ['type' => $data['type']], null);
+
+        return back()->with('status', 'Identifier added.');
+    }
+
+    public function storePreviousEducation(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'institution_name' => ['required', 'string', 'max:191'],
+            'level' => ['nullable', 'string', 'max:60'],
+            'result' => ['nullable', 'string', 'max:60'],
+            'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+        ]);
+
+        $student->previousEducation()->create($data);
+
+        Audit::record('student.previous_education', $student, null, ['institution_name' => $data['institution_name']], null);
+
+        return back()->with('status', 'Previous education added.');
+    }
+
+    public function storeMedicalRecord(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'allergies' => ['nullable', 'string', 'max:500'],
+            'conditions' => ['nullable', 'string', 'max:500'],
+            'medications' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $student->medicalRecords()->create($data);
+
+        Audit::record('student.medical_record', $student, null, null, null);
+
+        return back()->with('status', 'Medical record added.');
     }
 
     private function authorizeStudent(Student $student): void

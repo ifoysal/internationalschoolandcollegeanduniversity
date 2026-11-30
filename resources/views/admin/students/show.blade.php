@@ -132,6 +132,113 @@
                 @endif
             </div>
         </div>
+
+        <div class="card erp-card mb-4">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Addresses</h2>
+                <ul class="list-unstyled small mb-3">
+                    @forelse ($student->addresses as $a)
+                        <li class="mb-1">
+                            <span class="badge bg-light text-dark border">{{ ucfirst($a->type) }}</span>
+                            {{ collect([$a->upazila?->name_en, $a->district?->name_en, $a->division?->name_en])->filter()->implode(', ') }}
+                            @if($a->line) — {{ $a->line }} @endif
+                        </li>
+                    @empty
+                        <li class="text-muted">No addresses.</li>
+                    @endforelse
+                </ul>
+                @if(auth()->user()->hasPermission('students.manage'))
+                    <form method="POST" action="{{ route('admin.students.addresses.store', $student) }}" class="border-top pt-2">
+                        @csrf
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <select name="type" class="form-select form-select-sm" required>
+                                    @foreach (['present' => 'Present', 'permanent' => 'Permanent', 'correspondence' => 'Correspondence'] as $v => $l)
+                                        <option value="{{ $v }}">{{ $l }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-4"><select name="division_id" class="form-select form-select-sm"><option value="">Division</option>@foreach($divisions as $d)<option value="{{ $d->id }}">{{ $d->name_en }}</option>@endforeach</select></div>
+                            <div class="col-4"><select name="district_id" class="form-select form-select-sm"><option value="">District</option>@foreach($districts as $d)<option value="{{ $d->id }}" data-division="{{ $d->division_id }}">{{ $d->name_en }}</option>@endforeach</select></div>
+                            <div class="col-8"><select name="upazila_id" class="form-select form-select-sm"><option value="">Upazila</option>@foreach($upazilas as $u)<option value="{{ $u->id }}" data-district="{{ $u->district_id }}">{{ $u->name_en }}</option>@endforeach</select></div>
+                            <div class="col-4"><input type="text" name="line" class="form-control form-control-sm" placeholder="Address line"></div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary mt-2">Add address</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <div class="card erp-card mb-4">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Identifiers</h2>
+                <ul class="list-unstyled small mb-3">
+                    @forelse ($student->identifiers as $i)
+                        <li><span class="badge bg-light text-dark border">{{ strtoupper($i->type) }}</span> {{ $i->value }}</li>
+                    @empty
+                        <li class="text-muted">No identifiers.</li>
+                    @endforelse
+                </ul>
+                @if(auth()->user()->hasPermission('students.manage'))
+                    <form method="POST" action="{{ route('admin.students.identifiers.store', $student) }}" class="border-top pt-2 d-flex gap-2">
+                        @csrf
+                        <input type="text" name="type" class="form-control form-control-sm" style="max-width:140px" placeholder="Type (nid, birth_reg…)" required>
+                        <input type="text" name="value" class="form-control form-control-sm" placeholder="Value *" required>
+                        <button class="btn btn-sm btn-outline-primary text-nowrap">Add</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <div class="card erp-card mb-4">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Previous education</h2>
+                <ul class="list-unstyled small mb-3">
+                    @forelse ($student->previousEducation as $e)
+                        <li>{{ $e->institution_name }}@if($e->level) — {{ $e->level }}@endif @if($e->result) ({{ $e->result }})@endif @if($e->year) [{{ $e->year }}]@endif</li>
+                    @empty
+                        <li class="text-muted">None recorded.</li>
+                    @endforelse
+                </ul>
+                @if(auth()->user()->hasPermission('students.manage'))
+                    <form method="POST" action="{{ route('admin.students.previous-education.store', $student) }}" class="border-top pt-2 row g-2">
+                        @csrf
+                        <div class="col-12"><input type="text" name="institution_name" class="form-control form-control-sm" placeholder="Institution *" required></div>
+                        <div class="col-4"><input type="text" name="level" class="form-control form-control-sm" placeholder="Level"></div>
+                        <div class="col-4"><input type="text" name="result" class="form-control form-control-sm" placeholder="Result"></div>
+                        <div class="col-4"><input type="number" name="year" class="form-control form-control-sm" placeholder="Year"></div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Add</button></div>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <div class="card erp-card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Medical records</h2>
+                @forelse ($student->medicalRecords->sortByDesc('created_at') as $m)
+                    <div class="small mb-2 pb-2 border-bottom">
+                        @if($m->allergies)<div><strong>Allergies:</strong> {{ $m->allergies }}</div>@endif
+                        @if($m->conditions)<div><strong>Conditions:</strong> {{ $m->conditions }}</div>@endif
+                        @if($m->medications)<div><strong>Medications:</strong> {{ $m->medications }}</div>@endif
+                        @if($m->notes)<div class="text-muted">{{ $m->notes }}</div>@endif
+                        <div class="text-muted">{{ $m->created_at->format('d M Y') }}</div>
+                    </div>
+                @empty
+                    <p class="text-muted small">No medical records.</p>
+                @endforelse
+                @if(auth()->user()->hasPermission('students.manage'))
+                    <form method="POST" action="{{ route('admin.students.medical-records.store', $student) }}" class="border-top pt-2 row g-2">
+                        @csrf
+                        <div class="col-6"><input type="text" name="allergies" class="form-control form-control-sm" placeholder="Allergies"></div>
+                        <div class="col-6"><input type="text" name="conditions" class="form-control form-control-sm" placeholder="Conditions"></div>
+                        <div class="col-12"><input type="text" name="medications" class="form-control form-control-sm" placeholder="Medications"></div>
+                        <div class="col-12"><textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Notes"></textarea></div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Add record</button></div>
+                    </form>
+                @endif
+            </div>
+        </div>
     </div>
 </div>
 @endsection

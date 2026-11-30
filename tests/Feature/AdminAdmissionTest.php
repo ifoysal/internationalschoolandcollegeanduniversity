@@ -189,4 +189,111 @@ class AdminAdmissionTest extends TestCase
         $this->assertSame($user->id, $app->reviews()->first()->reviewer_id);
         $this->assertDatabaseHas('audit_logs', ['action' => 'admission_review.create']);
     }
+
+    private function makeApplication(AdmissionCircular $circular): AdmissionApplication
+    {
+        return AdmissionApplication::create([
+            'reference' => (string) \Illuminate\Support\Str::ulid(),
+            'session_id' => $circular->session_id, 'circular_id' => $circular->id,
+            'applicant_name' => 'Pipeline App', 'applicant_dob' => '2011-01-01',
+            'guardian_name' => 'Guard Parent', 'guardian_phone' => '01600000000',
+            'status' => 'submitted',
+        ]);
+    }
+
+    public function test_test_schedule_and_result(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['session' => $session, 'circular' => $circular] = $this->makeContext();
+        $app = $this->makeApplication($circular);
+
+        $this->actingAs($user)->post("/admin/admission-sessions/{$session->id}/test-schedules", [
+            'name' => 'Written test', 'test_date' => '2026-06-10', 'starts_at' => '10:00', 'max_marks' => 100,
+        ])->assertRedirect();
+
+        $schedule = $session->testSchedules()->firstOrFail();
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/test-results", [
+            'schedule_id' => $schedule->id, 'marks' => 82.5, 'result' => 'pass',
+        ])->assertRedirect();
+
+        $this->assertSame('82.50', $app->testResults()->first()->marks);
+
+        // Upsert: second save updates same row.
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/test-results", [
+            'schedule_id' => $schedule->id, 'marks' => 90, 'result' => 'pass',
+        ]);
+        $this->assertSame(1, $app->testResults()->count());
+        $this->assertSame('90.00', $app->testResults()->first()->marks);
+    }
+
+    public function test_interview_offer_waitlist(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['circular' => $circular] = $this->makeContext();
+        $app = $this->makeApplication($circular);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/interviews", [
+            'panel' => 'Panel A', 'score' => 8.5, 'notes' => 'Good',
+        ])->assertRedirect();
+        $this->assertSame(1, $app->interviews()->count());
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/offers", [
+            'expires_at' => '2026-08-01',
+        ])->assertRedirect();
+        $offer = $app->offers()->firstOrFail();
+        $this->assertSame('offered', $app->fresh()->status);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/offers/{$offer->id}/respond", [
+            'response' => 'accepted',
+        ])->assertRedirect();
+        $this->assertSame('approved', $app->fresh()->status);
+        $this->assertSame('accepted', $offer->fresh()->status);
+        $this->assertNotNull($offer->fresh()->responded_at);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/waitlist", [
+            'position' => 3,
+        ])->assertRedirect();
+        $this->assertSame('waitlisted', $app->fresh()->status);
+        $this->assertSame(3, $app->waitlistEntries()->first()->position);
+    }
+
+    public function test_convert_to_student_creates_records(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['circular' => $circular] = $this->makeContext();
+        $app = $this->makeApplication($circular);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/convert", [
+            'student_no' => 'STU-001', 'admitted_on' => '2026-07-01', 'guardian_relation' => 'father',
+        ])->assertRedirect();
+
+        $app->refresh();
+        $this->assertSame('enrolled', $app->status);
+        $student = $app->student;
+        $this->assertNotNull($student);
+        $this->assertSame('STU-001', $student->student_no);
+        $this->assertSame('active', $student->status);
+        $this->assertSame('Pipeline App', $student->profile->name_en);
+        $this->assertSame('2011-01-01', $student->profile->dob->format('Y-m-d'));
+        $this->assertSame(1, $student->statusHistories()->count());
+        $this->assertSame(1, $student->guardianLinks()->count());
+        $this->assertSame('Guard Parent', $student->guardians()->first()->name);
+    }
+
+    public function test_convert_rejects_duplicate_student_no(): void
+    {
+        $user = $this->userWithPermissions(['admissions.manage'], $this->campusA->id);
+        ['circular' => $circular] = $this->makeContext();
+        $app = $this->makeApplication($circular);
+        \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'TAKEN', 'status' => 'active',
+        ]);
+
+        $this->actingAs($user)->post("/admin/admission-applications/{$app->id}/convert", [
+            'student_no' => 'TAKEN',
+        ])->assertSessionHasErrors('student_no');
+
+        $this->assertNull($app->fresh()->student_id);
+    }
 }

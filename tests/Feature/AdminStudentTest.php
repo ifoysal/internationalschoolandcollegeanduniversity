@@ -224,4 +224,51 @@ class AdminStudentTest extends TestCase
         $this->actingAs($viewer)->get("/admin/students/{$unenrolled->id}")->assertForbidden();
         $this->actingAs($viewer)->get("/admin/students/{$enrolled->id}")->assertOk();
     }
+
+    public function test_student_sub_records(): void
+    {
+        $user = $this->userWithPermissions(['students.manage']);
+        $student = $this->makeStudent('SUB1');
+
+        $this->actingAs($user)->post("/admin/students/{$student->id}/identifiers", [
+            'type' => 'nid', 'value' => '1234567890',
+        ])->assertRedirect();
+        $this->assertSame(1, $student->identifiers()->count());
+
+        // Duplicate (type, value) rejected.
+        $this->actingAs($user)->post("/admin/students/{$student->id}/identifiers", [
+            'type' => 'nid', 'value' => '1234567890',
+        ])->assertSessionHasErrors('value');
+
+        $this->actingAs($user)->post("/admin/students/{$student->id}/previous-education", [
+            'institution_name' => 'Dhaka College', 'level' => 'HSC', 'result' => 'GPA 5', 'year' => 2025,
+        ])->assertRedirect();
+        $this->assertSame(1, $student->previousEducation()->count());
+
+        $this->actingAs($user)->post("/admin/students/{$student->id}/medical-records", [
+            'allergies' => 'Penicillin', 'conditions' => 'Asthma',
+        ])->assertRedirect();
+        $this->assertSame(1, $student->medicalRecords()->count());
+        $this->assertSame('Penicillin', $student->medicalRecords()->first()->allergies);
+    }
+
+    public function test_student_address_geo_validation(): void
+    {
+        $user = $this->userWithPermissions(['students.manage']);
+        $student = $this->makeStudent('ADDR1');
+        $division = \App\Models\GeoDivision::create(['code' => 'DHA', 'name_en' => 'Dhaka']);
+        $district = \App\Models\GeoDistrict::create(['division_id' => $division->id, 'name_en' => 'Dhaka']);
+
+        $this->actingAs($user)->post("/admin/students/{$student->id}/addresses", [
+            'type' => 'present', 'division_id' => $division->id, 'district_id' => $district->id, 'line' => 'House 1',
+        ])->assertRedirect();
+        $this->assertSame(1, $student->addresses()->count());
+
+        // District from another division rejected.
+        $other = \App\Models\GeoDivision::create(['code' => 'CHA', 'name_en' => 'Chattogram']);
+        $badDistrict = \App\Models\GeoDistrict::create(['division_id' => $other->id, 'name_en' => 'Chattogram']);
+        $this->actingAs($user)->post("/admin/students/{$student->id}/addresses", [
+            'type' => 'permanent', 'division_id' => $division->id, 'district_id' => $badDistrict->id,
+        ])->assertSessionHasErrors('district_id');
+    }
 }

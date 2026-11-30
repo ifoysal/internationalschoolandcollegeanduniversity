@@ -46,4 +46,24 @@ class AdmissionApplication extends UlidModel
     {
         return $this->hasMany(AdmissionReview::class, "application_id");
     }
+
+    public function testResults(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionTestResult::class, "application_id");
+    }
+
+    public function interviews(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionInterview::class, "application_id");
+    }
+
+    public function offers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionOffer::class, "application_id");
+    }
+
+    public function waitlistEntries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionWaitlist::class, "application_id");
+    }
 }

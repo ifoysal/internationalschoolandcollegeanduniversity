@@ -225,6 +225,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::get('/students/{student}/edit', [StudentController::class, 'edit'])->name('students.edit');
             Route::put('/students/{student}', [StudentController::class, 'update'])->name('students.update');
             Route::post('/students/{student}/guardians', [StudentController::class, 'storeGuardian'])->name('students.guardians.store');
+            Route::post('/students/{student}/addresses', [StudentController::class, 'storeAddress'])->name('students.addresses.store');
+            Route::post('/students/{student}/identifiers', [StudentController::class, 'storeIdentifier'])->name('students.identifiers.store');
+            Route::post('/students/{student}/previous-education', [StudentController::class, 'storePreviousEducation'])->name('students.previous-education.store');
+            Route::post('/students/{student}/medical-records', [StudentController::class, 'storeMedicalRecord'])->name('students.medical-records.store');
         });
         Route::middleware('permission:students.view')->group(function () {
             Route::get('/students', [StudentController::class, 'index'])->name('students.index');
@@ -246,9 +250,16 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::put('/admission-sessions/{admissionSession}', [AdmissionSessionController::class, 'update'])->name('admission-sessions.update');
             Route::post('/admission-sessions/{admissionSession}/circulars', [AdmissionSessionController::class, 'storeCircular'])->name('admission-sessions.circulars.store');
             Route::post('/admission-sessions/{admissionSession}/circulars/{circular}/status', [AdmissionSessionController::class, 'updateCircularStatus'])->name('admission-sessions.circulars.status');
+            Route::post('/admission-sessions/{admissionSession}/test-schedules', [AdmissionSessionController::class, 'storeTestSchedule'])->name('admission-sessions.test-schedules.store');
             Route::post('/admission-applications', [AdmissionApplicationController::class, 'store'])->name('admission-applications.store');
             Route::post('/admission-applications/{admissionApplication}/status', [AdmissionApplicationController::class, 'updateStatus'])->name('admission-applications.status');
             Route::post('/admission-applications/{admissionApplication}/reviews', [AdmissionApplicationController::class, 'storeReview'])->name('admission-applications.reviews.store');
+            Route::post('/admission-applications/{admissionApplication}/test-results', [AdmissionApplicationController::class, 'storeTestResult'])->name('admission-applications.test-results.store');
+            Route::post('/admission-applications/{admissionApplication}/interviews', [AdmissionApplicationController::class, 'storeInterview'])->name('admission-applications.interviews.store');
+            Route::post('/admission-applications/{admissionApplication}/offers', [AdmissionApplicationController::class, 'storeOffer'])->name('admission-applications.offers.store');
+            Route::post('/admission-applications/{admissionApplication}/offers/{offer}/respond', [AdmissionApplicationController::class, 'respondOffer'])->name('admission-applications.offers.respond');
+            Route::post('/admission-applications/{admissionApplication}/waitlist', [AdmissionApplicationController::class, 'storeWaitlist'])->name('admission-applications.waitlist.store');
+            Route::post('/admission-applications/{admissionApplication}/convert', [AdmissionApplicationController::class, 'convertToStudent'])->name('admission-applications.convert');
         });
         Route::middleware('permission:admissions.view')->group(function () {
             Route::get('/admission-sessions', [AdmissionSessionController::class, 'index'])->name('admission-sessions.index');

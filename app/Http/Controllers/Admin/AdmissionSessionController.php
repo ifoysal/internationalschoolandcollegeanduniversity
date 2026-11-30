@@ -56,7 +56,7 @@ class AdmissionSessionController extends Controller
     {
         $this->assertCampusAllowed($admissionSession->campus_id);
 
-        $admissionSession->load(['academicYear', 'campus', 'circulars.program', 'circulars.class']);
+        $admissionSession->load(['academicYear', 'campus', 'circulars.program', 'circulars.class', 'circulars.applications', 'testSchedules']);
 
         $programs = Program::where('campus_id', $admissionSession->campus_id)
             ->where('status', 'active')
@@ -118,6 +118,24 @@ class AdmissionSessionController extends Controller
         Audit::record('admission_circular.status', $circular, null, ['status' => $circular->status], $admissionSession->campus_id);
 
         return back()->with('status', 'Circular status updated.');
+    }
+
+    public function storeTestSchedule(\Illuminate\Http\Request $request, AdmissionSession $admissionSession): RedirectResponse
+    {
+        $this->assertCampusAllowed($admissionSession->campus_id);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'test_date' => ['required', 'date'],
+            'starts_at' => ['nullable', 'date_format:H:i'],
+            'max_marks' => ['required', 'integer', 'min:1', 'max:10000'],
+        ]);
+
+        $schedule = $admissionSession->testSchedules()->create($data);
+
+        Audit::record('admission_test_schedule.create', $schedule, null, $schedule->only(['session_id', 'name', 'test_date', 'max_marks']), $admissionSession->campus_id);
+
+        return back()->with('status', 'Test scheduled.');
     }
 
     private function scopedCampuses($user)

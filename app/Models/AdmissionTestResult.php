@@ -12,4 +12,14 @@ class AdmissionTestResult extends UlidModel
     {
         return ['marks' => 'decimal:2'];
     }
+
+    public function schedule(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionTestSchedule::class, 'schedule_id');
+    }
+
+    public function application(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionApplication::class, 'application_id');
+    }
 }
