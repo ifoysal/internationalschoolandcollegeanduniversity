@@ -35,6 +35,22 @@ class PermissionSeeder extends Seeder
         ['files.view', 'files', 'View file registry'],
         ['files.upload', 'files', 'Upload files'],
         ['files.delete', 'files', 'Delete files'],
+        // Academic structure & curriculum (Phase 3)
+        ['academic_years.view', 'academic', 'View academic years and terms'],
+        ['academic_years.manage', 'academic', 'Manage academic years, terms, calendar'],
+        ['faculties.view', 'academic', 'View faculties'],
+        ['faculties.manage', 'academic', 'Manage faculties'],
+        ['departments.view', 'academic', 'View departments'],
+        ['departments.manage', 'academic', 'Manage departments'],
+        ['programs.view', 'academic', 'View programs'],
+        ['programs.manage', 'academic', 'Manage programs'],
+        ['classes.view', 'academic', 'View classes and sections'],
+        ['classes.manage', 'academic', 'Manage classes and sections'],
+        ['subjects.view', 'academic', 'View subjects'],
+        ['subjects.manage', 'academic', 'Manage subjects and curriculum mapping'],
+        ['curricula.view', 'academic', 'View curricula and grading scales'],
+        ['curricula.manage', 'academic', 'Manage curricula, versions, grading scales'],
+        ['academic.report', 'academic', 'View academic reports'],
     ];
 
     public function run(): void

@@ -10,7 +10,7 @@
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | ⬜ Not started |
-| 3 | Academic & curriculum engine | ⬜ Not started |
+| 3 | Academic & curriculum engine | 🟡 Full schema (27 tables) + models + reference seeders + permissions done; admin CRUD UI and model relations pending |
 | 4 | Admission & SIS | ⬜ Not started |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
@@ -82,8 +82,23 @@
   gates, scoped visibility, cross-campus denial, self-edit denial,
   cross-institution denial, create/update/audit. **34/34 tests pass.**
 
+- Academic engine schema (Phase 3, migration `2026_11_30_000003`, verified on
+  MySQL + SQLite): academic_years/terms/calendar_events, education_levels,
+  faculties, departments, shifts, curricula/curriculum_versions,
+  subject_categories/groups, subjects, groups, subject_combinations(+items),
+  subject_prerequisites, curriculum_subjects, programs, classes, sections,
+  assessment_schemes/components, grading_scales/versions/rules,
+  promotion/graduation policies. 27 ULID-keyed models generated.
+- Reference seeders: 6 education levels, 5 curricula (nctb, cambridge,
+  edexcel, ib, university), 7 subject categories, 3 subject groups.
+- 15 new `academic.*`/`curricula.*` permissions seeded.
+- Phase 3 integrity tests: full chain creation, unique constraints,
+  seeded reference data. **37/37 tests pass.**
+
 ## Known limitations / next tasks
 
+- Phase 3 models currently expose fillable/casts only — Eloquent relations
+  and admin CRUD UI for academic entities are the immediate next work.
 - OTP verification, TOTP 2FA enrollment, `user_sessions` registry writes,
   and device revocation UI deferred (schema exists; wire when portals land).
 - Campus scope enforced for campuses/buildings/rooms/users; other modules
@@ -101,6 +116,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 34 passed
+php artisan test           # 37 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
