@@ -1,0 +1,127 @@
+@extends('layouts.app')
+
+@section('title', __('portal.sms.title').' — '.config('app.name'))
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h4 mb-0">{{ __('portal.sms.title') }}</h1>
+</div>
+
+@if (session('success'))
+    <div class="alert alert-success py-2">{{ session('success') }}</div>
+@endif
+@if (session('error'))
+    <div class="alert alert-danger py-2">{{ session('error') }}</div>
+@endif
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent fw-semibold">{{ __('portal.sms.providers') }}</div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{{ __('portal.sms.col_provider') }}</th>
+                            <th>{{ __('portal.sms.col_status') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($providers as $p)
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ $p['label'] }}</div>
+                                    <div class="small text-muted">{{ $p['key'] }}</div>
+                                </td>
+                                <td>
+                                    @if($p['active'])<span class="badge bg-primary">{{ __('portal.sms.active_provider') }}</span>@endif
+                                    @if($p['configured'])
+                                        <span class="badge bg-success">{{ __('portal.sms.configured') }}</span>
+                                    @else
+                                        <span class="badge bg-danger">{{ __('portal.sms.not_configured') }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <small class="text-muted">{{ __('portal.sms.env_hint') }}</small>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent fw-semibold">{{ __('portal.sms.test_send') }}</div>
+            <div class="card-body">
+                <p class="small text-muted">{{ __('portal.sms.balance') }}: <strong>{{ $balance !== null ? $balance : '—' }}</strong></p>
+                <form method="POST" action="{{ route('admin.sms.test') }}">
+                    @csrf
+                    <div class="mb-2">
+                        <label class="form-label small">{{ __('portal.sms.to') }}</label>
+                        <input type="text" name="to" class="form-control form-control-sm" placeholder="01XXXXXXXXX" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">{{ __('portal.sms.message') }}</label>
+                        <textarea name="message" class="form-control form-control-sm" rows="3" required maxlength="1000"></textarea>
+                    </div>
+                    <button class="btn btn-sm btn-primary">{{ __('portal.sms.send_test') }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-transparent fw-semibold">{{ __('portal.sms.logs') }}</div>
+    <div class="card-body p-0">
+        <form method="GET" class="d-flex gap-2 p-3 border-bottom">
+            <select name="status" class="form-select form-select-sm" style="max-width:160px">
+                <option value="">{{ __('portal.sms.all_statuses') }}</option>
+                @foreach(['queued','sent','delivered','failed'] as $s)
+                    <option value="{{ $s }}" @selected(request('status')===$s)>{{ $s }}</option>
+                @endforeach
+            </select>
+            <select name="purpose" class="form-select form-select-sm" style="max-width:160px">
+                <option value="">{{ __('portal.sms.all_purposes') }}</option>
+                @foreach(['otp','transactional','promotional'] as $p)
+                    <option value="{{ $p }}" @selected(request('purpose')===$p)>{{ $p }}</option>
+                @endforeach
+            </select>
+            <button class="btn btn-sm btn-outline-secondary">Filter</button>
+        </form>
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>{{ __('portal.sms.col_recipient') }}</th>
+                    <th>{{ __('portal.sms.col_body') }}</th>
+                    <th>{{ __('portal.sms.col_provider') }}</th>
+                    <th>{{ __('portal.sms.col_purpose') }}</th>
+                    <th>{{ __('portal.sms.col_status') }}</th>
+                    <th>{{ __('portal.sms.col_sent') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($logs as $log)
+                    <tr>
+                        <td class="small font-monospace">{{ $log->recipient }}</td>
+                        <td class="small text-break" style="max-width:280px">{{ \Illuminate\Support\Str::limit($log->body, 80) }}</td>
+                        <td class="small">{{ $log->provider }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ $log->purpose ?? '—' }}</span></td>
+                        <td><span class="badge bg-{{ ['sent'=>'success','delivered'=>'success','queued'=>'warning text-dark','failed'=>'danger'][$log->status] ?? 'secondary' }}">{{ $log->status }}</span>
+                            @if($log->error)<div class="small text-danger">{{ \Illuminate\Support\Str::limit($log->error, 60) }}</div>@endif</td>
+                        <td class="small">{{ $log->sent_at?->format('d M H:i') ?? '—' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="text-center text-muted py-4">{{ __('portal.sms.no_logs') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if($logs->hasPages())
+        <div class="card-footer bg-transparent">{{ $logs->links() }}</div>
+    @endif
+</div>
+@endsection

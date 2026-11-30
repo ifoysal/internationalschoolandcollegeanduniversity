@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\SmsLog;
+use App\Services\Sms\SmsFactory;
+use App\Services\Sms\SmsService;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+
+/**
+ * Queued SMS send with exponential backoff. The SmsLog row is created
+ * upfront (status=queued) by SmsService::queue(); this job performs the
+ * provider call and updates it.
+ */
+class SendSmsJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public int $tries = 3;
+
+    /** @var array<int, int> */
+    public array $backoff = [10, 60, 300];
+
+    public function __construct(public SmsLog $smsLog) {}
+
+    public function handle(SmsService $sms): void
+    {
+        $provider = SmsFactory::make($this->smsLog->provider);
+        $message = new \App\Services\Sms\DTO\SmsMessage(
+            to: $this->smsLog->recipient,
+            body: $this->smsLog->body,
+            reference: (string) $this->smsLog->id,
+        );
+
+        try {
+            $result = $provider->send($message);
+        } catch (\Throwable $e) {
+            $this->smsLog->update([
+                'status' => 'failed',
+                'error' => \Illuminate\Support\Str::limit($e->getMessage(), 500),
+            ]);
+            throw $e;
+        }
+
+        $this->smsLog->update([
+            'status' => $result->success ? 'sent' : 'failed',
+            'provider_message_id' => $result->providerMessageId,
+            'error' => $result->success ? null : \Illuminate\Support\Str::limit((string) $result->error, 500),
+            'sent_at' => $result->success ? now() : null,
+        ]);
+    }
+}

@@ -334,7 +334,7 @@ class DemoDataSeeder extends Seeder
         $female = ['Fatema', 'Ayesha', 'Nusrat', 'Tasnim', 'Ruma', 'Shaila', 'Farhana', 'Naznin', 'Tahmina', 'Priya', 'Ishrat', 'Sharmin', 'Laila', 'Reshma', 'Sonia', 'Tania', 'Meherun', 'Afroza', 'Jannat', 'Runa'];
         $last = ['Ahmed', 'Khan', 'Islam', 'Rahman', 'Hossain', 'Ali', 'Chowdhury', 'Uddin', 'Mia', 'Akter', 'Begum', 'Sultana', 'Khatun', 'Akhter', 'Jahan', 'Ara', 'Binte', 'Momin', 'Sarker', 'Das'];
 
-        $mkUser = function (string $first, string $lastName, ?string $roleKey, string $phone) {
+        $mkUser = function (string $first, string $lastName, ?string $roleKey, string $phone) use ($roles) {
             $user = User::firstOrCreate(
                 ['institution_id' => $this->institution->id, 'phone' => $phone],
                 ['password' => Hash::make('password'), 'status' => 'active', 'must_change_password' => false]

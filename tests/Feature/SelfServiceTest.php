@@ -679,4 +679,67 @@ class SelfServiceTest extends TestCase
         $this->actingAs($user)->get('/dashboard')
             ->assertRedirect(route('self.dashboard'));
     }
+
+    public function test_user_sees_targeted_notices_and_can_mark_read(): void
+    {
+        $user = $this->makeUser('student');
+
+        $notice = \App\Models\Notice::create([
+            'institution_id' => $this->institution->id,
+            'campus_id' => $this->campus->id,
+            'title' => 'Exam schedule released',
+            'body' => 'Final exams start next week.',
+            'audience' => 'students',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+        \App\Models\NoticeRecipient::create([
+            'notice_id' => $notice->id, 'user_id' => $user->id,
+        ]);
+
+        // Unpublished / future notice must not leak even with a recipient row.
+        $draft = \App\Models\Notice::create([
+            'institution_id' => $this->institution->id,
+            'campus_id' => $this->campus->id,
+            'title' => 'Secret draft',
+            'body' => 'Not yet public.',
+            'audience' => 'students',
+            'status' => 'draft',
+        ]);
+        \App\Models\NoticeRecipient::create([
+            'notice_id' => $draft->id, 'user_id' => $user->id,
+        ]);
+
+        // A notice for someone else stays hidden.
+        $other = \App\Models\Notice::create([
+            'institution_id' => $this->institution->id,
+            'campus_id' => $this->campus->id,
+            'title' => 'Staff only memo',
+            'body' => 'Internal note.',
+            'audience' => 'staff',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+        \App\Models\NoticeRecipient::create([
+            'notice_id' => $other->id, 'user_id' => $this->makeUser('staff')->id,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('Exam schedule released');
+        $response->assertDontSee('Secret draft');
+        $response->assertDontSee('Staff only memo');
+
+        $notices = $response->viewData('data')['notices'];
+        $this->assertCount(1, $notices);
+        $this->assertNull($notices[0]->read_at);
+
+        $this->actingAs($user)->post(route('self.notices.read'))
+            ->assertRedirect(route('self.dashboard'));
+
+        $this->assertNotNull(
+            \App\Models\NoticeRecipient::where('notice_id', $notice->id)
+                ->where('user_id', $user->id)->value('read_at')
+        );
+    }
 }

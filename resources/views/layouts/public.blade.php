@@ -212,9 +212,6 @@
                     @endif
                     <hr>
                     <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm w-100 mb-2">{{ __('site.utility.apply') }}</a>
-                    <a href="{{ route('public.access') }}" class="btn btn-outline-light btn-sm w-100 mb-2">{{ __('site.utility.portals') }}</a>
-                    <a href="{{ route('locale.switch', $otherLocale) }}" class="btn btn-outline-light btn-sm w-100 mb-2" hreflang="{{ $otherLocale }}">{{ $otherLocaleLabel }}</a>
-                    <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm w-100">{{ __('site.utility.staff_login') }}</a>
                 </div>
             </div>
         </div>

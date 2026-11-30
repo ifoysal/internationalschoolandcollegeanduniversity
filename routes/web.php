@@ -167,6 +167,11 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
+// ---------- Payment gateway callbacks (public; verified server-side) ----------
+Route::match(['get', 'post'], '/payments/callback/{gateway}', [\App\Http\Controllers\Payment\PaymentCallbackController::class, 'handle'])
+    ->middleware('throttle:60,1')
+    ->name('payments.callback');
+
 Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active'])->group(function () {
     Route::get('/change-password', [PasswordController::class, 'edit'])
         ->name('password.change');
@@ -177,6 +182,16 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         ->name('security.edit');
     Route::put('/security', [\App\Http\Controllers\Auth\SecurityController::class, 'update'])
         ->name('security.update');
+
+    // Online payments (invoice checkout via configured gateways).
+    Route::prefix('payments')->name('payments.')->group(function () {
+        Route::get('/gateways', [\App\Http\Controllers\Payment\PaymentApiController::class, 'gateways'])->name('gateways');
+        Route::post('/initiate', [\App\Http\Controllers\Payment\PaymentApiController::class, 'initiate'])
+            ->middleware('throttle:20,1')->name('initiate');
+        Route::get('/status/{transaction}', [\App\Http\Controllers\Payment\PaymentApiController::class, 'status'])->name('status');
+        Route::post('/verify', [\App\Http\Controllers\Payment\PaymentApiController::class, 'verify'])->name('verify');
+        Route::get('/result/{transaction}', [\App\Http\Controllers\Payment\PaymentResultController::class, 'show'])->name('result');
+    });
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
@@ -876,6 +891,15 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/webhooks/{endpoint}/edit', [WebhookEndpointController::class, 'edit'])->name('webhooks.edit');
             Route::put('/webhooks/{endpoint}', [WebhookEndpointController::class, 'update'])->name('webhooks.update');
             Route::delete('/webhooks/{endpoint}', [WebhookEndpointController::class, 'destroy'])->name('webhooks.destroy');
+
+            // Payment gateways + SMS providers.
+            Route::get('/payment-gateways', [\App\Http\Controllers\Admin\PaymentGatewayAdminController::class, 'index'])->name('payment-gateways.index');
+            Route::post('/payment-gateways/{gateway}/toggle', [\App\Http\Controllers\Admin\PaymentGatewayAdminController::class, 'toggle'])->name('payment-gateways.toggle');
+            Route::post('/payment-transactions/{transaction}/verify', [\App\Http\Controllers\Admin\PaymentGatewayAdminController::class, 'verify'])->name('payment-transactions.verify');
+            Route::post('/payment-transactions/{transaction}/cancel', [\App\Http\Controllers\Admin\PaymentGatewayAdminController::class, 'cancel'])->name('payment-transactions.cancel');
+            Route::post('/payment-transactions/{transaction}/refund', [\App\Http\Controllers\Admin\PaymentGatewayAdminController::class, 'refund'])->name('payment-transactions.refund');
+            Route::get('/sms', [\App\Http\Controllers\Admin\SmsAdminController::class, 'index'])->name('sms.index');
+            Route::post('/sms/test', [\App\Http\Controllers\Admin\SmsAdminController::class, 'sendTest'])->name('sms.test');
         });
         Route::middleware('permission:reports.view')->group(function () {
             Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');

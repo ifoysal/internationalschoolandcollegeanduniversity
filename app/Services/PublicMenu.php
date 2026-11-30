@@ -27,7 +27,8 @@ class PublicMenu
     public static function forLocation(string $location): ?Collection
     {
         $locale = app()->getLocale();
-        $key = "public.menu.{$location}.{$locale}";
+        $institutionId = self::institutionId();
+        $key = "public.menu.{$location}.{$locale}.{$institutionId}";
 
         $cached = Cache::remember(
             $key,
@@ -50,17 +51,34 @@ class PublicMenu
 
     public static function flush(): void
     {
+        $institutionIds = \App\Models\Institution::query()->pluck('id')
+            ->push(self::institutionId() ?? 'none')
+            ->push('none')
+            ->unique();
+
         foreach (self::LOCATIONS as $location) {
             foreach (self::LOCALES as $locale) {
-                Cache::forget("public.menu.{$location}.{$locale}");
+                foreach ($institutionIds as $institutionId) {
+                    Cache::forget("public.menu.{$location}.{$locale}.{$institutionId}");
+                }
             }
         }
     }
 
+    private static function institutionId(): ?string
+    {
+        return \App\Models\Institution::first()?->id;
+    }
+
     private static function resolve(string $location, string $locale): ?Collection
     {
+        $institutionId = self::institutionId();
+
         $menu = CmsMenu::where('location', $location)
             ->where('is_active', true)
+            ->where(fn ($q) => $q->where('institution_id', $institutionId)->orWhereNull('institution_id'))
+            ->orderBy('sort_order')
+            ->orderBy('created_at')
             ->with(['items' => fn ($q) => $q->whereNull('parent_id')->orderBy('sort_order'),
                     'items.children' => fn ($q) => $q->orderBy('sort_order')])
             ->first();

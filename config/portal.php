@@ -246,6 +246,8 @@ return [
                 ['key' => 'portal.nav.system', 'items' => [
                     ['label' => 'portal.nav.settings', 'route' => 'admin.settings.index', 'permission' => 'institution.manage', 'icon' => 'gear', 'match' => 'admin.settings.*'],
                     ['label' => 'portal.nav.webhooks', 'route' => 'admin.webhooks.index', 'permission' => 'integrations.manage', 'icon' => 'broadcast', 'match' => 'admin.webhooks.*'],
+                    ['label' => 'portal.nav.payment_gateways', 'route' => 'admin.payment-gateways.index', 'permission' => 'integrations.manage', 'icon' => 'credit-card', 'match' => 'admin.payment-gateways.*|admin.payment-transactions.*'],
+                    ['label' => 'portal.nav.sms', 'route' => 'admin.sms.index', 'permission' => 'integrations.manage', 'icon' => 'chat-dots', 'match' => 'admin.sms.*'],
                 ]],
             ],
         ],
