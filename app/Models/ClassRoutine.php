@@ -10,8 +10,9 @@ class ClassRoutine extends UlidModel
 
     protected $guarded = [];
 
-    protected function casts(): array
-    {
-        return ['credits_earned' => 'decimal:1'];
-    }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
+    public function academicYear(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(AcademicYear::class); }
+    public function section(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Section::class); }
+    public function periods(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(RoutinePeriod::class, "routine_id"); }
 }

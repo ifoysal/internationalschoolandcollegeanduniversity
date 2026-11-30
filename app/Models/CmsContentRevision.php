@@ -22,8 +22,7 @@ class CmsContentRevision extends UlidModel
     protected function casts(): array
     {
         return [
-            'snapshot' => 'array', 'version_no' => 'integer', 'created_at' => 'datetime',
-        ];
+            'snapshot' => 'array', 'version_no' => 'integer', 'created_at' => 'datetime'];
     }
 
     public function editor(): BelongsTo

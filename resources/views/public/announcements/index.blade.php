@@ -1,13 +1,16 @@
 @extends('layouts.public')
 
-@section('title', 'Notices & News — '.($institution?->name_en ?? config('app.name')))
+@section('title', __('site.pages.announcements.title').' — '.($institution?->name_en ?? config('app.name')))
+
+@section('meta_description', __('site.pages.announcements.subtitle'))
 
 @section('content')
+@php $bn = app()->getLocale() === 'bn'; @endphp
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / Notices</div>
-        <h1>Notices &amp; News</h1>
-        <p class="mb-0 opacity-75">Official announcements, circulars and news from the institution.</p>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.pages.home') }}</a> / {{ __('site.pages.announcements.title') }}</div>
+        <h1>{{ __('site.pages.announcements.title') }}</h1>
+        <p class="mb-0 opacity-75">{{ __('site.pages.announcements.subtitle') }}</p>
     </div>
 </section>
 
@@ -21,17 +24,17 @@
                 </div>
                 <div class="flex-grow-1">
                     <a href="{{ route('public.announcements.show', $item) }}" class="site-card-title text-decoration-none fs-5">
-                        {{ $item->title }}
+                        {{ $bn && $item->title_bn ? $item->title_bn : $item->title }}
                     </a>
-                    @if ($item->title_bn)<div class="text-muted small">{{ $item->title_bn }}</div>@endif
+                    @if (!$bn && $item->title_bn)<div class="text-muted small">{{ $item->title_bn }}</div>@endif
                     <div class="mt-1">
                         <span class="type-badge bg-success-subtle text-success">{{ ucfirst($item->type) }}</span>
-                        @if ($item->campus)<span class="text-muted small ms-2">{{ $item->campus->name_en }}</span>@endif
+                        @if ($item->campus)<span class="text-muted small ms-2">{{ $bn && $item->campus->name_bn ? $item->campus->name_bn : $item->campus->name_en }}</span>@endif
                     </div>
                 </div>
             </div>
         @empty
-            <div class="text-center text-muted py-5">No notices published yet.</div>
+            <div class="text-center text-muted py-5">{{ __('site.pages.announcements.empty') }}</div>
         @endforelse
 
         @if ($announcements->hasPages())

@@ -18,6 +18,7 @@
     <link rel="alternate" hreflang="en" href="{{ url()->current() }}">
     <link rel="alternate" hreflang="bn" href="{{ route('locale.switch', 'bn') }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}">
+    @stack('jsonld')
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}">

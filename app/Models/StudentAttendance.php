@@ -10,8 +10,7 @@ class StudentAttendance extends UlidModel
 
     protected $guarded = [];
 
-    protected function casts(): array
-    {
-        return ['credits_earned' => 'decimal:1'];
-    }
+
+    public function session(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(AttendanceSession::class, "session_id"); }
+    public function enrollment(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(StudentEnrollment::class, "enrollment_id"); }
 }

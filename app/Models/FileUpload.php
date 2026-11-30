@@ -15,15 +15,13 @@ class FileUpload extends UlidModel
 
     protected $fillable = [
         'uploader_id', 'disk', 'path', 'original_name', 'mime_type',
-        'size_bytes', 'checksum', 'visibility', 'meta',
-    ];
+        'size_bytes', 'checksum', 'visibility', 'meta'];
 
     protected function casts(): array
     {
         return [
             'size_bytes' => 'integer',
-            'meta' => 'array',
-        ];
+            'meta' => 'array'];
     }
 
     public function uploader(): BelongsTo

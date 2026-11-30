@@ -23,14 +23,12 @@ class CampusVisitRequest extends UlidModel
         self::STATUS_SCHEDULED,
         self::STATUS_COMPLETED,
         self::STATUS_CANCELLED,
-        self::STATUS_NO_SHOW,
-    ];
+        self::STATUS_NO_SHOW];
 
     protected $fillable = [
         'institution_id', 'campus_id', 'name', 'email', 'phone',
         'guardian_name', 'preferred_date', 'preferred_time', 'party_size',
-        'message', 'status', 'handled_by', 'admin_notes',
-    ];
+        'message', 'status', 'handled_by', 'admin_notes'];
 
     protected function casts(): array
     {

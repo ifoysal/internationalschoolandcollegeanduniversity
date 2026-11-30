@@ -8,8 +8,4 @@ class SubjectGroup extends UlidModel
 
     protected $fillable = ['name_en', 'name_bn'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

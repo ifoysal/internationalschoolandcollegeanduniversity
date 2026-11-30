@@ -2,6 +2,8 @@
 
 @section('title', __('site.inquiry.visit_title').' — '.($institution?->name_en ?? config('app.name')))
 
+@section('meta_description', __('site.inquiry.visit_subtitle'))
+
 @section('content')
 <section class="site-page-hero">
     <div class="container">

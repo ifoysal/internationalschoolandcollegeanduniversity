@@ -22,8 +22,7 @@ class CmsLeadershipMessage extends UlidModel
     protected function casts(): array
     {
         return [
-            'published_at' => 'datetime', 'expires_at' => 'datetime',
-        ];
+            'published_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     public function institution(): BelongsTo

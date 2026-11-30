@@ -108,18 +108,32 @@ return [
                     ['label' => 'portal.nav.campuses', 'route' => 'admin.campuses.index', 'permission' => 'campus.view', 'icon' => 'building', 'match' => 'admin.campuses.*'],
                     ['label' => 'portal.nav.users', 'route' => 'admin.users.index', 'permission' => 'users.view', 'icon' => 'people', 'match' => 'admin.users.*'],
                 ]],
+                ['key' => 'portal.nav.people', 'items' => [
+                    ['label' => 'portal.nav.employees', 'route' => 'admin.employees.index', 'permission' => 'employees.view', 'icon' => 'person-badge', 'match' => 'admin.employees.*'],
+                    ['label' => 'portal.nav.designations', 'route' => 'admin.designations.index', 'permission' => 'employees.view', 'icon' => 'award', 'match' => 'admin.designations.*'],
+                    ['label' => 'portal.nav.teacher_assignments', 'route' => 'admin.teacher-assignments.index', 'permission' => 'teaching.view', 'icon' => 'person-workspace', 'match' => 'admin.teacher-assignments.*'],
+                ]],
                 ['key' => 'portal.nav.students', 'items' => [
-                    ['label' => 'portal.nav.students', 'route' => 'admin.students.index', 'permission' => 'students.view', 'icon' => 'mortarboard', 'match' => ['admin.students.*', 'admin.enrollments.*']],
-                    ['label' => 'portal.nav.admissions', 'route' => 'admin.admission-sessions.index', 'permission' => 'admissions.view', 'icon' => 'clipboard-check', 'match' => 'admin.admission-*'],
+                    ['label' => 'portal.nav.students', 'route' => 'admin.students.index', 'permission' => 'students.view', 'icon' => 'mortarboard', 'match' => 'admin.students.*'],
+                    ['label' => 'portal.nav.enrollments', 'route' => 'admin.enrollments.index', 'permission' => 'students.view', 'icon' => 'card-checklist', 'match' => 'admin.enrollments.*'],
+                    ['label' => 'portal.nav.admissions', 'route' => 'admin.admission-sessions.index', 'permission' => 'admissions.view', 'icon' => 'clipboard-check', 'match' => 'admin.admission-sessions.*', 'children' => [
+                        ['label' => 'portal.nav.applications', 'route' => 'admin.admission-applications.index', 'permission' => 'admissions.view', 'match' => 'admin.admission-applications.*'],
+                    ]],
                 ]],
                 ['key' => 'portal.nav.academic', 'items' => [
                     ['label' => 'portal.nav.academic_years', 'route' => 'admin.academic-years.index', 'permission' => 'academic_years.view', 'icon' => 'calendar3', 'match' => 'admin.academic-years.*'],
                     ['label' => 'portal.nav.faculties', 'route' => 'admin.faculties.index', 'permission' => 'faculties.view', 'icon' => 'diagram-3', 'match' => 'admin.faculties.*'],
                     ['label' => 'portal.nav.departments', 'route' => 'admin.departments.index', 'permission' => 'departments.view', 'icon' => 'buildings', 'match' => 'admin.departments.*'],
                     ['label' => 'portal.nav.programs', 'route' => 'admin.programs.index', 'permission' => 'programs.view', 'icon' => 'journal-bookmark', 'match' => 'admin.programs.*'],
-                    ['label' => 'portal.nav.classes', 'route' => 'admin.classes.index', 'permission' => 'classes.view', 'icon' => 'easel', 'match' => ['admin.classes.*', 'admin.sections.*', 'admin.shifts.*']],
+                    ['label' => 'portal.nav.classes', 'route' => 'admin.classes.index', 'permission' => 'classes.view', 'icon' => 'easel', 'match' => 'admin.classes.*', 'children' => [
+                        ['label' => 'portal.nav.sections', 'route' => 'admin.sections.index', 'permission' => 'classes.view', 'match' => 'admin.sections.*'],
+                        ['label' => 'portal.nav.shifts', 'route' => 'admin.shifts.index', 'permission' => 'classes.view', 'match' => 'admin.shifts.*'],
+                    ]],
                     ['label' => 'portal.nav.subjects', 'route' => 'admin.subjects.index', 'permission' => 'subjects.view', 'icon' => 'book', 'match' => 'admin.subjects.*'],
-                    ['label' => 'portal.nav.curricula', 'route' => 'admin.curricula.index', 'permission' => 'curricula.view', 'icon' => 'backpack', 'match' => ['admin.curricula.*', 'admin.grading-scales.*', 'admin.assessment-schemes.*']],
+                    ['label' => 'portal.nav.curricula', 'route' => 'admin.curricula.index', 'permission' => 'curricula.view', 'icon' => 'backpack', 'match' => 'admin.curricula.*', 'children' => [
+                        ['label' => 'portal.nav.grading_scales', 'route' => 'admin.grading-scales.index', 'permission' => 'curricula.view', 'match' => 'admin.grading-scales.*'],
+                        ['label' => 'portal.nav.assessment_schemes', 'route' => 'admin.assessment-schemes.index', 'permission' => 'curricula.view', 'match' => 'admin.assessment-schemes.*'],
+                    ]],
                     ['label' => 'portal.nav.policies', 'route' => 'admin.policies.index', 'permission' => 'programs.view', 'icon' => 'file-earmark-text', 'match' => 'admin.policies.*'],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
@@ -130,6 +144,7 @@ return [
                     ['label' => 'portal.nav.menus', 'route' => 'admin.menus.index', 'permission' => 'website.menus.manage', 'icon' => 'list-nested', 'match' => 'admin.menus.*'],
                     ['label' => 'portal.nav.media', 'route' => 'admin.media.index', 'permission' => 'website.media.manage', 'icon' => 'images', 'match' => 'admin.media.*'],
                     ['label' => 'portal.nav.inquiries', 'route' => 'admin.inquiries.index', 'permission' => 'website.inquiries.view', 'icon' => 'chat-left-text', 'match' => 'admin.inquiries.*'],
+                    ['label' => 'portal.nav.events', 'route' => 'admin.events.index', 'permission' => 'website.events.manage', 'icon' => 'calendar-event', 'match' => 'admin.events.*'],
                     ['label' => 'portal.nav.visit_requests', 'route' => 'admin.visit-requests.index', 'permission' => 'website.visits.manage', 'icon' => 'calendar2-check', 'match' => 'admin.visit-requests.*'],
                 ]],
             ],

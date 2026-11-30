@@ -13,8 +13,7 @@ class Announcement extends UlidModel
     protected $fillable = [
         'institution_id', 'campus_id', 'academic_year_id', 'type',
         'slug', 'title', 'title_bn', 'body', 'body_bn', 'status',
-        'published_at', 'created_by',
-    ];
+        'published_at', 'created_by'];
 
     protected function casts(): array
     {

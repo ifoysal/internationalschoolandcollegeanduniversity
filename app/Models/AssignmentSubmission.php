@@ -12,6 +12,6 @@ class AssignmentSubmission extends UlidModel
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'marks' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['submitted_at' => 'datetime', 'marks' => 'decimal:2'];
     }
 }

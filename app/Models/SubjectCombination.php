@@ -8,8 +8,4 @@ class SubjectCombination extends UlidModel
 
     protected $fillable = ['group_id', 'name'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

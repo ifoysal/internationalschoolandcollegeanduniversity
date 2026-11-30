@@ -8,10 +8,6 @@ class GradingScale extends UlidModel
 
     protected $fillable = ['name', 'curriculum_version_id'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 
     public function versions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

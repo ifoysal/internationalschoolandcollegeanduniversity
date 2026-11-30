@@ -12,6 +12,6 @@ class StudentExamResult extends UlidModel
 
     protected function casts(): array
     {
-        return ['total_marks' => 'decimal:2', 'gpa' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['total_marks' => 'decimal:2', 'gpa' => 'decimal:2'];
     }
 }

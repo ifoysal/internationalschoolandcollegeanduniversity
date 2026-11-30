@@ -12,6 +12,6 @@ class ExamAssessmentComponent extends UlidModel
 
     protected function casts(): array
     {
-        return ['max_marks' => 'decimal:2', 'pass_marks' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['max_marks' => 'decimal:2', 'pass_marks' => 'decimal:2'];
     }
 }

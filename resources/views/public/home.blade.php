@@ -1,6 +1,31 @@
 @extends('layouts.public')
 
 @section('title', ($institution?->name_en ?? config('app.name')).' — Official Website')
+@section('meta_description', $institution?->tagline ?? 'Official website of '.($institution?->name_en ?? config('app.name')).'. Programs, campuses, admissions and notices.')
+
+@push('jsonld')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@graph' => [
+        [
+            '@type' => 'EducationalOrganization',
+            '@id' => url('/').'#org',
+            'name' => $institution?->name_en ?? config('app.name'),
+            'alternateName' => $institution?->name_bn,
+            'url' => url('/'),
+            'logo' => $institution?->logo_url,
+        ],
+        [
+            '@type' => 'WebSite',
+            '@id' => url('/').'#website',
+            'url' => url('/'),
+            'name' => $institution?->name_en ?? config('app.name'),
+            'publisher' => ['@id' => url('/').'#org'],
+            'inLanguage' => ['en', 'bn'],
+        ],
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
 
 @section('content')
 @if ($homepageSections->isNotEmpty())

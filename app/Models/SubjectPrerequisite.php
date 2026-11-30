@@ -8,8 +8,4 @@ class SubjectPrerequisite extends UlidModel
 
     protected $fillable = ['subject_id', 'prerequisite_subject_id', 'min_grade'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

@@ -8,8 +8,4 @@ class EducationLevel extends UlidModel
 
     protected $fillable = ['code', 'name_en', 'name_bn', 'category'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

@@ -9,8 +9,7 @@ class UserRole extends UlidModel
 {
 
     protected $fillable = [
-        'user_id', 'role_id', 'campus_id', 'department_id', 'starts_on', 'ends_on',
-    ];
+        'user_id', 'role_id', 'campus_id', 'department_id', 'starts_on', 'ends_on'];
 
     protected function casts(): array
     {

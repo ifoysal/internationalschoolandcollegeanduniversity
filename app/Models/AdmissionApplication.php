@@ -10,8 +10,7 @@ class AdmissionApplication extends UlidModel
 
     public const STATUSES = [
         'submitted', 'under_review', 'shortlisted', 'approved',
-        'rejected', 'offered', 'waitlisted', 'enrolled', 'withdrawn',
-    ];
+        'rejected', 'offered', 'waitlisted', 'enrolled', 'withdrawn'];
 
     protected $table = 'admission_applications';
 

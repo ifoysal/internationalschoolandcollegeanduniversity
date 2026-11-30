@@ -8,11 +8,11 @@
 | 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
 | 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 Pages/menus/sections/media/revisions done; documents/FAQs/testimonials/banners/approvals UI pending |
-| 4 | Institutional public pages (home, about, academics, programs, campuses) | ⬜ |
-| 5 | Admission conversion (inquiries, leads, visits, tracking) | ⬜ |
+| 4 | Institutional public pages (home, about, academics, programs, campuses) | ✅ Core pages localized EN/BN; home builder-driven |
+| 5 | Admission conversion (inquiries, leads, visits, tracking) | 🟡 Public inquiry + visit capture, admin triage/assignment done; inquiry→application handoff pending |
 | 6 | Student/parent access center (service directory) | ⬜ |
-| 7 | News, events, resources, gallery, FAQs | ⬜ |
-| 8 | SEO, structured data, sitemap, robots, performance | ⬜ |
+| 7 | News, events, resources, gallery, FAQs | ✅ Public pages done (news=announcements, events, gallery, FAQs, resources); admin UIs for documents/faqs/galleries/banners pending |
+| 8 | SEO, structured data, sitemap, robots, performance | 🟡 Sitemap/robots/JSON-LD/meta done; OG images + perf audit pending |
 | 9 | Security, accessibility, privacy, funnel testing | ⬜ |
 | 10 | Production release | ⬜ |
 
@@ -64,8 +64,49 @@
     editor, reason).
   - Admin sidebar: Website group now links CMS Pages, Homepage Sections,
     Menus, Media Library (per-permission, EN+BN labels).
-- Known issue (parallel session, not this work): 2 AdminUserTest failures
-  from in-progress UserRequest phone/email requirement change.
+- Phase 5 v1 (verified — 7/7 PublicInquiryTest pass):
+  - `admission_inquiries` + `campus_visit_requests` tables (migrations 177–178),
+    ULID, bilingual-capable, soft deletes, status enums on models.
+  - Public `/admissions/inquire` (+POST, throttled 10/min, honeypot) and
+    `/admissions/visit` — localized forms, program/campus preselect via slug.
+  - CTAs wired: program detail → inquire (prefilled), campus detail → visit,
+    primary nav "Admissions" item, utility "Request Information", footer links.
+  - Admin `/admin/inquiries` (filter, detail, status workflow, assignment,
+    last_contacted_at, audit-logged) + `/admin/visit-requests` (status +
+    notes); gated by `website.inquiries.*` / `website.visits.manage`;
+    sidebar links added (EN+BN).
+- Phase 8 v1 (verified — 5/5 PublicSeoTest pass):
+  - `GET /sitemap.xml` — dynamic XML: static routes + active programs,
+    campuses, published announcements (limit 200), published CMS pages,
+    with lastmod/changefreq/priority.
+  - `public/robots.txt` — allows public site, disallows /admin /portal
+    /dashboard /login, Sitemap directive from APP_URL.
+  - JSON-LD via `@stack('jsonld')`: home emits EducationalOrganization +
+    WebSite; program → Course; campus → CollegeOrUniversity; announcement →
+    NewsArticle. hreflang en/bn + canonical already in layout.
+  - meta_description added to all public index/detail pages.
+- Phase 7 v1 (verified — 5/5 PublicContentTest pass):
+  - `/faqs` — published+visible FAQs grouped by scope, Bootstrap accordion,
+    FAQPage JSON-LD, bilingual.
+  - `/gallery` + `/gallery/{slug}` — gallery grid with covers/captions,
+    item lightbox links to `/media/{id}`.
+  - `/resources` + `/resources/{slug}/download` — documents grouped by
+    category, `download_count` tracking, draft → 404.
+  - Footer links + sitemap entries added; EN+BN nav labels.
+  - Note: `cms_galleries` has no publish-status columns — all non-deleted
+    galleries are public (flagged for schema revision if moderation needed).
+- Phase 4 v1: inner pages localized — about, programs index/show,
+  campuses index/show, announcements index/show, contact all render
+  bn variants via `site.pages.*` keys; announcement body/title
+  locale-aware; campus names link to detail pages.
+- Phase 7 v2 (verified — 5/5 EventTest pass; full suite 129/129):
+  - `cms_events` table (migration 179): bilingual titles/descriptions/venues,
+    event_type, starts/ends, cover image, publish window, campus scope.
+  - Admin `/admin/events` CRUD under `website.events.manage`, audit-logged,
+    sidebar link added.
+  - Public `/events` + `/events/{slug}` — cards with date/venue/campus,
+    Event JSON-LD, draft/expired → 404, sitemap + footer entries.
+- Full suite green: 129/129 tests pass.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

@@ -11,6 +11,7 @@ return [
         'main' => 'Main navigation',
         'overview' => 'Overview',
         'organization' => 'Organization',
+        'people' => 'People & HR',
         'students' => 'Students & Admissions',
         'academic' => 'Academic',
         'website' => 'Website',
@@ -19,6 +20,15 @@ return [
         'users' => 'Users',
         'students' => 'Students',
         'admissions' => 'Admissions',
+        'applications' => 'Applications',
+        'enrollments' => 'Enrollments',
+        'employees' => 'Employees',
+        'designations' => 'Designations',
+        'teacher_assignments' => 'Teacher Assignments',
+        'sections' => 'Sections',
+        'shifts' => 'Shifts',
+        'grading_scales' => 'Grading Scales',
+        'assessment_schemes' => 'Assessment Schemes',
         'academic_years' => 'Academic Years',
         'faculties' => 'Faculties',
         'departments' => 'Departments',
@@ -35,6 +45,7 @@ return [
         'media' => 'Media Library',
         'inquiries' => 'Admission Inquiries',
         'visit_requests' => 'Visit Requests',
+        'events' => 'Events',
     ],
 
     'topbar' => [
@@ -58,6 +69,37 @@ return [
         'role' => 'Role',
         'campus' => 'Campus',
         'no_portal' => 'General dashboard',
+    ],
+
+    'dashboard' => [
+        'title' => 'Dashboard',
+        'kpi' => [
+            'campuses' => 'Campuses',
+            'active_students' => 'Active students',
+            'employees' => 'Active employees',
+            'announcements' => 'Published announcements',
+            'view' => 'View',
+        ],
+        'attention' => [
+            'title' => 'Needs attention',
+            'pending_admissions' => 'Admission applications awaiting review',
+            'pending_leave' => 'Leave applications awaiting approval',
+            'review' => 'Review',
+        ],
+        'activity' => [
+            'title' => 'Recent activity',
+            'empty' => 'No recent activity.',
+            'by' => 'by',
+        ],
+        'actions' => [
+            'title' => 'Quick actions',
+            'new_student' => 'New student',
+            'new_user' => 'New user',
+            'new_campus' => 'New campus',
+            'new_announcement' => 'New announcement',
+            'empty' => 'No quick actions available for your role.',
+        ],
+        'welcome' => 'Welcome back',
     ],
 
     'auth' => [

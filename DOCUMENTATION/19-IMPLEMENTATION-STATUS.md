@@ -158,6 +158,32 @@
 - Bugfix: user_roles window comparisons now use whereDate — SQLite
   stores 'Y-m-d H:i:s' in date columns which broke string <= comparisons
   (MySQL unaffected but now consistent). Authz caches flushed in tests.
+- Phase 5 schema (migrations 000160, 000175–000179): portal identity,
+  teaching/attendance (designations, employees, teacher_assignments,
+  class_routines/periods, lesson_plans, teaching_materials, homework,
+  assignments/submissions, attendance_sessions + student_attendance +
+  corrections/approvals, employee_attendance, leave types/applications/
+  approvals, attendance devices + import logs) and exams/results
+  (examination_sessions, exam_types, exams, exam_subjects,
+  exam_assessment_components, exam_candidates, mark_entries,
+  mark_submissions, mark_moderations, student_subject_results,
+  student_exam_results, semester_results, result_publications,
+  result_corrections, result_approval_histories, transcript_records).
+  36 ULID models generated; bogus casts cleaned; relations added for
+  the models used by admin UIs.
+- Phase 5 permissions: employees.*, teaching.*, attendance.*,
+  leave.*, exams.*, marks.*, results.* seeded; teacher role expanded.
+- Admin CRUD (Phase 5, batch 1): designations (global, employees.*),
+  employees (campus-scoped, optional user link, dept/designation
+  cascade filters, show page lists teaching assignments), teacher
+  assignments (employee/class/section/subject with campus cascade
+  validation, delete + audit). **AdminPhase5Test.**
+- Attendance sessions: create (campus→section cascade via class,
+  optional subject/teacher), roster view of active enrollments, mark
+  present/absent/late/excused per student (upsert, only enrollments in
+  the session's section accepted), close locks editing. All
+  campus-scope enforced + audit-logged.
+  **136/136 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -180,6 +206,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 86 passed
+php artisan test           # 136 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

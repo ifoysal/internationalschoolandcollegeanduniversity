@@ -23,8 +23,7 @@ class CmsPage extends UlidModel
     protected function casts(): array
     {
         return [
-            'sort_order' => 'integer', 'published_at' => 'datetime', 'expires_at' => 'datetime',
-        ];
+            'sort_order' => 'integer', 'published_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     public function institution(): BelongsTo

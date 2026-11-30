@@ -14,16 +14,14 @@ class AuditLog extends UlidModel
 
     protected $fillable = [
         'actor_id', 'action', 'subject_type', 'subject_id', 'campus_id',
-        'old_values', 'new_values', 'reason', 'request_id', 'ip',
-    ];
+        'old_values', 'new_values', 'reason', 'request_id', 'ip'];
 
     protected function casts(): array
     {
         return [
             'old_values' => 'array',
             'new_values' => 'array',
-            'created_at' => 'datetime',
-        ];
+            'created_at' => 'datetime'];
     }
 
     protected static function booted(): void

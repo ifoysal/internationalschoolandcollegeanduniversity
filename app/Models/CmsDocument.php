@@ -23,8 +23,7 @@ class CmsDocument extends UlidModel
     protected function casts(): array
     {
         return [
-            'size_bytes' => 'integer', 'download_count' => 'integer', 'published_at' => 'datetime', 'expires_at' => 'datetime',
-        ];
+            'size_bytes' => 'integer', 'download_count' => 'integer', 'published_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     public function institution(): BelongsTo

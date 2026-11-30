@@ -8,10 +8,6 @@ class Faculty extends UlidModel
 
     protected $fillable = ['campus_id', 'code', 'name_en', 'name_bn'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
     public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Campus::class);

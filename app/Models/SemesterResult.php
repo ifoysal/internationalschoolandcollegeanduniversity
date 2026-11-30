@@ -12,6 +12,6 @@ class SemesterResult extends UlidModel
 
     protected function casts(): array
     {
-        return ['gpa' => 'decimal:2', 'cgpa' => 'decimal:2', 'credits_earned' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['gpa' => 'decimal:2', 'cgpa' => 'decimal:2', 'credits_earned' => 'decimal:2'];
     }
 }

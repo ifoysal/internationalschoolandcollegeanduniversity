@@ -21,14 +21,12 @@ class AdmissionInquiry extends UlidModel
         self::STATUS_CONTACTED,
         self::STATUS_QUALIFIED,
         self::STATUS_NOT_QUALIFIED,
-        self::STATUS_CONVERTED,
-    ];
+        self::STATUS_CONVERTED];
 
     protected $fillable = [
         'institution_id', 'program_id', 'campus_id', 'education_level_id',
         'name', 'email', 'phone', 'guardian_name', 'message',
-        'source', 'status', 'assigned_to', 'admin_notes', 'last_contacted_at',
-    ];
+        'source', 'status', 'assigned_to', 'admin_notes', 'last_contacted_at'];
 
     protected function casts(): array
     {

@@ -12,6 +12,6 @@ class MarkEntry extends UlidModel
 
     protected function casts(): array
     {
-        return ['marks' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['marks' => 'decimal:2'];
     }
 }

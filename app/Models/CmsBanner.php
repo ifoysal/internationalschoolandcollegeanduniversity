@@ -21,8 +21,7 @@ class CmsBanner extends UlidModel
     protected function casts(): array
     {
         return [
-            'sort_order' => 'integer', 'is_visible' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
-        ];
+            'sort_order' => 'integer', 'is_visible' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
     }
 
     public function institution(): BelongsTo

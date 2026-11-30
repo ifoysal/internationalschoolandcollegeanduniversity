@@ -12,8 +12,7 @@ class Institution extends UlidModel
     use SoftDeletes;
 
     protected $fillable = [
-        'name_en', 'name_bn', 'eiin', 'registration_no', 'logo_path', 'status',
-    ];
+        'name_en', 'name_bn', 'eiin', 'registration_no', 'logo_path', 'status'];
 
     public function campuses(): HasMany
     {

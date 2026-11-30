@@ -20,8 +20,7 @@ class CmsPublicationApproval extends UlidModel
     protected function casts(): array
     {
         return [
-            'decided_at' => 'datetime',
-        ];
+            'decided_at' => 'datetime'];
     }
 
     public function requester(): BelongsTo

@@ -12,6 +12,6 @@ class MarkSubmission extends UlidModel
 
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'credits_earned' => 'decimal:1'];
+        return ['submitted_at' => 'datetime'];
     }
 }

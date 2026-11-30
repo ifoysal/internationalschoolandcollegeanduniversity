@@ -12,6 +12,6 @@ class EmployeeAttendance extends UlidModel
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'credits_earned' => 'decimal:1'];
+        return ['date' => 'date'];
     }
 }

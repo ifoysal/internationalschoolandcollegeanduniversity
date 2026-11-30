@@ -9,8 +9,7 @@ class LoginHistory extends UlidModel
 {
 
     protected $fillable = [
-        'user_id', 'ip', 'user_agent', 'logged_at', 'status', 'reason',
-    ];
+        'user_id', 'ip', 'user_agent', 'logged_at', 'status', 'reason'];
 
     protected function casts(): array
     {

@@ -22,8 +22,7 @@ class CmsTestimonial extends UlidModel
     protected function casts(): array
     {
         return [
-            'is_verified' => 'boolean', 'published_at' => 'datetime', 'expires_at' => 'datetime',
-        ];
+            'is_verified' => 'boolean', 'published_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
     public function institution(): BelongsTo

@@ -8,8 +8,4 @@ class SubjectCombinationItem extends UlidModel
 
     protected $fillable = ['combination_id', 'subject_id'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

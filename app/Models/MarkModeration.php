@@ -12,6 +12,6 @@ class MarkModeration extends UlidModel
 
     protected function casts(): array
     {
-        return ['delta' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['delta' => 'decimal:2'];
     }
 }

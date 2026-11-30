@@ -21,8 +21,7 @@ class CmsFaq extends UlidModel
     protected function casts(): array
     {
         return [
-            'sort_order' => 'integer', 'is_visible' => 'boolean',
-        ];
+            'sort_order' => 'integer', 'is_visible' => 'boolean'];
     }
 
     public function institution(): BelongsTo

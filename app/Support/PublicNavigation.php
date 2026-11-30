@@ -56,6 +56,10 @@ class PublicNavigation
             ['key' => 'nav.contact', 'route' => 'public.contact'],
             ['key' => 'nav.admissions', 'route' => 'public.admissions.inquire'],
             ['key' => 'nav.visit', 'route' => 'public.admissions.visit'],
+            ['key' => 'nav.faqs', 'route' => 'public.faqs'],
+            ['key' => 'nav.gallery', 'route' => 'public.gallery.index'],
+            ['key' => 'nav.events', 'route' => 'public.events.index'],
+            ['key' => 'nav.resources', 'route' => 'public.resources'],
         ];
     }
 }

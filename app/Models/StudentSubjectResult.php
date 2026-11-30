@@ -12,6 +12,6 @@ class StudentSubjectResult extends UlidModel
 
     protected function casts(): array
     {
-        return ['total_marks' => 'decimal:2', 'grade_point' => 'decimal:2', 'credits_earned' => 'decimal:1', 'is_pass' => 'boolean'];
+        return ['total_marks' => 'decimal:2', 'grade_point' => 'decimal:2', 'is_pass' => 'boolean'];
     }
 }

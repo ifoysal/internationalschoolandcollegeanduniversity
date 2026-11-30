@@ -8,10 +8,6 @@ class AssessmentScheme extends UlidModel
 
     protected $fillable = ['curriculum_version_id', 'name'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 
     public function components(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

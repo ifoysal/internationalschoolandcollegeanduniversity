@@ -12,6 +12,6 @@ class Homework extends UlidModel
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'credits_earned' => 'decimal:1'];
+        return ['due_on' => 'date'];
     }
 }

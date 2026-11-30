@@ -12,6 +12,6 @@ class ResultPublication extends UlidModel
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'published_at' => 'datetime', 'credits_earned' => 'decimal:1'];
+        return ['approved_at' => 'datetime', 'published_at' => 'datetime'];
     }
 }

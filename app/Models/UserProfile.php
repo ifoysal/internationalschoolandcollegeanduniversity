@@ -10,8 +10,7 @@ class UserProfile extends UlidModel
 
     protected $fillable = [
         'user_id', 'full_name_en', 'full_name_bn', 'gender',
-        'date_of_birth', 'photo_path', 'preferred_locale',
-    ];
+        'date_of_birth', 'photo_path', 'preferred_locale'];
 
     protected function casts(): array
     {

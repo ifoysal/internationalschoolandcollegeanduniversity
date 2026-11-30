@@ -15,6 +15,6 @@ class Assignment extends UlidModel
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'max_marks' => 'decimal:2', 'credits_earned' => 'decimal:1'];
+        return ['due_on' => 'date', 'max_marks' => 'decimal:2'];
     }
 }

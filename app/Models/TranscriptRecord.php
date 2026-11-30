@@ -12,6 +12,6 @@ class TranscriptRecord extends UlidModel
 
     protected function casts(): array
     {
-        return ['issued_at' => 'datetime', 'credits_earned' => 'decimal:1'];
+        return ['issued_at' => 'datetime'];
     }
 }

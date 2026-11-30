@@ -5,10 +5,10 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 ## Phase 0 — Audit ✅ (this folder)
 
 - Repo audited; verification commands run; findings in `00-EXISTING-PORTAL-AUDIT.md`.
-- ~~59/59 tests~~ → suite now **101/101 passing** after Phase-1 work below.
+- ~~59/59 tests~~ → suite now **132/132 passing** after Phase-1 work below.
 - ~~Migrations 154–159 pending~~ → **all 60 migrations Ran** (verified 2026-11-30).
 
-## Phase 1 — Portal architecture 🟡 (in progress)
+## Phase 1 — Portal architecture ✅ (core complete; formal Policies deferred per module)
 
 | Item | Status | Notes |
 |---|---|---|
@@ -30,14 +30,24 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 | Populate `user_sessions` | 🟡 | written on login; **logout revokes ALL active rows for the user** (documented simplification — session-id matching unreliable across session regenerations; enforcement middleware still pending) |
 | OTP/`user_verifications` service | ⬜ deferred | needs provider decision |
 | 2FA | 🚫 deferred | schema ready |
-| Department scope (`user_department_assignments`, dept FK) | ⬜ | Phase 1b |
-| `employee_profiles` table/model | ⬜ | Phase 6 prerequisite |
-| Policies for Student/Guardian/etc. | ⬜ | per-module phases |
+| Department scope (`user_department_assignments`, dept FK) | ✅ | migration `000160_portal_identity_tables` (user_department_assignments + `user_roles.department_id` FK→departments); `DepartmentScopeService` (explicit grants → else inherit campus scope); wired into `PortalContextService` dept resolution |
+| `employee_profiles` table/model | ✅ via `employees` | parallel work landed canonical `employees`+`designations` (migration 000175); duplicate `employee_profiles` dropped (migration 000179) |
+| Role catalog (~35 roles) | ✅ | `RoleSeeder` extended to 43 system roles with baseline permission bundles; re-seeded in dev DB |
+| Role→dashboard/portal mapping | ✅ | `config/portal.php` `role_dashboards` + admin portal `roles` extended for academic/executive/admission/exam roles |
+| DepartmentScope tests | ✅ | `tests/Feature/DepartmentScopeTest.php` — 6 tests |
+| Policies for Student/Guardian/etc. | 🟡 partial | StudentController/EnrollmentController enforce campus scope via `authorizeStudent`/`assertCampusAllowed` helpers (not formal Policies); formal Policies per module phase |
+| Admin dashboard (real KPIs) | ✅ | `AdminDashboardService` (campus-scoped KPIs: campuses/active students/employees/published announcements, pending admissions+leave attention items, recent audit activity, permission-gated quick actions) + `admin/dashboard.blade.php`; bilingual `portal.dashboard.*` strings |
 | Notification center / global search / tasks | ⬜ | Phase 9 |
 
 ### Phase-1 test additions
 
 `tests/Feature/PortalContextTest.php` — 11 tests: session record/revoke, admin dashboard redirect, portal select visibility (expired grant hidden), role switch + audit + foreign-grant 403, campus switch allow/deny + audit, expired grant inactivity, full password-reset flow.
+`tests/Feature/DepartmentScopeTest.php` — 6 tests: unrestricted/explicit/inherited/empty dept scope, assignment windows, context resolution.
+`tests/Feature/AdminDashboardTest.php` — 3 tests: KPI rendering, campus-scoped counts isolation, permission-filtered quick actions.
+
+### Concurrency note
+
+A parallel workstream landed CMS (migrations 161–174), teaching/attendance/exam-result (175–176), admission-inquiry and campus-visit (177–178) modules plus ~50 new models and ~21 new permissions (`teaching.*`, `attendance.*`, `exams.*`, `marks.*`, `results.*`, `leave.*`, `employees.*`, `website.*`) during Phase 1. RoleSeeder bundles were reconciled against the expanded permission catalog; finance/HR/service role bundles remain minimal until their modules ship.
 
 ## Phase 2 — Shared design system ⬜
 

@@ -10,8 +10,4 @@ class ResultApprovalHistory extends UlidModel
 
     protected $guarded = [];
 
-    protected function casts(): array
-    {
-        return ['credits_earned' => 'decimal:1'];
-    }
 }

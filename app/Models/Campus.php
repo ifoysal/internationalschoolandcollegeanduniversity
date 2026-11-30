@@ -14,8 +14,7 @@ class Campus extends UlidModel
 
     protected $fillable = [
         'institution_id', 'code', 'slug', 'name_en', 'name_bn', 'type',
-        'address', 'phone', 'principal_user_id', 'status',
-    ];
+        'address', 'phone', 'principal_user_id', 'status'];
 
     public function institution(): BelongsTo
     {

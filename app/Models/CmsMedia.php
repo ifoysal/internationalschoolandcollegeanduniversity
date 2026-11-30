@@ -21,8 +21,7 @@ class CmsMedia extends UlidModel
     protected function casts(): array
     {
         return [
-            'size_bytes' => 'integer', 'width' => 'integer', 'height' => 'integer', 'usage_count' => 'integer',
-        ];
+            'size_bytes' => 'integer', 'width' => 'integer', 'height' => 'integer', 'usage_count' => 'integer'];
     }
 
     public function institution(): BelongsTo

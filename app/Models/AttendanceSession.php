@@ -12,6 +12,12 @@ class AttendanceSession extends UlidModel
 
     protected function casts(): array
     {
-        return ['session_date' => 'date', 'credits_earned' => 'decimal:1'];
+        return ['session_date' => 'date'];
     }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
+    public function section(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Section::class); }
+    public function subject(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Subject::class); }
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
+    public function records(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(StudentAttendance::class, "session_id"); }
 }

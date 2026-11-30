@@ -2,6 +2,20 @@
 
 @section('title', $program->name_en.' — '.($program->campus?->institution?->name_en ?? config('app.name')))
 
+@push('jsonld')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'Course',
+    'name' => $program->name_en.($program->name_bn ? ' / '.$program->name_bn : ''),
+    'description' => $program->description_en ?? $program->description_bn ?? null,
+    'provider' => [
+        '@type' => 'EducationalOrganization',
+        'name' => $program->campus?->institution?->name_en ?? config('app.name'),
+        'sameAs' => url('/'),
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
+
 @section('content')
 <section class="site-page-hero">
     <div class="container">

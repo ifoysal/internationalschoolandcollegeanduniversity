@@ -12,6 +12,6 @@ class LeaveType extends UlidModel
 
     protected function casts(): array
     {
-        return ['credits_earned' => 'decimal:1', 'is_paid' => 'boolean'];
+        return ['is_paid' => 'boolean'];
     }
 }

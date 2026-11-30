@@ -20,8 +20,7 @@ class CmsMenuItem extends UlidModel
     protected function casts(): array
     {
         return [
-            'is_visible' => 'boolean', 'sort_order' => 'integer', 'starts_at' => 'datetime', 'ends_at' => 'datetime',
-        ];
+            'is_visible' => 'boolean', 'sort_order' => 'integer', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
     }
 
     public function menu(): BelongsTo

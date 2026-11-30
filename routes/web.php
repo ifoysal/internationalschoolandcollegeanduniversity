@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
+use App\Http\Controllers\Admin\DesignationController;
+use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
@@ -21,6 +23,8 @@ use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
+use App\Http\Controllers\Admin\AttendanceSessionController;
+use App\Http\Controllers\Admin\TeacherAssignmentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -51,11 +55,19 @@ Route::middleware('locale')->group(function () {
     Route::post('/admissions/inquire', [\App\Http\Controllers\Public\InquiryController::class, 'store'])
         ->middleware('throttle:10,1')->name('public.admissions.inquire.store');
     Route::get('/admissions/visit', [\App\Http\Controllers\Public\InquiryController::class, 'visit'])->name('public.admissions.visit');
+    Route::get('/faqs', [\App\Http\Controllers\Public\ContentController::class, 'faqs'])->name('public.faqs');
+    Route::get('/gallery', [\App\Http\Controllers\Public\ContentController::class, 'gallery'])->name('public.gallery.index');
+    Route::get('/gallery/{gallery}', [\App\Http\Controllers\Public\ContentController::class, 'galleryShow'])->name('public.gallery.show');
+    Route::get('/resources', [\App\Http\Controllers\Public\ContentController::class, 'resources'])->name('public.resources');
+    Route::get('/events', [\App\Http\Controllers\Public\ContentController::class, 'events'])->name('public.events.index');
+    Route::get('/events/{event}', [\App\Http\Controllers\Public\ContentController::class, 'eventShow'])->name('public.events.show');
+    Route::get('/resources/{document}/download', [\App\Http\Controllers\Public\ContentController::class, 'download'])->name('public.resources.download');
     Route::post('/admissions/visit', [\App\Http\Controllers\Public\InquiryController::class, 'visitStore'])
         ->middleware('throttle:10,1')->name('public.admissions.visit.store');
     Route::post('/contact', [SiteController::class, 'contactStore'])
         ->middleware('throttle:10,1')
         ->name('public.contact.store');
+    Route::get('/sitemap.xml', [\App\Http\Controllers\Public\SitemapController::class, 'index'])->name('public.sitemap');
     Route::get('/locale/{locale}', [SiteController::class, 'switchLocale'])
         ->name('locale.switch');
 });
@@ -311,6 +323,49 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::put('/subjects/{subject}', [SubjectController::class, 'update'])->name('subjects.update');
         });
 
+        // Employees & teaching assignments (Phase 5)
+        Route::middleware('permission:employees.view')->group(function () {
+            Route::get('/designations', [DesignationController::class, 'index'])->name('designations.index');
+            Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        });
+        Route::middleware('permission:employees.manage')->group(function () {
+            Route::get('/designations/create', [DesignationController::class, 'create'])->name('designations.create');
+            Route::post('/designations', [DesignationController::class, 'store'])->name('designations.store');
+            Route::get('/designations/{designation}/edit', [DesignationController::class, 'edit'])->name('designations.edit');
+            Route::put('/designations/{designation}', [DesignationController::class, 'update'])->name('designations.update');
+
+            Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+            Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+            Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+            Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        });
+        Route::middleware('permission:employees.view')->group(function () {
+            Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+        });
+
+        Route::middleware('permission:teaching.view')->group(function () {
+            Route::get('/teacher-assignments', [TeacherAssignmentController::class, 'index'])->name('teacher-assignments.index');
+        });
+        Route::middleware('permission:teaching.manage')->group(function () {
+            Route::get('/teacher-assignments/create', [TeacherAssignmentController::class, 'create'])->name('teacher-assignments.create');
+            Route::post('/teacher-assignments', [TeacherAssignmentController::class, 'store'])->name('teacher-assignments.store');
+            Route::get('/teacher-assignments/{teacherAssignment}/edit', [TeacherAssignmentController::class, 'edit'])->name('teacher-assignments.edit');
+            Route::put('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'update'])->name('teacher-assignments.update');
+            Route::delete('/teacher-assignments/{teacherAssignment}', [TeacherAssignmentController::class, 'destroy'])->name('teacher-assignments.destroy');
+        });
+
+        // Attendance sessions (Phase 5)
+        Route::middleware('permission:attendance.view')->group(function () {
+            Route::get('/attendance', [AttendanceSessionController::class, 'index'])->name('attendance.index');
+        });
+        Route::middleware('permission:attendance.manage')->group(function () {
+            Route::get('/attendance/create', [AttendanceSessionController::class, 'create'])->name('attendance.create');
+            Route::post('/attendance', [AttendanceSessionController::class, 'store'])->name('attendance.store');
+            Route::get('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'show'])->name('attendance.show');
+            Route::put('/attendance/{attendanceSession}', [AttendanceSessionController::class, 'update'])->name('attendance.update');
+            Route::post('/attendance/{attendanceSession}/close', [AttendanceSessionController::class, 'close'])->name('attendance.close');
+        });
+
         // Website CMS: announcements & contact messages.
         Route::middleware('permission:announcements.view')->group(function () {
             Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
@@ -376,6 +431,15 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
         Route::middleware('permission:website.visits.manage')->group(function () {
             Route::get('/visit-requests', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'index'])->name('visit-requests.index');
             Route::put('/visit-requests/{visitRequest}', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'update'])->name('visit-requests.update');
+        });
+
+        Route::middleware('permission:website.events.manage')->group(function () {
+            Route::get('/events', [\App\Http\Controllers\Admin\CmsEventController::class, 'index'])->name('events.index');
+            Route::get('/events/create', [\App\Http\Controllers\Admin\CmsEventController::class, 'create'])->name('events.create');
+            Route::post('/events', [\App\Http\Controllers\Admin\CmsEventController::class, 'store'])->name('events.store');
+            Route::get('/events/{event}/edit', [\App\Http\Controllers\Admin\CmsEventController::class, 'edit'])->name('events.edit');
+            Route::put('/events/{event}', [\App\Http\Controllers\Admin\CmsEventController::class, 'update'])->name('events.update');
+            Route::delete('/events/{event}', [\App\Http\Controllers\Admin\CmsEventController::class, 'destroy'])->name('events.destroy');
         });
 
         Route::middleware('permission:website.media.manage')->group(function () {

@@ -2,6 +2,20 @@
 
 @section('title', $campus->name_en.' — '.($institution?->name_en ?? config('app.name')))
 
+@push('jsonld')
+<script type="application/ld+json">{!! json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'CollegeOrUniversity',
+    'name' => $campus->name_en.($campus->name_bn ? ' / '.$campus->name_bn : ''),
+    'url' => route('public.campuses.show', $campus),
+    'address' => $campus->address ? [
+        '@type' => 'PostalAddress',
+        'streetAddress' => $campus->address,
+    ] : null,
+    'telephone' => $campus->phone,
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endpush
+
 @section('content')
 <section class="site-page-hero">
     <div class="container">

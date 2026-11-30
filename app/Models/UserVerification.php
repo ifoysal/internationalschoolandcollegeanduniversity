@@ -14,8 +14,7 @@ class UserVerification extends UlidModel
     {
         return [
             'expires_at' => 'datetime',
-            'consumed_at' => 'datetime',
-        ];
+            'consumed_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

@@ -12,6 +12,6 @@ class LeaveApplication extends UlidModel
 
     protected function casts(): array
     {
-        return ['from_date' => 'date', 'to_date' => 'date', 'credits_earned' => 'decimal:1'];
+        return ['from_date' => 'date', 'to_date' => 'date'];
     }
 }

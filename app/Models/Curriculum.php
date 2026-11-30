@@ -8,10 +8,6 @@ class Curriculum extends UlidModel
 
     protected $fillable = ['code', 'name_en', 'name_bn', 'source_url'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 
     public function versions(): \Illuminate\Database\Eloquent\Relations\HasMany
     {

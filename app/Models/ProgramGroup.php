@@ -8,8 +8,4 @@ class ProgramGroup extends UlidModel
 
     protected $fillable = ['program_id', 'name'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 }

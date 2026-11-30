@@ -20,8 +20,7 @@ class CmsRedirect extends UlidModel
     protected function casts(): array
     {
         return [
-            'is_active' => 'boolean', 'status_code' => 'integer', 'hits' => 'integer',
-        ];
+            'is_active' => 'boolean', 'status_code' => 'integer', 'hits' => 'integer'];
     }
 
     public function institution(): BelongsTo

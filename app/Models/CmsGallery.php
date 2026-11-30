@@ -19,10 +19,6 @@ class CmsGallery extends UlidModel
 
     protected $fillable = ['institution_id', 'title_en', 'title_bn', 'slug', 'description_en', 'description_bn', 'cover_image_id', 'campus_id'];
 
-    protected function casts(): array
-    {
-        return [];
-    }
 
     public function institution(): BelongsTo
     {
