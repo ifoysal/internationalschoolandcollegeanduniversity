@@ -438,6 +438,67 @@ class AdminFinanceTest extends TestCase
         $this->actingAs($admin)->get('/admin/income')->assertOk();
     }
 
+    public function test_scholarship_application_approval_creates_award(): void
+    {
+        $admin = $this->userWithPermissions(['fees.view', 'fees.manage'], $this->campusA->id);
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-SCH');
+
+        $this->actingAs($admin)->post('/admin/scholarships', [
+            'name_en' => 'Merit Scholarship', 'criteria' => 'merit',
+            'percent' => '25', 'status' => 'active',
+        ])->assertRedirect(route('admin.scholarships.index'));
+        $scholarship = \App\Models\Scholarship::firstOrFail();
+        $this->assertSame(2500, (int) $scholarship->percent_bp);
+
+        $this->actingAs($admin)->post('/admin/scholarship-applications', [
+            'scholarship_id' => $scholarship->id, 'student_id' => $enrollment->student_id,
+        ])->assertRedirect();
+        $application = \App\Models\ScholarshipApplication::firstOrFail();
+
+        $this->actingAs($admin)->post("/admin/scholarship-applications/{$application->id}/decide", [
+            'decision' => 'approved',
+        ])->assertRedirect();
+
+        $this->assertSame('approved', $application->fresh()->status);
+        $this->assertDatabaseHas('student_scholarships', [
+            'enrollment_id' => $enrollment->id, 'scholarship_id' => $scholarship->id, 'percent_bp' => 2500,
+        ]);
+
+        // Discount rule.
+        $this->actingAs($admin)->post('/admin/discount-rules', [
+            'name_en' => 'Sibling 10%', 'percent' => '10', 'criteria' => 'sibling_count',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('discount_rules', ['name_en' => 'Sibling 10%', 'percent_bp' => 1000]);
+    }
+
+    public function test_late_fee_adds_invoice_item_for_overdue_invoice(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage'], $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-LATE');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+            'due_date' => now()->subDays(10)->toDateString(),
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/late-fee", ['amount' => '100.00'])
+            ->assertRedirect(route('admin.invoices.show', $invoice));
+
+        $invoice->refresh();
+        $this->assertSame(130000, (int) $invoice->total_poisha);
+        $this->assertSame(130000, (int) $invoice->balance_poisha);
+        $this->assertSame(2, $invoice->items()->count());
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

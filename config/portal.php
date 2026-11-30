@@ -176,6 +176,7 @@ return [
                     ['label' => 'portal.nav.fee_types', 'route' => 'admin.fee-types.index', 'permission' => 'fees.view', 'icon' => 'tags', 'match' => 'admin.fee-types.*'],
                     ['label' => 'portal.nav.fee_structures', 'route' => 'admin.fee-structures.index', 'permission' => 'fees.view', 'icon' => 'diagram-2', 'match' => 'admin.fee-structures.*'],
                     ['label' => 'portal.nav.fee_assignments', 'route' => 'admin.fee-assignments.index', 'permission' => 'fees.view', 'icon' => 'person-check', 'match' => 'admin.fee-assignments.*'],
+                    ['label' => 'portal.nav.scholarships', 'route' => 'admin.scholarships.index', 'permission' => 'fees.view', 'icon' => 'mortarboard', 'match' => 'admin.scholarships.*'],
                     ['label' => 'portal.nav.invoices', 'route' => 'admin.invoices.index', 'permission' => 'invoices.view', 'icon' => 'receipt', 'match' => 'admin.invoices.*'],
                     ['label' => 'portal.nav.payments', 'route' => 'admin.payments.index', 'permission' => 'payments.view', 'icon' => 'cash-coin', 'match' => 'admin.payments.*'],
                     ['label' => 'portal.nav.journals', 'route' => 'admin.journals.index', 'permission' => 'accounts.view', 'icon' => 'journal-text', 'match' => 'admin.journals.*', 'children' => [

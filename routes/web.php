@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\JournalController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PayrollController;
+use App\Http\Controllers\Admin\ScholarshipController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
@@ -47,6 +48,12 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\AttendanceSessionController;
+use App\Http\Controllers\Admin\BookController;
+use App\Http\Controllers\Admin\BookIssueController;
+use App\Http\Controllers\Admin\BookReservationController;
+use App\Http\Controllers\Admin\LibraryFineController;
+use App\Http\Controllers\Admin\LibraryMastersController;
+use App\Http\Controllers\Admin\LibraryMembershipController;
 use App\Http\Controllers\Admin\TeacherAssignmentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -521,6 +528,7 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
             Route::post('/invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->name('invoices.issue');
             Route::post('/invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
+            Route::post('/invoices/{invoice}/late-fee', [InvoiceController::class, 'lateFee'])->name('invoices.late-fee');
 
             Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
             Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
@@ -553,6 +561,20 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/expenses/{expense}/decide', [FinanceOpsController::class, 'decideExpense'])->name('expenses.decide');
             Route::post('/expenses/{expense}/pay', [FinanceOpsController::class, 'payExpense'])->name('expenses.pay');
             Route::post('/income', [FinanceOpsController::class, 'storeIncome'])->name('income.store');
+        });
+        Route::middleware('permission:fees.manage')->group(function () {
+            Route::post('/scholarships', [ScholarshipController::class, 'store'])->name('scholarships.store');
+            Route::put('/scholarships/{scholarship}', [ScholarshipController::class, 'update'])->name('scholarships.update');
+            Route::delete('/scholarships/{scholarship}', [ScholarshipController::class, 'destroy'])->name('scholarships.destroy');
+            Route::post('/scholarship-applications', [ScholarshipController::class, 'storeApplication'])->name('scholarship-applications.store');
+            Route::post('/scholarship-applications/{application}/decide', [ScholarshipController::class, 'decideApplication'])->name('scholarship-applications.decide');
+            Route::post('/student-scholarships', [ScholarshipController::class, 'storeAward'])->name('student-scholarships.store');
+            Route::delete('/student-scholarships/{studentScholarship}', [ScholarshipController::class, 'destroyAward'])->name('student-scholarships.destroy');
+            Route::post('/discount-rules', [ScholarshipController::class, 'storeRule'])->name('discount-rules.store');
+            Route::delete('/discount-rules/{discountRule}', [ScholarshipController::class, 'destroyRule'])->name('discount-rules.destroy');
+        });
+        Route::middleware('permission:fees.view')->group(function () {
+            Route::get('/scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
         });
         Route::middleware('permission:payroll.view')->group(function () {
             Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
@@ -615,6 +637,49 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/result-corrections/{resultCorrection}/decide', [ResultCorrectionController::class, 'decide'])->name('result-corrections.decide');
             Route::post('/semester-results/{academicTerm}/calculate', [SemesterResultController::class, 'calculate'])->name('semester-results.calculate');
             Route::post('/transcripts', [SemesterResultController::class, 'issueTranscript'])->name('transcripts.issue');
+        });
+
+        // Library (Phase 9).
+        Route::middleware('permission:library.view')->group(function () {
+            Route::get('/books', [BookController::class, 'index'])->name('books.index');
+            Route::get('/library-members', [LibraryMembershipController::class, 'index'])->name('library-members.index');
+            Route::get('/book-issues', [BookIssueController::class, 'index'])->name('book-issues.index');
+            Route::get('/book-reservations', [BookReservationController::class, 'index'])->name('book-reservations.index');
+        });
+        Route::middleware('permission:library.manage')->group(function () {
+            Route::get('/books/create', [BookController::class, 'create'])->name('books.create');
+            Route::post('/books', [BookController::class, 'store'])->name('books.store');
+            Route::get('/books/{book}/edit', [BookController::class, 'edit'])->name('books.edit');
+            Route::put('/books/{book}', [BookController::class, 'update'])->name('books.update');
+            Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('books.destroy');
+            Route::post('/books/{book}/copies', [BookController::class, 'storeCopy'])->name('books.copies.store');
+            Route::put('/books/{book}/copies/{copy}', [BookController::class, 'updateCopy'])->name('books.copies.update');
+            Route::delete('/books/{book}/copies/{copy}', [BookController::class, 'destroyCopy'])->name('books.copies.destroy');
+            Route::get('/library-members/create', [LibraryMembershipController::class, 'create'])->name('library-members.create');
+            Route::post('/library-members', [LibraryMembershipController::class, 'store'])->name('library-members.store');
+            Route::get('/library-members/{membership}/edit', [LibraryMembershipController::class, 'edit'])->name('library-members.edit');
+            Route::put('/library-members/{membership}', [LibraryMembershipController::class, 'update'])->name('library-members.update');
+            Route::get('/library-masters', [LibraryMastersController::class, 'index'])->name('library-masters.index');
+            Route::post('/library-masters/branches', [LibraryMastersController::class, 'storeBranch'])->name('library-masters.branches.store');
+            Route::delete('/library-branches/{branch}', [LibraryMastersController::class, 'destroyBranch'])->name('library-branches.destroy');
+            Route::post('/library-masters/categories', [LibraryMastersController::class, 'storeCategory'])->name('library-masters.categories.store');
+            Route::delete('/book-categories/{category}', [LibraryMastersController::class, 'destroyCategory'])->name('book-categories.destroy');
+            Route::post('/library-masters/authors', [LibraryMastersController::class, 'storeAuthor'])->name('library-masters.authors.store');
+            Route::delete('/book-authors/{author}', [LibraryMastersController::class, 'destroyAuthor'])->name('book-authors.destroy');
+            Route::post('/library-masters/publishers', [LibraryMastersController::class, 'storePublisher'])->name('library-masters.publishers.store');
+            Route::delete('/book-publishers/{publisher}', [LibraryMastersController::class, 'destroyPublisher'])->name('book-publishers.destroy');
+        });
+        Route::middleware('permission:library.circulate')->group(function () {
+            Route::get('/book-issues/create', [BookIssueController::class, 'create'])->name('book-issues.create');
+            Route::post('/book-issues', [BookIssueController::class, 'store'])->name('book-issues.store');
+            Route::post('/book-issues/{issue}/return', [BookIssueController::class, 'returnBook'])->name('book-issues.return');
+            Route::post('/book-reservations', [BookReservationController::class, 'store'])->name('book-reservations.store');
+            Route::post('/book-reservations/{reservation}/cancel', [BookReservationController::class, 'cancel'])->name('book-reservations.cancel');
+        });
+        Route::middleware('permission:library.fines.manage')->group(function () {
+            Route::get('/library-fines', [LibraryFineController::class, 'index'])->name('library-fines.index');
+            Route::post('/library-fines', [LibraryFineController::class, 'store'])->name('library-fines.store');
+            Route::put('/library-fines/{fine}', [LibraryFineController::class, 'update'])->name('library-fines.update');
         });
 
         // Website CMS: announcements & contact messages.

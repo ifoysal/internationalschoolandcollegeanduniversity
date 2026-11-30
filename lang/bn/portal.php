@@ -54,6 +54,7 @@ return [
         'fee_types' => 'ফি-এর ধরন',
         'fee_structures' => 'ফি কাঠামো',
         'fee_assignments' => 'ফি বরাদ্দ',
+        'scholarships' => 'বৃত্তি',
         'invoices' => 'ইনভয়েস',
         'payments' => 'পেমেন্ট',
         'journals' => 'জার্নাল',
@@ -79,6 +80,13 @@ return [
         'leadership' => 'নেতৃত্ব',
         'banners' => 'ব্যানার',
         'galleries' => 'গ্যালারি',
+        'library' => 'লাইব্রেরি',
+        'books' => 'বই',
+        'library_members' => 'লাইব্রেরি সদস্য',
+        'book_issues' => 'বই ইস্যু',
+        'book_reservations' => 'বুকিং',
+        'library_fines' => 'জরিমানা',
+        'library_masters' => 'মাস্টার ডেটা',
     ],
 
     'topbar' => [

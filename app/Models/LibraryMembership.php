@@ -51,12 +51,12 @@ class LibraryMembership extends UlidModel
     {
         if ($this->member_type === 'student' && $this->student) {
             return $this->student->user?->profile?->full_name_en
-                ?? $this->student->user?->name
+                ?? $this->student->user?->email
                 ?? $this->student->student_no;
         }
 
         return $this->user?->profile?->full_name_en
-            ?? $this->user?->name
+            ?? $this->user?->email
             ?? $this->membership_no;
     }
 }

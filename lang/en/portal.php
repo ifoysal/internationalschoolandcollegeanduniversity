@@ -54,6 +54,7 @@ return [
         'fee_types' => 'Fee Types',
         'fee_structures' => 'Fee Structures',
         'fee_assignments' => 'Fee Assignments',
+        'scholarships' => 'Scholarships',
         'invoices' => 'Invoices',
         'payments' => 'Payments',
         'journals' => 'Journals',
@@ -79,6 +80,13 @@ return [
         'leadership' => 'Leadership',
         'banners' => 'Banners',
         'galleries' => 'Galleries',
+        'library' => 'Library',
+        'books' => 'Books',
+        'library_members' => 'Library Members',
+        'book_issues' => 'Book Issues',
+        'book_reservations' => 'Reservations',
+        'library_fines' => 'Library Fines',
+        'library_masters' => 'Library Masters',
     ],
 
     'topbar' => [

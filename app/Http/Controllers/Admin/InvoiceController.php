@@ -171,6 +171,35 @@ class InvoiceController extends Controller
         return redirect()->route('admin.invoices.show', $invoice)->with('status', 'Invoice cancelled.');
     }
 
+    public function lateFee(Request $request, Invoice $invoice): RedirectResponse
+    {
+        $this->assertCampusAllowed($invoice->campus_id);
+        abort_unless(in_array($invoice->status, ['issued', 'partial'], true), 422, 'Invoice is not open.');
+        abort_if($invoice->due_date === null || now()->lte($invoice->due_date), 422, 'Invoice is not overdue.');
+
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01']]);
+        $amountPoisha = Money::toPoisha($data['amount']);
+
+        DB::transaction(function () use ($invoice, $amountPoisha) {
+            $invoice->items()->create([
+                'fee_type_id' => null,
+                'description' => 'Late fee — '.$invoice->invoice_no,
+                'qty' => 1,
+                'unit_poisha' => $amountPoisha,
+                'discount_poisha' => 0,
+                'total_poisha' => $amountPoisha,
+            ]);
+            $invoice->update([
+                'total_poisha' => (int) $invoice->total_poisha + $amountPoisha,
+                'balance_poisha' => (int) $invoice->balance_poisha + $amountPoisha,
+            ]);
+        });
+
+        Audit::record('invoice.late_fee', $invoice, null, ['amount_poisha' => $amountPoisha], $invoice->campus_id);
+
+        return redirect()->route('admin.invoices.show', $invoice)->with('status', 'Late fee added.');
+    }
+
     private function nextInvoiceNo(string $institutionId): string
     {
         $prefix = 'INV-'.now()->format('Ym').'-';
