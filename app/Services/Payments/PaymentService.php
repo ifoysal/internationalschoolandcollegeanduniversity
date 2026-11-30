@@ -51,14 +51,30 @@ class PaymentService
             throw new PaymentInitializationException('Online payments are disabled.');
         }
 
-        $driver = PaymentFactory::make($gatewayKey);
-        $this->assertGatewayEnabled($gatewayKey);
+        $driver = PaymentFactory::make($gatewayKey, $institutionId);
+        $this->assertGatewayEnabled($gatewayKey, $institutionId);
+
+        // One open transaction per payable — a second checkout while a
+        // payment is still in flight would double-charge the payer.
+        if ($payable !== null) {
+            $open = PaymentTransaction::whereMorphedTo('payable', $payable)
+                ->whereIn('status', [
+                    PaymentTransactionStatus::Initiated->value,
+                    PaymentTransactionStatus::Pending->value,
+                ])
+                ->where('expires_at', '>', now())
+                ->exists();
+
+            if ($open) {
+                throw new PaymentInitializationException('A payment for this invoice is already in progress.');
+            }
+        }
 
         $transaction = PaymentTransaction::create([
             'institution_id' => $institutionId,
             'campus_id' => $campusId,
             'gateway' => $gatewayKey,
-            'payment_gateway_id' => $this->gatewayRowId($gatewayKey),
+            'payment_gateway_id' => $this->gatewayRowId($gatewayKey, $institutionId),
             'payable_type' => $payable?->getMorphClass(),
             'payable_id' => $payable?->getKey(),
             'idempotency_key' => $idempotencyKey,
@@ -109,7 +125,10 @@ class PaymentService
      */
     public function handleCallback(string $gatewayKey, Request $request): PaymentTransaction
     {
-        $driver = PaymentFactory::make($gatewayKey);
+        // Resolve the institution first when possible so institution-scoped
+        // credentials are used for verification.
+        $institutionId = $this->resolveCallbackInstitution($gatewayKey, $request);
+        $driver = PaymentFactory::make($gatewayKey, $institutionId);
 
         try {
             $verification = $driver->handleCallback($request);
@@ -124,7 +143,7 @@ class PaymentService
     /** On-demand server-to-server verification (status check / reconcile). */
     public function verify(PaymentTransaction $transaction): PaymentTransaction
     {
-        $driver = PaymentFactory::make($transaction->gateway);
+        $driver = PaymentFactory::make($transaction->gateway, $transaction->institution_id);
 
         try {
             $verification = $driver->verify(
@@ -148,7 +167,7 @@ class PaymentService
         abort_unless($transaction->status === PaymentTransactionStatus::Paid->value, 422, 'Only paid transactions can be refunded.');
         abort_if($amountPoisha > (int) $transaction->amount_poisha, 422, 'Refund exceeds transaction amount.');
 
-        $driver = PaymentFactory::make($transaction->gateway);
+        $driver = PaymentFactory::make($transaction->gateway, $transaction->institution_id);
 
         try {
             $result = $driver->refund($transaction, $amountPoisha, $reason);
@@ -173,7 +192,7 @@ class PaymentService
         abort_unless($current->canTransitionTo(PaymentTransactionStatus::Cancelled), 422, 'Transaction cannot be cancelled.');
 
         try {
-            PaymentFactory::make($transaction->gateway)->cancel($transaction);
+            PaymentFactory::make($transaction->gateway, $transaction->institution_id)->cancel($transaction);
         } catch (Throwable $e) {
             Log::channel('payment')->warning('remote cancel failed', ['transaction' => $transaction->id, 'error' => $e->getMessage()]);
         }
@@ -319,17 +338,46 @@ class PaymentService
         return $masked;
     }
 
-    private function assertGatewayEnabled(string $gatewayKey): void
+    private function assertGatewayEnabled(string $gatewayKey, ?string $institutionId = null): void
     {
-        // 'manual' gateway row is always allowed; driver gateways need an active row.
-        $row = \App\Models\PaymentGateway::where('key', $gatewayKey)->first();
+        // Institution-scoped row wins; fall back to the global row.
+        $row = $this->gatewayRow($gatewayKey, $institutionId);
         if ($row && ! $row->is_active) {
             throw new PaymentInitializationException("Gateway '{$gatewayKey}' is disabled.");
         }
     }
 
-    private function gatewayRowId(string $gatewayKey): ?string
+    private function gatewayRowId(string $gatewayKey, ?string $institutionId = null): ?string
     {
-        return \App\Models\PaymentGateway::where('key', $gatewayKey)->value('id');
+        return $this->gatewayRow($gatewayKey, $institutionId)?->id;
+    }
+
+    private function gatewayRow(string $gatewayKey, ?string $institutionId = null): ?\App\Models\PaymentGateway
+    {
+        return \App\Models\PaymentGateway::query()
+            ->where('key', $gatewayKey)
+            ->where(fn ($q) => $q->where('institution_id', $institutionId)->when($institutionId === null, fn ($q2) => $q2->whereNull('institution_id')))
+            ->first()
+            ?? \App\Models\PaymentGateway::whereNull('institution_id')->where('key', $gatewayKey)->first();
+    }
+
+    /** Best-effort institution lookup from callback params before verification. */
+    private function resolveCallbackInstitution(string $gatewayKey, Request $request): ?string
+    {
+        foreach (['paymentID', 'invoice_number', 'orderId', 'order_id', 'payment_id', 'sessionkey', 'val_id'] as $field) {
+            $value = $request->input($field);
+            if (! $value) {
+                continue;
+            }
+            $txn = PaymentTransaction::where('gateway', $gatewayKey)
+                ->where('gateway_payment_id', (string) $value)->first();
+            // val_id/sessionkey aren't stored; also try our own transaction id.
+            $txn ??= PaymentTransaction::find((string) $value);
+            if ($txn) {
+                return $txn->institution_id;
+            }
+        }
+
+        return null;
     }
 }

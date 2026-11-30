@@ -107,10 +107,39 @@ body {
 }
 
 @media (min-width: 992px) {
-    .erp-sidebar {
-        position: sticky;
-        top: 0;
+    /* App-shell: the viewport is a fixed frame — sidebar, topbar and
+       footer never move; only .erp-content and the sidebar nav body
+       scroll independently. The sidebar is position:fixed so its
+       inner flex column always has a definite height to scroll in. */
+    .erp-shell {
         height: 100vh;
+        overflow: hidden;
+        padding-left: 264px;
+    }
+
+    .erp-sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 264px;
+        z-index: 1020;
+        overflow: hidden;
+    }
+
+    .erp-main {
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .erp-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        overflow-y: auto;
+        overflow-x: auto;
+        overscroll-behavior: contain;
     }
 }
 
@@ -310,6 +339,29 @@ body {
 
     .erp-sidebar.show {
         transform: translateX(0);
+    }
+}
+
+/* Small screens: tighten chrome, let the topbar wrap gracefully */
+@media (max-width: 575.98px) {
+    .erp-content {
+        padding-top: 0.75rem !important;
+        padding-bottom: 0.75rem !important;
+    }
+
+    .erp-topbar {
+        flex-wrap: wrap;
+        row-gap: 0.35rem;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .erp-topbar-actions {
+        flex-wrap: wrap;
+    }
+
+    .erp-user-btn .erp-user-name {
+        display: none;
     }
 }
 

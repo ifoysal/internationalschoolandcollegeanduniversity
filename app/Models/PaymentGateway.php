@@ -16,6 +16,11 @@ class PaymentGateway extends UlidModel
         'is_active' => 'boolean',
     ];
 
+    public function institution(): BelongsTo
+    {
+        return $this->belongsTo(Institution::class);
+    }
+
     public function method(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class);

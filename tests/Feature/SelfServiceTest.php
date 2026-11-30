@@ -672,12 +672,12 @@ class SelfServiceTest extends TestCase
         $response->assertSee(__('portal.self.empty'));
     }
 
-    public function test_student_role_dashboard_redirects_to_self_portal(): void
+    public function test_student_role_dashboard_redirects_to_student_portal(): void
     {
         $user = $this->makeUser('student');
 
         $this->actingAs($user)->get('/dashboard')
-            ->assertRedirect(route('self.dashboard'));
+            ->assertRedirect(route('student.dashboard'));
     }
 
     public function test_user_sees_targeted_notices_and_can_mark_read(): void

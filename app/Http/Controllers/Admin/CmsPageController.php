@@ -39,7 +39,7 @@ class CmsPageController extends Controller
     public function store(CmsPageRequest $request): RedirectResponse
     {
         $page = CmsPage::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'created_by' => Auth::id(),
         ]);
 

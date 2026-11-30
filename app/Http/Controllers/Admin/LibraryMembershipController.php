@@ -39,7 +39,7 @@ class LibraryMembershipController extends Controller
     public function store(LibraryMembershipRequest $request): RedirectResponse
     {
         $membership = LibraryMembership::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('library_membership.create', $membership, null, $membership->only(['membership_no', 'member_type', 'status']), null);

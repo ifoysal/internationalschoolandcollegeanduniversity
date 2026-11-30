@@ -31,6 +31,20 @@ class PaymentLifecycleTest extends TestCase
         $this->assertSame(1, PaymentTransaction::where('status', 'pending')->count());
     }
 
+    public function test_second_open_transaction_for_same_payable_is_rejected(): void
+    {
+        $inst = Institution::create(['name_en' => 'X', 'status' => 'active']);
+        PaymentTransaction::create([
+            'institution_id' => $inst->id, 'gateway' => 'sslcommerz',
+            'payable_type' => $inst->getMorphClass(), 'payable_id' => $inst->id,
+            'amount_poisha' => 10000, 'currency' => 'BDT',
+            'status' => 'pending', 'expires_at' => now()->addMinutes(30),
+        ]);
+
+        $this->expectException(\App\Services\Payments\Exceptions\PaymentInitializationException::class);
+        (new \App\Services\Payments\PaymentService)->initiate('sslcommerz', 10000, $inst->id, $inst);
+    }
+
     public function test_successful_payment_queues_payer_sms(): void
     {
         \Illuminate\Support\Facades\Queue::fake();

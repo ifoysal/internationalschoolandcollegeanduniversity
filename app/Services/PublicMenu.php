@@ -100,10 +100,12 @@ class PublicMenu
                         'url' => $c->resolveUrl(),
                         'target' => $c->target,
                     ])
+                    ->unique(fn (array $c) => mb_strtolower($c['label']))
                     ->values()
                     ->all(),
             ])
             ->filter(fn (array $i) => $i['url'] !== null || $i['children'] !== [])
+            ->unique(fn (array $i) => mb_strtolower($i['label']))
             ->values();
 
         return $items->isEmpty() ? null : $items;

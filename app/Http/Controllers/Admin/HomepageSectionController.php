@@ -65,7 +65,7 @@ class HomepageSectionController extends Controller
     public function store(HomepageSectionRequest $request): RedirectResponse
     {
         $section = CmsHomepageSection::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('homepage_section.create', $section, null, $section->only(['type', 'title_en', 'sort_order']), $section->campus_id);

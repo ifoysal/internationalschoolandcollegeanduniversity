@@ -190,7 +190,9 @@ class AdminUserTest extends TestCase
         $other = Institution::create(['name_en' => 'Other', 'status' => 'active']);
         $outsider = User::factory()->create(['institution_id' => $other->id]);
 
-        $this->actingAs($admin)->get("/admin/users/{$outsider->id}")->assertForbidden();
+        // Scoped out at the query layer — 404 rather than 403 so the
+        // existence of foreign-institution records is not confirmed.
+        $this->actingAs($admin)->get("/admin/users/{$outsider->id}")->assertNotFound();
         $this->actingAs($admin)->get('/admin/users')->assertDontSee($outsider->email);
     }
 

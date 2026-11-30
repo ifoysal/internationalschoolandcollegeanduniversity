@@ -44,7 +44,7 @@ class BookController extends Controller
     public function store(BookRequest $request): RedirectResponse
     {
         $book = Book::create($request->safe()->except('author_ids') + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
         $book->authors()->sync($request->input('author_ids', []));
 
@@ -86,7 +86,7 @@ class BookController extends Controller
     {
         $data = $request->validated();
         $data['status'] ??= 'available';
-        $copy = $book->copies()->create($data + ['institution_id' => Institution::value('id')]);
+        $copy = $book->copies()->create($data + ['institution_id' => Institution::currentId()]);
 
         Audit::record('book_copy.create', $copy, null, $copy->only(['accession_no', 'barcode', 'status']), null);
 

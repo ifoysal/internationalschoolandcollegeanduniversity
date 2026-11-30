@@ -57,7 +57,7 @@ class InventoryItemController extends Controller
         $cost = $data['unit_cost'] ?? null;
         unset($data['unit_cost']);
         $item = InventoryItem::create($data + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'unit_cost_poisha' => $cost !== null && $cost !== '' ? Money::toPoisha($cost) : null,
         ]);
 
@@ -150,7 +150,7 @@ class InventoryItemController extends Controller
 
         $issue = DB::transaction(function () use ($data, $item, $request) {
             $issue = StockIssue::create([
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'inventory_item_id' => $item->id,
                 'campus_id' => $data['campus_id'] ?? null,
                 'issued_to' => $data['issued_to'],

@@ -111,6 +111,7 @@ html[lang="bn"] body {
     font-weight: 500;
     padding: 0.65rem 0.9rem;
     border-radius: var(--site-radius);
+    transition: color 0.15s ease, background-color 0.15s ease;
 }
 .site-navbar .nav-link:hover,
 .site-navbar .nav-link.active {
@@ -215,6 +216,7 @@ html[lang="bn"] body {
     padding: 0.7rem 1rem;
     border-radius: var(--site-radius);
 }
+.site-offcanvas .nav-parent { cursor: default; }
 .site-offcanvas .nav-link:hover,
 .site-offcanvas .nav-link.active { color: var(--site-gold); background: rgba(255,255,255,0.06); }
 .site-offcanvas .submenu { padding-left: 1.25rem; }

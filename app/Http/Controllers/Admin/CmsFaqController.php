@@ -27,7 +27,7 @@ class CmsFaqController extends Controller
     public function store(CmsFaqRequest $request): RedirectResponse
     {
         $faq = CmsFaq::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'is_visible' => $request->boolean('is_visible'),
         ]);
 

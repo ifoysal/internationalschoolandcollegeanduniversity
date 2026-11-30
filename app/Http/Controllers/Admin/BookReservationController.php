@@ -34,7 +34,7 @@ class BookReservationController extends Controller
         $data = $request->validated();
 
         $reservation = BookReservation::create($data + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'requested_at' => now(),
             'status' => 'pending',
         ]);

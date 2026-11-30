@@ -84,10 +84,18 @@ class SemesterResultController extends Controller
 
         $byEnrollment = $examResults->groupBy(fn ($r) => $r->candidate?->enrollment_id)->filter();
 
-        $computed = DB::transaction(function () use ($byEnrollment, $academicTerm, $candidateIds) {
+        // Issued transcripts are immutable — skip enrollments whose
+        // transcript has already been generated for this term's data.
+        $transcripted = TranscriptRecord::whereIn('enrollment_id', $byEnrollment->keys()->all())
+            ->pluck('enrollment_id')->all();
+
+        $computed = DB::transaction(function () use ($byEnrollment, $academicTerm, $candidateIds, $transcripted) {
             $count = 0;
 
             foreach ($byEnrollment as $enrollmentId => $rows) {
+                if (in_array($enrollmentId, $transcripted, true)) {
+                    continue;
+                }
                 $enrollment = $rows->first()->candidate->enrollment;
                 $gpa = round($rows->avg(fn ($r) => (float) $r->gpa), 2);
 

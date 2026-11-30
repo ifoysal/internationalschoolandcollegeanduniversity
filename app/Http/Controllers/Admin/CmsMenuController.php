@@ -20,7 +20,7 @@ class CmsMenuController extends Controller
             'name' => ['required', 'string', 'max:120'],
         ]);
 
-        CmsMenu::create($data + ['institution_id' => \App\Models\Institution::value('id')]);
+        CmsMenu::create($data + ['institution_id' => \App\Models\Institution::currentId()]);
         \App\Services\PublicMenu::flush();
 
         return redirect()->route('admin.menus.index')->with('status', 'Menu created.');

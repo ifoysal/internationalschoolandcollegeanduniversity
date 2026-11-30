@@ -35,7 +35,7 @@ class InquiryController extends Controller
         }
 
         AdmissionInquiry::create($request->safe()->except('website') + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'source' => 'website',
             'status' => AdmissionInquiry::STATUS_NEW,
         ]);
@@ -60,7 +60,7 @@ class InquiryController extends Controller
         }
 
         CampusVisitRequest::create($request->safe()->except('website') + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'status' => CampusVisitRequest::STATUS_NEW,
         ]);
 

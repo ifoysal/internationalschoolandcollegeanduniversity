@@ -656,6 +656,11 @@ class AdminPhase5Test extends TestCase
         // Results page renders.
         $this->actingAs($calculator)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results")
             ->assertOk()->assertSee('Published');
+
+        // Published results are immutable — recalculation is rejected;
+        // amendments must go through the correction workflow.
+        $this->actingAs($calculator)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/results/calculate")
+            ->assertStatus(422);
     }
 
     public function test_class_routine_and_periods(): void

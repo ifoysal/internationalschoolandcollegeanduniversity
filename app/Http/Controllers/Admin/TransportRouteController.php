@@ -46,7 +46,7 @@ class TransportRouteController extends Controller
         $data['monthly_fee_poisha'] = Money::toPoisha($data['monthly_fee'] ?? 0) ?: null;
         unset($data['monthly_fee']);
 
-        $route = TransportRoute::create($data + ['institution_id' => Institution::value('id')]);
+        $route = TransportRoute::create($data + ['institution_id' => Institution::currentId()]);
 
         Audit::record('transport_route.create', $route, null, $route->only(['code', 'name_en', 'status']), null);
 
@@ -99,7 +99,7 @@ class TransportRouteController extends Controller
 
         DB::transaction(function () use ($transportRoute, $data) {
             $stopId = $data['stop_id'] ?? TransportStop::create([
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'name_en' => $data['stop_name_en'],
                 'name_bn' => $data['stop_name_bn'] ?? null,
                 'address' => $data['stop_address'] ?? null,

@@ -36,7 +36,7 @@ class CmsDocumentController extends Controller
         unset($data['file']);
 
         $document = CmsDocument::create($data + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'created_by' => Auth::id(),
         ]);
 

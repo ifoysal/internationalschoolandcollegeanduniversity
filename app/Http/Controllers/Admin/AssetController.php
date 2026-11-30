@@ -49,7 +49,7 @@ class AssetController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $asset = Asset::create($this->validated($request) + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('asset.create', $asset, null, $asset->only(['asset_no', 'name_en', 'status']), $asset->campus_id);
@@ -94,7 +94,7 @@ class AssetController extends Controller
         ]);
 
         AssetCategory::create($data + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'status' => 'active',
         ]);
 

@@ -37,7 +37,7 @@ class SupplierController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $supplier = Supplier::create($this->validated($request) + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('supplier.create', $supplier, null, $supplier->only(['name', 'phone', 'status']), null);

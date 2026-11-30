@@ -33,7 +33,7 @@ class LibraryMastersController extends Controller
     public function storeBranch(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:30', Rule::unique('library_branches', 'code')->where('institution_id', Institution::value('id'))],
+            'code' => ['required', 'string', 'max:30', Rule::unique('library_branches', 'code')->where('institution_id', Institution::currentId())],
             'name_en' => ['required', 'string', 'max:191'],
             'name_bn' => ['nullable', 'string', 'max:191'],
             'campus_id' => ['nullable', 'exists:campuses,id'],
@@ -49,10 +49,10 @@ class LibraryMastersController extends Controller
 
         DB::transaction(function () use ($data) {
             if ($data['is_main'] ?? false) {
-                LibraryBranch::where('institution_id', Institution::value('id'))->update(['is_main' => false]);
+                LibraryBranch::where('institution_id', Institution::currentId())->update(['is_main' => false]);
             }
             LibraryBranch::create($data + [
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'is_main' => (bool) ($data['is_main'] ?? false),
             ]);
         });
@@ -79,7 +79,7 @@ class LibraryMastersController extends Controller
             'parent_id' => ['nullable', 'exists:book_categories,id'],
         ]);
 
-        BookCategory::create($data + ['institution_id' => Institution::value('id')]);
+        BookCategory::create($data + ['institution_id' => Institution::currentId()]);
 
         return back()->with('status', 'Category created.');
     }
@@ -103,7 +103,7 @@ class LibraryMastersController extends Controller
             'bio' => ['nullable', 'string', 'max:5000'],
         ]);
 
-        BookAuthor::create($data + ['institution_id' => Institution::value('id')]);
+        BookAuthor::create($data + ['institution_id' => Institution::currentId()]);
 
         return back()->with('status', 'Author created.');
     }
@@ -127,7 +127,7 @@ class LibraryMastersController extends Controller
             'email' => ['nullable', 'email', 'max:191'],
         ]);
 
-        BookPublisher::create($data + ['institution_id' => Institution::value('id')]);
+        BookPublisher::create($data + ['institution_id' => Institution::currentId()]);
 
         return back()->with('status', 'Publisher created.');
     }

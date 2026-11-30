@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Campus;
+use App\Models\CurriculumSubject;
 use App\Models\Exam;
 use App\Models\ExamCandidate;
 use App\Models\ExaminationSession;
@@ -56,25 +57,46 @@ class ResultController extends Controller
     {
         $this->assertAccess($exam, $examinationSession);
         abort_if(in_array($exam->status, ['cancelled'], true), 403);
+        // Published results are immutable — corrections go through the
+        // result-correction workflow, never a silent recalculation.
+        abort_if(
+            ResultPublication::where('exam_id', $exam->id)->exists(),
+            422,
+            'Results are already published. Use the correction workflow to amend them.'
+        );
 
         $scaleVersion = $this->resolveScaleVersion($exam);
         abort_unless($scaleVersion, 422, 'No grading scale resolved for this exam.');
         $rules = $scaleVersion->rules()->orderBy('min_percent')->get();
 
-        $exam->load(['subjects.components', 'candidates']);
+        $exam->load(['subjects.components', 'subjects.subject', 'candidates', 'scheme']);
         $examSubjectIds = $exam->subjects->pluck('id');
+        $candidateIds = $exam->candidates->pluck('id');
 
-        $calculated = DB::transaction(function () use ($exam, $examSubjectIds, $rules) {
+        // One query for all mark entries, grouped in memory — avoids an
+        // N+1 across candidates × subjects.
+        $entriesByCandidate = MarkEntry::whereIn('candidate_id', $candidateIds)
+            ->whereIn('exam_subject_id', $examSubjectIds)
+            ->get()
+            ->groupBy('candidate_id')
+            ->map(fn ($rows) => $rows->groupBy('exam_subject_id'));
+
+        // Credit hours per subject for credit-weighted GPA (curriculum
+        // version comes from the exam's assessment scheme).
+        $creditBySubject = $this->creditHoursBySubject($exam);
+
+        $calculated = DB::transaction(function () use ($exam, $examSubjectIds, $rules, $entriesByCandidate, $creditBySubject, $candidateIds) {
             $count = 0;
 
             foreach ($exam->candidates as $candidate) {
                 $gradePoints = [];
+                $weightedPoints = 0.0;
+                $weightedCredits = 0.0;
                 $allPass = true;
                 $examTotal = 0.0;
 
                 foreach ($examSubjectIds as $examSubjectId) {
-                    $entries = MarkEntry::where('candidate_id', $candidate->id)
-                        ->where('exam_subject_id', $examSubjectId)->get();
+                    $entries = $entriesByCandidate->get($candidate->id, collect())->get($examSubjectId, collect());
                     if ($entries->isEmpty()) {
                         continue;
                     }
@@ -82,6 +104,8 @@ class ResultController extends Controller
                     $config = $exam->subjects->firstWhere('id', $examSubjectId);
                     $maxTotal = $config?->components->sum('max_marks') ?? 0;
                     $passTotal = $config?->components->sum('pass_marks') ?? 0;
+                    $subjectId = $config?->subject_id;
+                    $credits = (float) ($creditBySubject[$subjectId] ?? 0);
 
                     $total = $entries->sum(fn ($e) => $e->mark_status === 'entered' ? (float) $e->marks : 0.0);
                     $examTotal += $total;
@@ -93,7 +117,12 @@ class ResultController extends Controller
                         $allPass = false;
                     }
                     if ($grade['grade_point'] !== null) {
-                        $gradePoints[] = (float) $grade['grade_point'];
+                        $gp = (float) $grade['grade_point'];
+                        $gradePoints[] = $gp;
+                        if ($credits > 0) {
+                            $weightedPoints += $gp * $credits;
+                            $weightedCredits += $credits;
+                        }
                     }
 
                     StudentSubjectResult::updateOrCreate(
@@ -112,7 +141,12 @@ class ResultController extends Controller
                     $count++;
                 }
 
-                $gpa = $gradePoints ? round(array_sum($gradePoints) / count($gradePoints), 2) : null;
+                // Credit-weighted GPA when credit data exists; otherwise
+                // fall back to the simple mean of grade points.
+                $gpa = $weightedCredits > 0
+                    ? round($weightedPoints / $weightedCredits, 2)
+                    : ($gradePoints ? round(array_sum($gradePoints) / count($gradePoints), 2) : null);
+
                 StudentExamResult::updateOrCreate(
                     ['candidate_id' => $candidate->id, 'calc_version' => self::CALC_VERSION],
                     [
@@ -187,6 +221,25 @@ class ResultController extends Controller
                 $chunk
             ));
         }
+    }
+
+    /**
+     * subject_id => credit_hours for the exam's curriculum version.
+     *
+     * @return array<string, float>
+     */
+    private function creditHoursBySubject(Exam $exam): array
+    {
+        $versionId = $exam->scheme?->curriculum_version_id;
+        if (! $versionId) {
+            return [];
+        }
+
+        return CurriculumSubject::where('curriculum_version_id', $versionId)
+            ->whereIn('subject_id', $exam->subjects->pluck('subject_id'))
+            ->pluck('credit_hours', 'subject_id')
+            ->map(fn ($v) => (float) $v)
+            ->all();
     }
 
     private function resolveScaleVersion(Exam $exam): ?GradingScaleVersion

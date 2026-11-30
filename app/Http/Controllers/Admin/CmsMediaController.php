@@ -48,7 +48,7 @@ class CmsMediaController extends Controller
         ]);
 
         $media = CmsMedia::create([
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'file_upload_id' => $upload->id,
             'kind' => $kind,
             'disk' => 'public',

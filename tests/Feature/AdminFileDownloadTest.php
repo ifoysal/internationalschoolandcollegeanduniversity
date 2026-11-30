@@ -94,6 +94,11 @@ class AdminFileDownloadTest extends TestCase
     public function test_admin_downloads_employee_document(): void
     {
         $admin = $this->userWithPermissions(['employees.view']);
+        // Campus-scoped staff need a campus grant matching the employee.
+        \App\Models\UserCampusAssignment::create([
+            'user_id' => $admin->id, 'campus_id' => $this->campus->id,
+            'access_level' => \App\Models\UserCampusAssignment::LEVEL_MEMBER,
+        ]);
         $employee = Employee::create([
             'campus_id' => $this->campus->id, 'employee_no' => 'E-1',
             'status' => 'active', 'joined_on' => '2024-01-01',
@@ -107,6 +112,32 @@ class AdminFileDownloadTest extends TestCase
             ->get(route('admin.employee-documents.download', $doc))
             ->assertOk();
         $this->assertSame(1, FileAccessLog::count());
+    }
+
+    public function test_campus_scoped_admin_cannot_download_other_campus_employee_document(): void
+    {
+        $campusB = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'C2',
+            'name_en' => 'Second', 'status' => 'active',
+        ]);
+        $admin = $this->userWithPermissions(['employees.view']);
+        \App\Models\UserCampusAssignment::create([
+            'user_id' => $admin->id, 'campus_id' => $campusB->id,
+            'access_level' => \App\Models\UserCampusAssignment::LEVEL_MEMBER,
+        ]);
+        $employee = Employee::create([
+            'campus_id' => $this->campus->id, 'employee_no' => 'E-9',
+            'status' => 'active', 'joined_on' => '2024-01-01',
+        ]);
+        $doc = EmployeeDocument::create([
+            'employee_id' => $employee->id, 'doc_type' => 'nid', 'title' => 'NID',
+            'file_id' => $this->file()->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.employee-documents.download', $doc))
+            ->assertForbidden();
+        $this->assertSame(0, FileAccessLog::count());
     }
 
     public function test_cross_institution_document_not_found(): void

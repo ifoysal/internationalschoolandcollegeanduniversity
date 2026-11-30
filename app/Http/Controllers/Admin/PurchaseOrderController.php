@@ -52,7 +52,7 @@ class PurchaseOrderController extends Controller
 
         $order = DB::transaction(function () use ($data, $request) {
             $order = PurchaseOrder::create([
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'campus_id' => $data['campus_id'] ?? null,
                 'purchase_request_id' => $data['purchase_request_id'] ?? null,
                 'supplier_id' => $data['supplier_id'],
@@ -203,7 +203,7 @@ class PurchaseOrderController extends Controller
 
         DB::transaction(function () use ($lines, $data, $order, $request) {
             $receipt = GoodsReceipt::create([
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'purchase_order_id' => $order->id,
                 'campus_id' => $order->campus_id,
                 'received_on' => $data['received_on'],
@@ -271,9 +271,11 @@ class PurchaseOrderController extends Controller
 
     private function nextPoNo(): string
     {
-        $year = now()->format('Y');
-        $count = PurchaseOrder::where('po_no', 'like', "PO-{$year}-%")->count() + 1;
+        $prefix = 'PO-'.now()->format('Y').'-';
+        $last = PurchaseOrder::where('po_no', 'like', $prefix.'%')
+            ->orderByDesc('po_no')->lockForUpdate()->value('po_no');
+        $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
-        return sprintf('PO-%s-%04d', $year, $count);
+        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }
 }

@@ -39,7 +39,7 @@ class VehicleController extends Controller
     public function store(VehicleRequest $request): RedirectResponse
     {
         $vehicle = Vehicle::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('vehicle.create', $vehicle, null, $vehicle->only(['vehicle_no', 'type', 'status']), null);

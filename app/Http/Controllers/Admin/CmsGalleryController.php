@@ -33,7 +33,7 @@ class CmsGalleryController extends Controller
     public function store(CmsGalleryRequest $request): RedirectResponse
     {
         $gallery = CmsGallery::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('cms_gallery.create', $gallery, null, $gallery->only(['title_en']), $gallery->campus_id);

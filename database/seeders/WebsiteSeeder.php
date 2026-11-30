@@ -15,7 +15,7 @@ class WebsiteSeeder extends Seeder
      */
     public function run(): void
     {
-        $institutionId = Institution::value('id');
+        $institutionId = Institution::currentId();
 
         $header = CmsMenu::updateOrCreate(
             ['institution_id' => $institutionId, 'location' => 'header'],

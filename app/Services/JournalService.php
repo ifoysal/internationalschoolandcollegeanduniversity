@@ -82,7 +82,7 @@ class JournalService
     {
         $prefix = 'JE-'.now()->format('Ym').'-';
         $last = JournalEntry::where('institution_id', $institutionId)
-            ->where('entry_no', 'like', $prefix.'%')->orderByDesc('entry_no')->value('entry_no');
+            ->where('entry_no', 'like', $prefix.'%')->orderByDesc('entry_no')->lockForUpdate()->value('entry_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);

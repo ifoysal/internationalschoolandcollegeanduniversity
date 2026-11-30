@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,29 @@ class User extends Authenticatable
     public $incrementing = false;
 
     protected $keyType = 'string';
+
+    protected static function booted(): void
+    {
+        // Tenant scope: authenticated requests only see users of their own
+        // institution (NULL institution users are platform-level/shared).
+        // Pre-auth lookups (login, password reset) run unscoped. The scope
+        // only applies once the guard holds a resolved user: while the
+        // session guard is fetching the user it queries this same table,
+        // and calling auth()->user() here would recurse infinitely.
+        static::addGlobalScope('institution', function (Builder $builder) {
+            $guard = auth()->guard();
+            if (! $guard->hasUser()) {
+                return;
+            }
+
+            $institutionId = $guard->user()?->institution_id;
+            if ($institutionId !== null) {
+                $builder->where(fn (Builder $q) => $q
+                    ->where('users.institution_id', $institutionId)
+                    ->orWhereNull('users.institution_id'));
+            }
+        });
+    }
 
     public function institution(): BelongsTo
     {

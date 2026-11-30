@@ -43,6 +43,7 @@ class SendSmsJob implements ShouldQueue
                 'status' => 'failed',
                 'error' => \Illuminate\Support\Str::limit($e->getMessage(), 500),
             ]);
+            $this->smsLog->campaign?->increment('failed_count');
             throw $e;
         }
 
@@ -52,5 +53,7 @@ class SendSmsJob implements ShouldQueue
             'error' => $result->success ? null : \Illuminate\Support\Str::limit((string) $result->error, 500),
             'sent_at' => $result->success ? now() : null,
         ]);
+
+        $this->smsLog->campaign?->increment($result->success ? 'sent_count' : 'failed_count');
     }
 }

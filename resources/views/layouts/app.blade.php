@@ -1,9 +1,18 @@
 @php
     $routeName = request()->route()?->getName() ?? '';
-    $portalKey = str_starts_with($routeName, 'admin.') ? 'admin' : 'self';
+    $ctx = $portalContext ?? null;
+    // Portal key: route-name prefix wins (admin.*, parent.*, self.*),
+    // otherwise fall back to the portal owning the active role grant.
+    $portalKey = null;
+    foreach (array_keys(config('portal.portals', [])) as $key) {
+        if (str_starts_with($routeName, $key.'.')) {
+            $portalKey = $key;
+            break;
+        }
+    }
+    $portalKey ??= app(\App\Services\PortalResolver::class)->portalForRole($ctx['role_key'] ?? null) ?? 'self';
     $portalCfg = config("portal.portals.{$portalKey}", config('portal.portals.self'));
     $navGroups = \App\Support\PortalNavigation::menu($portalKey, auth()->user());
-    $ctx = $portalContext ?? null;
     $grants = $portalGrants ?? collect();
     $activeRoleName = $ctx['grant']?->role?->name;
     $activeRoleNameBn = $ctx['grant']?->role?->name_bn;
@@ -187,5 +196,15 @@
 </div>
 
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script>
+    // Keep the active sidebar item visible — the nav body scrolls
+    // independently, so jump to the current page's link on load.
+    document.addEventListener('DOMContentLoaded', function () {
+        var active = document.querySelector('.erp-sidebar-body .nav-link.active');
+        if (active && active.scrollIntoView) {
+            active.scrollIntoView({ block: 'nearest' });
+        }
+    });
+</script>
 </body>
 </html>

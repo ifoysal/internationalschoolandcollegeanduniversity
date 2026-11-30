@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Services\Payments\Exceptions\PaymentException;
 use App\Services\Payments\PaymentFactory;
 use App\Services\Payments\PaymentManager;
+use App\Services\SelfServiceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,7 +18,10 @@ use Illuminate\View\View;
  */
 class PaymentCheckoutController extends Controller
 {
-    public function __construct(private PaymentManager $payments) {}
+    public function __construct(
+        private PaymentManager $payments,
+        private SelfServiceService $selfService,
+    ) {}
 
     public function show(Request $request, Invoice $invoice): View
     {
@@ -70,8 +74,11 @@ class PaymentCheckoutController extends Controller
     private function authorizeInvoice(Request $request, Invoice $invoice): void
     {
         $user = $request->user();
+        // Student themselves, a verified guardian of the student, or staff
+        // with payments.manage may pay the invoice.
         $isOwner = $invoice->student?->user_id === $user->id;
-        abort_unless($isOwner || $user->can('payments.manage'), 403);
+        $isGuardian = in_array($invoice->student_id, $this->selfService->visibleStudentIds($user), true);
+        abort_unless($isOwner || $isGuardian || $user->can('payments.manage'), 403);
         abort_unless($invoice->institution_id === $user->institution_id, 404);
         abort_unless(in_array($invoice->status, ['issued', 'partial']) && $invoice->balance_poisha > 0, 422, 'Invoice is not payable.');
     }

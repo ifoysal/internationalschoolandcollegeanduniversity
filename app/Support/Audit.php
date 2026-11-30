@@ -22,6 +22,10 @@ class Audit
         ?string $campusId = null,
         ?string $reason = null,
     ): AuditLog {
+        // Default the audit row's campus from the subject when the caller
+        // didn't pass one — keeps campus-scoped audit queries useful.
+        $campusId ??= $subject?->getAttribute('campus_id');
+
         $log = AuditLog::create([
             'actor_id' => Auth::id(),
             'action' => $action,

@@ -80,6 +80,9 @@
                             @else
                                 <span class="badge bg-secondary">{{ __('portal.payments.disabled') }}</span>
                             @endif
+                            @if($gw['inst_override'])
+                                <span class="badge bg-info text-dark">{{ __('portal.payments.inst_override') }}</span>
+                            @endif
                         </span>
                         <form method="POST" action="{{ route('admin.payment-gateways.toggle', $gw['key']) }}">
                             @csrf
@@ -88,6 +91,24 @@
                             </button>
                         </form>
                     </div>
+                    @if(!empty($gw['cred_fields']))
+                        <button class="btn btn-sm btn-link px-0 mt-2" data-bs-toggle="collapse" data-bs-target="#cred-{{ $gw['key'] }}">
+                            {{ __('portal.payments.credentials') }}
+                        </button>
+                        <div class="collapse" id="cred-{{ $gw['key'] }}">
+                            <form method="POST" action="{{ route('admin.payment-gateways.credentials', $gw['key']) }}" class="border rounded p-2 mt-1">
+                                @csrf
+                                <div class="small text-muted mb-2">{{ __('portal.payments.credentials_hint') }}</div>
+                                @foreach($gw['cred_fields'] as $field)
+                                    <div class="mb-1">
+                                        <label class="form-label small mb-0 text-muted">{{ strtoupper($field) }}</label>
+                                        <input type="password" name="cred[{{ $field }}]" class="form-control form-control-sm" autocomplete="off" placeholder="{{ __('portal.payments.leave_blank') }}">
+                                    </div>
+                                @endforeach
+                                <button class="btn btn-sm btn-primary mt-1">{{ __('portal.payments.save_credentials') }}</button>
+                            </form>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

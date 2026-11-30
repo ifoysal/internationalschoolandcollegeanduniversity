@@ -36,7 +36,7 @@ class PaymentFactory
         return array_keys(self::DRIVERS);
     }
 
-    public static function make(string $key): PaymentGateway
+    public static function make(string $key, ?string $institutionId = null): PaymentGateway
     {
         $class = self::DRIVERS[$key] ?? null;
 
@@ -44,12 +44,29 @@ class PaymentFactory
             throw new InvalidArgumentException("Unknown payment gateway '{$key}'.");
         }
 
-        $driver = app($class);
+        $driver = app($class, ['overrides' => self::credentialOverrides($key, $institutionId)]);
         if (! $driver instanceof PaymentGateway) {
             throw new PaymentException("Driver {$class} does not implement PaymentGateway.");
         }
 
         return $driver;
+    }
+
+    /**
+     * Credential overrides for an institution: the institution-scoped
+     * payment_gateways row wins over the global row; both merge over
+     * the env-based config inside the driver.
+     *
+     * @return array<string, mixed>
+     */
+    public static function credentialOverrides(string $key, ?string $institutionId): array
+    {
+        $global = \App\Models\PaymentGateway::whereNull('institution_id')->where('key', $key)->value('config');
+        $scoped = $institutionId
+            ? \App\Models\PaymentGateway::where('institution_id', $institutionId)->where('key', $key)->value('config')
+            : null;
+
+        return array_merge((array) $global, (array) $scoped);
     }
 
     /** Gateways that are enabled in DB (payment_gateways.is_active) AND configured. */

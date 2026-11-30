@@ -99,28 +99,32 @@ class FinanceOpsController extends Controller
         $threshold = Settings::int('finance_expense_approval_threshold', 0, $request->user()->institution_id);
         $autoApprove = $threshold > 0 && $amountPoisha <= $threshold;
 
-        $expense = Expense::create([
-            'campus_id' => $data['campus_id'],
-            'category_id' => ($data['category_id'] ?? null) ?: null,
-            'expense_no' => $this->nextNo(Expense::class, 'expense_no', 'EXP', $data['campus_id']),
-            'expense_date' => $data['expense_date'],
-            'payee' => $data['payee'] ?? null,
-            'description' => $data['description'] ?? null,
-            'amount_poisha' => $amountPoisha,
-            'payment_method' => $data['payment_method'] ?? null,
-            'status' => $autoApprove ? 'approved' : 'pending',
-            'approved_by' => $autoApprove ? $request->user()->id : null,
-        ]);
-
-        if ($autoApprove) {
-            FinancialApproval::create([
-                'subject_type' => 'expense',
-                'subject_id' => $expense->id,
-                'approver_id' => $request->user()->id,
-                'decision' => 'approved',
-                'note' => 'Auto-approved: amount within approval threshold',
+        $expense = DB::transaction(function () use ($data, $amountPoisha, $autoApprove, $request) {
+            $expense = Expense::create([
+                'campus_id' => $data['campus_id'],
+                'category_id' => ($data['category_id'] ?? null) ?: null,
+                'expense_no' => $this->nextNo(Expense::class, 'expense_no', 'EXP', $data['campus_id']),
+                'expense_date' => $data['expense_date'],
+                'payee' => $data['payee'] ?? null,
+                'description' => $data['description'] ?? null,
+                'amount_poisha' => $amountPoisha,
+                'payment_method' => $data['payment_method'] ?? null,
+                'status' => $autoApprove ? 'approved' : 'pending',
+                'approved_by' => $autoApprove ? $request->user()->id : null,
             ]);
-        }
+
+            if ($autoApprove) {
+                FinancialApproval::create([
+                    'subject_type' => 'expense',
+                    'subject_id' => $expense->id,
+                    'approver_id' => $request->user()->id,
+                    'decision' => 'approved',
+                    'note' => 'Auto-approved: amount within approval threshold',
+                ]);
+            }
+
+            return $expense;
+        });
 
         Audit::record('expense.create', $expense, null, ['amount_poisha' => $expense->amount_poisha, 'auto_approved' => $autoApprove], $expense->campus_id);
 
@@ -292,8 +296,14 @@ class FinanceOpsController extends Controller
 
     private function nextNo(string $model, string $column, string $prefix, string $campusId): string
     {
+        // Numbers are unique per (campus_id, no) — sequence per campus so
+        // two campuses cannot mint the same document number.
         $full = $prefix.'-'.now()->format('Ym').'-';
-        $last = $model::where($column, 'like', $full.'%')->orderByDesc($column)->value($column);
+        $query = $model::where($column, 'like', $full.'%');
+        if ($campusId !== '') {
+            $query->where('campus_id', $campusId);
+        }
+        $last = $query->orderByDesc($column)->lockForUpdate()->value($column);
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $full.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);

@@ -38,7 +38,7 @@ class AnnouncementController extends Controller
     {
         $announcement = Announcement::create(
             $request->validated() + [
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'created_by' => Auth::id(),
             ]
         );

@@ -51,7 +51,7 @@ class BookIssueController extends Controller
             abort_unless($copy->status === 'available', 422, 'This copy is no longer available.');
 
             $issue = BookIssue::create($data + [
-                'institution_id' => Institution::value('id'),
+                'institution_id' => Institution::currentId(),
                 'issued_by' => auth()->id(),
                 'issued_at' => now(),
                 'status' => 'issued',

@@ -210,6 +210,6 @@ class AdminEventsTest extends TestCase
 
         $this->actingAs($manager)->post("/admin/internal-events/{$event->id}/registrations", [
             'user_id' => $foreign->id,
-        ])->assertStatus(422);
+        ])->assertNotFound();
     }
 }

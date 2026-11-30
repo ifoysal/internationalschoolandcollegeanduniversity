@@ -26,6 +26,7 @@ class ReportController extends Controller
         'finance.fee-collection' => ['Finance', 'Fee collection', 'Verified payments grouped by method and campus.'],
         'finance.invoice-aging' => ['Finance', 'Invoice aging', 'Invoice counts and balances by status.'],
         'finance.expense-summary' => ['Finance', 'Expense summary', 'Expenses grouped by category and status.'],
+        'finance.gateway-reconciliation' => ['Finance', 'Gateway reconciliation', 'Gateway collections vs refunds and unsettled transactions.'],
         'hr.employee-directory' => ['HR', 'Employee directory', 'Employees with designation, department and campus.'],
         'hr.leave-summary' => ['HR', 'Leave summary', 'Leave applications grouped by type and status.'],
         'ops.library-circulation' => ['Operations', 'Library circulation', 'Book issues grouped by status.'],
@@ -148,6 +149,7 @@ class ReportController extends Controller
             'finance.fee-collection' => $this->feeCollection($inst, $campusIds, $f),
             'finance.invoice-aging' => $this->invoiceAging($inst, $campusIds, $f),
             'finance.expense-summary' => $this->expenseSummary($inst, $campusIds, $f),
+            'finance.gateway-reconciliation' => $this->gatewayReconciliation($inst, $f),
             'hr.employee-directory' => $this->employeeDirectory($inst, $campusIds, $f),
             'hr.leave-summary' => $this->leaveSummary($inst, $campusIds, $f),
             'ops.library-circulation' => $this->libraryCirculation($inst, $f),
@@ -206,6 +208,46 @@ class ReportController extends Controller
 
         return ['columns' => ['Campus', 'Method', 'Payments', 'Total (BDT)'],
             'rows' => $rows->map(fn ($r) => [$r->campus ?? '—', $r->method ?? '—', $r->payments, Money::format((int) $r->total_poisha)])->all()];
+    }
+
+    private function gatewayReconciliation(string $inst, array $f): array
+    {
+        $rows = DB::table('payment_transactions')
+            ->where('institution_id', $inst)
+            ->whereNull('deleted_at')
+            ->when($f['from'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
+            ->when($f['to'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
+            ->groupBy('gateway', 'status')
+            ->select('gateway', 'status', DB::raw('COUNT(*) as count'), DB::raw('SUM(amount_poisha) as total_poisha'))
+            ->orderBy('gateway')->orderBy('status')->get();
+
+        $pivot = [];
+        foreach ($rows as $r) {
+            $pivot[$r->gateway][$r->status] = ['count' => (int) $r->count, 'total' => (int) $r->total_poisha];
+        }
+
+        $unsettled = DB::table('payment_transactions')
+            ->where('institution_id', $inst)->where('status', 'paid')->whereNull('payment_id')->whereNull('deleted_at')
+            ->select('gateway', DB::raw('COUNT(*) as count'))->groupBy('gateway')->pluck('count', 'gateway');
+
+        $out = [];
+        foreach ($pivot as $gateway => $statuses) {
+            $paid = $statuses['paid']['total'] ?? 0;
+            $refunded = $statuses['refunded']['total'] ?? 0;
+            $out[] = [
+                $gateway,
+                $statuses['paid']['count'] ?? 0,
+                Money::format($paid),
+                Money::format($refunded),
+                Money::format(max(0, $paid - $refunded)),
+                $unsettled[$gateway] ?? 0,
+                ($statuses['initiated']['count'] ?? 0) + ($statuses['pending']['count'] ?? 0),
+                ($statuses['failed']['count'] ?? 0),
+            ];
+        }
+
+        return ['columns' => ['Gateway', 'Paid txns', 'Collected (BDT)', 'Refunded (BDT)', 'Net (BDT)', 'Unsettled', 'Open', 'Failed'],
+            'rows' => $out];
     }
 
     private function invoiceAging(string $inst, $campusIds, array $f): array

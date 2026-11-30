@@ -156,7 +156,7 @@ class InvoiceSettlementService
         $custom = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', Settings::string('finance_receipt_prefix', '', $institutionId)));
         $prefix = ($custom !== '' ? $custom : 'RCP').'-'.now()->format('Ym').'-';
         $last = Payment::where('institution_id', $institutionId)
-            ->where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
+            ->where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->lockForUpdate()->value('receipt_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);

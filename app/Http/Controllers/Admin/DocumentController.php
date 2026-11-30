@@ -77,19 +77,21 @@ class DocumentController extends Controller
             abort_unless($template->institution_id === $institutionId, 422, 'Template mismatch.');
         }
 
-        $document = IssuedDocument::create([
-            'institution_id' => $institutionId,
-            'document_no' => $this->nextDocNo($institutionId),
-            'document_template_id' => $data['document_template_id'] ?? null,
-            'document_type' => $data['document_type'],
-            'subject_type' => $data['subject_type'],
-            'subject_id' => $data['subject_id'],
-            'issued_by' => $user->id,
-            'issued_at' => $data['issued_at'] ?? now(),
-            'verification_token' => Str::random(48),
-            'status' => 'issued',
-            'payload' => $this->subjectSnapshot($data['subject_type'], $data['subject_id']),
-        ]);
+        $document = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $institutionId, $user) {
+            return IssuedDocument::create([
+                'institution_id' => $institutionId,
+                'document_no' => $this->nextDocNo($institutionId),
+                'document_template_id' => $data['document_template_id'] ?? null,
+                'document_type' => $data['document_type'],
+                'subject_type' => $data['subject_type'],
+                'subject_id' => $data['subject_id'],
+                'issued_by' => $user->id,
+                'issued_at' => $data['issued_at'] ?? now(),
+                'verification_token' => Str::random(48),
+                'status' => 'issued',
+                'payload' => $this->subjectSnapshot($data['subject_type'], $data['subject_id']),
+            ]);
+        });
 
         Audit::record('document.issue', $document, null, $document->only(['document_no', 'document_type', 'subject_type']), null);
 
@@ -112,10 +114,11 @@ class DocumentController extends Controller
 
     private function nextDocNo(string $institutionId): string
     {
+        // document_no has a GLOBAL unique constraint — sequence across
+        // all institutions to avoid cross-tenant collisions.
         $prefix = 'DOC-'.now()->format('Ym').'-';
-        $last = IssuedDocument::where('institution_id', $institutionId)
-            ->where('document_no', 'like', $prefix.'%')
-            ->orderByDesc('document_no')->value('document_no');
+        $last = IssuedDocument::where('document_no', 'like', $prefix.'%')
+            ->orderByDesc('document_no')->lockForUpdate()->value('document_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);

@@ -22,9 +22,16 @@ abstract class AbstractPaymentDriver implements PaymentGateway
     /** @var array<string, mixed> */
     protected array $config;
 
-    public function __construct()
+    /**
+     * @param  array<string, mixed>|null  $overrides  Per-institution credential
+     *         overrides (from payment_gateways.config) merged over env config.
+     */
+    public function __construct(?array $overrides = null)
     {
-        $this->config = (array) config("payment.gateways.{$this->key()}", []);
+        $this->config = array_merge(
+            (array) config("payment.gateways.{$this->key()}", []),
+            $overrides ?? []
+        );
     }
 
     public function label(): string

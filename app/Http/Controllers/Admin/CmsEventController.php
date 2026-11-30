@@ -36,7 +36,7 @@ class CmsEventController extends Controller
     public function store(CmsEventRequest $request): RedirectResponse
     {
         $event = CmsEvent::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'created_by' => Auth::id(),
         ]);
 

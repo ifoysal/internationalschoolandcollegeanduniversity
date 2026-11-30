@@ -93,10 +93,11 @@ return [
         'transport_officer' => 'admin.dashboard',
         'hostel_manager' => 'admin.dashboard',
         'warden' => 'admin.dashboard',
-        'teacher' => 'self.dashboard',
-        'student' => 'self.dashboard',
-        'parent' => 'self.dashboard',
-        'staff' => 'self.dashboard',
+        'teacher' => 'teacher.dashboard',
+        'faculty' => 'teacher.dashboard',
+        'student' => 'student.dashboard',
+        'parent' => 'parent.dashboard',
+        'staff' => 'staff.dashboard',
         'alumni' => 'self.dashboard',
     ],
 
@@ -256,10 +257,70 @@ return [
         'self' => [
             'label_key' => 'portal.portal.self',
             'dashboard' => 'self.dashboard',
-            'roles' => ['teacher', 'student', 'parent', 'staff', 'alumni'],
+            'roles' => ['alumni'],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
                     ['label' => 'portal.nav.dashboard', 'route' => 'self.dashboard', 'icon' => 'speedometer2', 'match' => 'self.dashboard'],
+                ]],
+            ],
+        ],
+
+        'student' => [
+            'label_key' => 'portal.portal.student',
+            'dashboard' => 'student.dashboard',
+            'roles' => ['student'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'student.dashboard', 'icon' => 'speedometer2', 'match' => 'student.*'],
+                ]],
+                ['key' => 'portal.nav.communication', 'items' => [
+                    ['label' => 'portal.nav.notices', 'route' => 'student.notices.index', 'icon' => 'megaphone', 'match' => 'student.notices.*'],
+                ]],
+            ],
+        ],
+
+        'teacher' => [
+            'label_key' => 'portal.portal.teacher',
+            'dashboard' => 'teacher.dashboard',
+            'roles' => ['teacher', 'faculty'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'teacher.dashboard', 'icon' => 'speedometer2', 'match' => 'teacher.*'],
+                ]],
+                ['key' => 'portal.nav.communication', 'items' => [
+                    ['label' => 'portal.nav.notices', 'route' => 'teacher.notices.index', 'icon' => 'megaphone', 'match' => 'teacher.notices.*'],
+                ]],
+            ],
+        ],
+
+        'staff' => [
+            'label_key' => 'portal.portal.staff',
+            'dashboard' => 'staff.dashboard',
+            'roles' => ['staff'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'staff.dashboard', 'icon' => 'speedometer2', 'match' => 'staff.*'],
+                ]],
+                ['key' => 'portal.nav.communication', 'items' => [
+                    ['label' => 'portal.nav.notices', 'route' => 'staff.notices.index', 'icon' => 'megaphone', 'match' => 'staff.notices.*'],
+                ]],
+            ],
+        ],
+
+        'parent' => [
+            'label_key' => 'portal.portal.parent',
+            'dashboard' => 'parent.dashboard',
+            'roles' => ['parent'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'parent.dashboard', 'icon' => 'speedometer2', 'match' => 'parent.dashboard'],
+                ]],
+                ['key' => 'portal.nav.children', 'items' => [
+                    ['label' => 'portal.nav.my_children', 'route' => 'parent.children.index', 'icon' => 'people', 'match' => 'parent.children.*'],
+                    ['label' => 'portal.nav.fees_payments', 'route' => 'parent.fees.index', 'icon' => 'cash-coin', 'match' => 'parent.fees.*'],
+                ]],
+                ['key' => 'portal.nav.communication', 'items' => [
+                    ['label' => 'portal.nav.notices', 'route' => 'parent.notices.index', 'icon' => 'megaphone', 'match' => 'parent.notices.*'],
                 ]],
             ],
         ],

@@ -32,7 +32,7 @@ class CmsTestimonialController extends Controller
     public function store(CmsTestimonialRequest $request): RedirectResponse
     {
         $item = CmsTestimonial::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'is_verified' => $request->boolean('is_verified'),
             'created_by' => Auth::id(),
         ]);

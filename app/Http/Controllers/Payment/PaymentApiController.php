@@ -7,6 +7,7 @@ use App\Models\Invoice;
 use App\Services\Payments\Exceptions\PaymentException;
 use App\Services\Payments\PaymentFactory;
 use App\Services\Payments\PaymentManager;
+use App\Services\SelfServiceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,7 +19,10 @@ use Illuminate\Http\Request;
  */
 class PaymentApiController extends Controller
 {
-    public function __construct(private PaymentManager $payments) {}
+    public function __construct(
+        private PaymentManager $payments,
+        private SelfServiceService $selfService,
+    ) {}
 
     public function gateways(Request $request): JsonResponse
     {
@@ -40,9 +44,9 @@ class PaymentApiController extends Controller
         $user = $request->user();
         $invoice = Invoice::with('student')->findOrFail($data['invoice_id']);
 
-        // Owner (student/guardian account) or staff with payments.manage.
-        $isOwner = $invoice->student?->user_id === $user->id;
-        abort_unless($isOwner || $user->can('payments.manage'), 403);
+        // Owner (student), verified guardian of the student, or staff
+        // with payments.manage.
+        abort_unless($this->canPayInvoice($user, $invoice), 403);
         abort_unless($invoice->institution_id === $user->institution_id, 404);
         abort_unless(in_array($invoice->status, ['issued', 'partial']) && $invoice->balance_poisha > 0, 422, 'Invoice is not payable.');
 
@@ -110,8 +114,17 @@ class PaymentApiController extends Controller
     private function authorizeTransaction(Request $request, $txn): void
     {
         $user = $request->user();
-        $isOwner = $txn->payable instanceof Invoice && $txn->payable->student?->user_id === $user->id;
+        $isOwner = $txn->payable instanceof Invoice && $this->canPayInvoice($user, $txn->payable);
         abort_unless($isOwner || $user->can('payments.manage'), 403);
         abort_unless($txn->institution_id === $user->institution_id, 404);
+    }
+
+    private function canPayInvoice($user, Invoice $invoice): bool
+    {
+        if ($invoice->student?->user_id === $user->id) {
+            return true;
+        }
+
+        return in_array($invoice->student_id, $this->selfService->visibleStudentIds($user), true);
     }
 }

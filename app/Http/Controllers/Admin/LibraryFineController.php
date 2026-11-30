@@ -40,7 +40,7 @@ class LibraryFineController extends Controller
         ]);
 
         $fine = LibraryFine::create([
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'library_membership_id' => $data['library_membership_id'],
             'book_issue_id' => $data['book_issue_id'] ?? null,
             'fine_type' => $data['fine_type'],

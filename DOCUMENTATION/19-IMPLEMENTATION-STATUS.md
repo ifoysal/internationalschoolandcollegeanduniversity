@@ -535,6 +535,75 @@
   (institution-scoped + `file_access_logs`). Upload form + verify
   buttons on student show Documents card. Tests in
   `AdminCourseRegistrationTest` (2 tests). **331/331 tests pass.**
+- Dedicated parent portal: `parent` workspace in `config/portal.php`
+  (role `parent` → `parent.dashboard`, own sidebar menu — Dashboard,
+  My Children, Fees & Payments, Notices); `self` portal no longer
+  claims the parent role. Routes in `routes/parent.php`:
+  `/parent` dashboard (stat cards + child summaries + notices),
+  `/parent/children` index, `/parent/children/{student}` full
+  academics card (reuses `self.partials.student-card`), `/parent/fees`
+  consolidated invoices+payments across children, `/parent/notices`
+  paginated list, `POST /parent/notices/read`. `SelfServiceService`
+  gained `guardianStudentIds`/`childSummaries`/`childCard`/`feesData`/
+  `notices(Query)` — all scoped to verified `student_guardians` links.
+  `layouts/app.blade.php` portal key now resolves generically
+  (route-name prefix → portal, fallback to active grant's portal).
+  `PaymentCheckoutController` now allows verified guardians to open
+  checkout for child invoices (was student-owner or `payments.manage`
+  only). EN+BN lang keys. `ParentPortalTest` (7 tests).
+  **347/347 tests pass.**
+- Per-role portal split: the shared `self` workspace is now divided
+  into dedicated portals — `student` (`/student`), `teacher`
+  (`/teacher`, incl. `faculty`), `staff` (`/staff`), `parent`
+  (`/parent`); `self` (`/me`) remains for `alumni` and shared
+  resource endpoints (result cards, document downloads, leave apply).
+  Each portal has its own route file (`routes/{student,teacher,
+  staff,parent}.php`), controller namespace
+  (`{Student,Teacher,Staff,Parent}Portal`), dashboard and notices
+  pages; teacher/staff share `portal/employee-dashboard` +
+  `portal/notices.index` views. `self/dashboard` sections extracted
+  to `self/partials/{notices-card,employee-card,library-card,
+  leave-card}` reused by all portals. `role_dashboards` maps
+  student/teacher/faculty/staff/parent/alumni to their portals;
+  `MeController::applyLeave` now redirects back to the submitting
+  portal. `RolePortalTest` (5 tests).
+
+- System-wide audit hardening (post-Phase-12 review):
+  - **Tenant scope**: `UlidModel` + `User` now apply a global
+    `institution` scope — authenticated queries on any table with
+    `institution_id` are constrained to the actor's institution
+    (NULL = shared/global rows remain visible); unauthenticated
+    contexts (login, payment callbacks, jobs, seeders) unaffected.
+    `Institution::currentId()` replaces `Institution::value('id')`
+    so writes attach to the actor's institution, not row #1.
+  - **Document downloads**: `FileDownloadController` now enforces
+    campus scope (student via enrollments, employee via campus) in
+    addition to permission + institution checks.
+  - **Result immutability**: `results.calculate` is rejected once a
+    `ResultPublication` exists — post-publish amendments require the
+    result-correction workflow.
+  - **Result calc performance**: mark entries eager-loaded once
+    (was N+1 per candidate×subject); exam GPA is now credit-weighted
+    via `curriculum_subjects.credit_hours` when the exam's scheme
+    resolves a curriculum version (simple mean fallback).
+  - **Numbering races**: journal entry, receipt, invoice, document,
+    expense/income, PO and PR numbers now generated under
+    `lockForUpdate` inside transactions; per-campus sequences for
+    expense/income numbers (unique is per campus); `issued_documents`
+    sequence made global to match its global unique constraint.
+  - **Payments**: only one open transaction per payable invoice —
+    a second initiate while one is in flight is rejected; guardian
+    (verified `student_guardians` link) authorization added to the
+    JSON payment API to match the checkout controller.
+  - **Audit**: `Audit::record` auto-fills `campus_id` from the
+    subject's `campus_id` attribute when not passed.
+  - **Security headers**: Content-Security-Policy added
+    (self-hosted assets; inline scripts/styles allowed for Blade).
+  - **Mass assignment**: `UlidModel::fill()` strips the primary key
+    so `$guarded = []` models cannot have their PK overwritten via
+    mass assignment.
+  - Regression tests: recalc-after-publish 422, cross-campus document
+    download 403, duplicate open payment transaction rejected.
 
 ## Known limitations / next tasks
 
@@ -557,8 +626,8 @@
 ```
 composer validate                 # valid
 php artisan migrate:status        # 100 migrations, 0 pending (MySQL)
-php artisan route:list            # 627 routes
-php artisan test                  # 336 tests (2 Windows file-lock flakes pass on re-run)
+php artisan route:list            # 647 routes
+php artisan test                  # 352 tests
 ```
 
 UAT checklist: `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` §7.

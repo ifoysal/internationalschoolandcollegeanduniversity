@@ -37,7 +37,7 @@ class DriverController extends Controller
     public function store(DriverRequest $request): RedirectResponse
     {
         $driver = Driver::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('driver.create', $driver, null, $driver->only(['name', 'phone', 'status']), null);

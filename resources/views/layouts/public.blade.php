@@ -36,13 +36,79 @@
         $currentLocale = app()->getLocale();
         $otherLocale = $currentLocale === 'bn' ? 'en' : 'bn';
         $otherLocaleLabel = $otherLocale === 'bn' ? 'বাংলা' : 'English';
-        $navItems = \App\Support\PublicNavigation::primary();
         $utilityItems = \App\Support\PublicNavigation::utility();
         $cmsNav = \App\Services\PublicMenu::forLocation('header');
         $cmsUtility = \App\Services\PublicMenu::forLocation('utility');
         $cmsMobile = \App\Services\PublicMenu::forLocation('mobile');
         $cmsFooter = \App\Services\PublicMenu::forLocation('footer');
-        $mobileNav = $cmsMobile ?? $cmsNav;
+
+        $pathActive = function (?string $url): bool {
+            if (! $url || $url === '#') {
+                return false;
+            }
+            $path = parse_url($url, PHP_URL_PATH);
+            if (! $path || $path === '/') {
+                return request()->is('/');
+            }
+
+            return request()->is(ltrim($path, '/'));
+        };
+
+        $cmsToTree = function ($items) use ($pathActive): array {
+            return $items->map(fn (array $i) => [
+                'label' => $i['label'],
+                'url' => $i['url'] === '#' ? null : $i['url'],
+                'target' => $i['target'],
+                'active' => $pathActive($i['url']),
+                'children' => collect($i['children'] ?? [])->map(fn (array $c) => [
+                    'label' => $c['label'],
+                    'url' => $c['url'],
+                    'target' => $c['target'],
+                    'active' => $pathActive($c['url'] ?? null),
+                ])->all(),
+            ])->all();
+        };
+
+        $staticToTree = function (): array {
+            return collect(\App\Support\PublicNavigation::primary())->map(function (array $item) {
+                $active = collect((array) ($item['match'] ?? $item['route']))
+                    ->contains(fn ($p) => request()->routeIs($p));
+
+                return [
+                    'label' => __("site.{$item['key']}"),
+                    'url' => route($item['route']),
+                    'target' => '_self',
+                    'active' => $active,
+                    'children' => collect($item['children'] ?? [])->map(fn (array $c) => [
+                        'label' => __("site.{$c['key']}"),
+                        'url' => route($c['route']),
+                        'target' => '_self',
+                        'active' => request()->routeIs($c['route']),
+                    ])->all(),
+                ];
+            })->all();
+        };
+
+        // One normalized tree per menu so desktop and mobile navs share
+        // identical items; duplicate labels are dropped at every level.
+        $dedupe = function (array $items) use (&$dedupe): array {
+            $out = [];
+            $seen = [];
+            foreach ($items as $i) {
+                $key = mb_strtolower($i['label']);
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $i['children'] = $dedupe($i['children'] ?? []);
+                $out[] = $i;
+            }
+
+            return $out;
+        };
+
+        $navTree = $dedupe($cmsNav ? $cmsToTree($cmsNav) : $staticToTree());
+        $mobileTree = $dedupe($cmsMobile ? $cmsToTree($cmsMobile) : $navTree);
     @endphp
 
     {{-- Announcement ticker --}}
@@ -98,111 +164,58 @@
                     @if ($siteNameBn)<small class="brand-sub">{{ $siteNameBn }}</small>@endif
                 </span>
             </a>
-            @if ($cmsNav)
-                <div class="d-none d-lg-block ms-lg-auto">
-                    <ul class="navbar-nav align-items-lg-center">
-                        @foreach ($cmsNav as $item)
-                            @php
-                                $itemPath = $item['url'] ? parse_url($item['url'], PHP_URL_PATH) : null;
-                                $itemActive = $itemPath && $itemPath !== '/' && request()->is(ltrim($itemPath, '/'));
-                            @endphp
-                            <li class="nav-item {{ $item['children']->isNotEmpty() ? 'dropdown' : '' }}">
-                                @if ($item['children']->isNotEmpty())
-                                    <a class="nav-link dropdown-toggle {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" role="button" data-bs-toggle="dropdown" aria-expanded="false" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
-                                    <ul class="dropdown-menu">
-                                        @if ($item['url'] && $item['url'] !== '#')
-                                            <li><a class="dropdown-item {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a></li>
-                                            <li><hr class="dropdown-divider"></li>
-                                        @endif
-                                        @foreach ($item['children'] as $child)
-                                            @php $childPath = $child['url'] ? parse_url($child['url'], PHP_URL_PATH) : null; @endphp
-                                            <li><a class="dropdown-item {{ $childPath && request()->is(ltrim($childPath, '/')) ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <a class="nav-link {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @else
-                <div class="d-none d-lg-block ms-lg-auto">
-                    <ul class="navbar-nav align-items-lg-center">
-                        @foreach ($navItems as $item)
-                            @php
-                                $isActive = (array) ($item['match'] ?? $item['route']);
-                                $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
-                                $hasChildren = ! empty($item['children']);
-                            @endphp
-                            <li class="nav-item {{ $hasChildren ? 'dropdown' : '' }}">
-                                @if ($hasChildren)
-                                    <a class="nav-link dropdown-toggle {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ __("site.{$item['key']}") }}</a>
-                                    <ul class="dropdown-menu">
-                                        <li><a class="dropdown-item {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a></li>
-                                        <li><hr class="dropdown-divider"></li>
-                                        @foreach ($item['children'] as $child)
-                                            @php $childActive = request()->routeIs($child['route']); @endphp
-                                            <li><a class="dropdown-item {{ $childActive ? 'active' : '' }}" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a></li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm navbar-cta d-none d-lg-inline-flex">{{ __('site.utility.apply') }}</a>
-            <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="offcanvas offcanvas-end site-offcanvas" tabindex="-1" id="siteNavOffcanvas" aria-labelledby="siteNavOffcanvasLabel">
+            <div class="d-none d-lg-block flex-grow-1">
+                <ul class="navbar-nav">
+                    @foreach ($navTree as $item)
+                        <li class="nav-item {{ $item['children'] !== [] ? 'dropdown' : '' }}">
+                            @if ($item['children'] !== [])
+                                <a class="nav-link dropdown-toggle {{ $item['active'] ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" role="button" data-bs-toggle="dropdown" aria-expanded="false" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                                <ul class="dropdown-menu">
+                                    @foreach ($item['children'] as $child)
+                                        <li><a class="dropdown-item {{ $child['active'] ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <a class="nav-link {{ $item['active'] ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm navbar-cta d-none d-md-inline-flex">{{ __('site.utility.apply') }}</a>
+                <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    {{-- Mobile nav drawer — kept outside <nav> so .navbar-expand-lg doesn't
+         force Bootstrap's .offcanvas to render statically on desktop. --}}
+    <div class="offcanvas offcanvas-end site-offcanvas" tabindex="-1" id="siteNavOffcanvas" aria-labelledby="siteNavOffcanvasLabel">
                 <div class="offcanvas-header">
                     <h5 class="offcanvas-title" id="siteNavOffcanvasLabel">{{ $siteName }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
                 </div>
                 <div class="offcanvas-body">
                     <ul class="navbar-nav">
-                        @if ($mobileNav)
-                            @foreach ($mobileNav as $item)
-                                @php
-                                    $mPath = $item['url'] ? parse_url($item['url'], PHP_URL_PATH) : null;
-                                    $mActive = $mPath && $mPath !== '/' && request()->is(ltrim($mPath, '/'));
-                                @endphp
-                                <li class="nav-item">
-                                    <a class="nav-link {{ $mActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
-                                    @if ($item['children']->isNotEmpty())
-                                        <ul class="nav flex-column submenu">
-                                            @foreach ($item['children'] as $child)
-                                                @php $cPath = $child['url'] ? parse_url($child['url'], PHP_URL_PATH) : null; @endphp
-                                                <li class="nav-item"><a class="nav-link small {{ $cPath && request()->is(ltrim($cPath, '/')) ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </li>
-                            @endforeach
-                        @else
-                            @foreach ($navItems as $item)
-                                @php
-                                    $isActive = (array) ($item['match'] ?? $item['route']);
-                                    $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
-                                @endphp
-                                <li class="nav-item">
-                                    <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
-                                    @if (!empty($item['children']))
-                                        <ul class="nav flex-column submenu">
-                                            @foreach ($item['children'] as $child)
-                                                <li class="nav-item">
-                                                    <a class="nav-link small" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </li>
-                            @endforeach
-                        @endif
+                        @foreach ($mobileTree as $item)
+                            <li class="nav-item">
+                                @if ($item['url'])
+                                    <a class="nav-link {{ $item['active'] ? 'active' : '' }}" href="{{ $item['url'] }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                                @else
+                                    <span class="nav-link nav-parent {{ $item['active'] ? 'active' : '' }}">{{ $item['label'] }}</span>
+                                @endif
+                                @if ($item['children'] !== [])
+                                    <ul class="nav flex-column submenu">
+                                        @foreach ($item['children'] as $child)
+                                            <li class="nav-item"><a class="nav-link small {{ $child['active'] ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </li>
+                        @endforeach
                     </ul>
                     @if ($sitePhone || $siteCampus?->address)
                         <div class="offcanvas-contact">
@@ -214,8 +227,6 @@
                     <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm w-100 mb-2">{{ __('site.utility.apply') }}</a>
                 </div>
             </div>
-        </div>
-    </nav>
 
     @include('public.partials.page-top-banners')
 
@@ -250,7 +261,7 @@
                         @if ($cmsFooter)
                             @foreach ($cmsFooter as $item)
                                 <li><a href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a></li>
-                                @foreach ($item['children'] as $child)
+                                @foreach (($item['children'] ?? []) as $child)
                                     <li class="ps-3"><a href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
                                 @endforeach
                             @endforeach

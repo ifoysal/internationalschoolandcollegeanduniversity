@@ -43,17 +43,158 @@ class SelfServiceService
                 ->latest()
                 ->limit(8)
                 ->get(),
-            'notices' => \App\Models\NoticeRecipient::query()
-                ->join('notices', 'notices.id', '=', 'notice_recipients.notice_id')
-                ->where('notice_recipients.user_id', $user->id)
-                ->where('notices.status', 'published')
-                ->whereNotNull('notices.published_at')
-                ->where('notices.published_at', '<=', now())
-                ->select('notice_recipients.*')
-                ->orderByDesc('notices.published_at')
-                ->limit(8)
-                ->with('notice.campus:id,name_en,name_bn')
-                ->get(),
+            'notices' => $this->notices($user),
+        ];
+    }
+
+    /**
+     * Published notices addressed to this user, newest first.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\NoticeRecipient>
+     */
+    public function notices(User $user, int $limit = 8): Collection
+    {
+        return $this->noticesQuery($user)->limit($limit)->get();
+    }
+
+    /** Base query for a user's published notice recipients (join on notices). */
+    public function noticesQuery(User $user): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\NoticeRecipient::query()
+            ->join('notices', 'notices.id', '=', 'notice_recipients.notice_id')
+            ->where('notice_recipients.user_id', $user->id)
+            ->where('notices.status', 'published')
+            ->whereNotNull('notices.published_at')
+            ->where('notices.published_at', '<=', now())
+            ->select('notice_recipients.*')
+            ->orderByDesc('notices.published_at')
+            ->with('notice.campus:id,name_en,name_bn');
+    }
+
+    /**
+     * Student ids linked through verified guardian records owned by
+     * this user — the parent portal's scope. Does NOT include the
+     * user's own student record.
+     *
+     * @return array<int, string>
+     */
+    public function guardianStudentIds(User $user): array
+    {
+        $guardianIds = Guardian::query()->where('user_id', $user->id)->pluck('id');
+
+        if ($guardianIds->isEmpty()) {
+            return [];
+        }
+
+        return Student::query()
+            ->whereHas('guardianLinks', fn ($q) => $q
+                ->whereIn('guardian_id', $guardianIds)
+                ->whereNotNull('verified_at')
+                ->where(fn ($w) => $w->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString())))
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
+     * Lightweight per-child summary cards for the parent portal index
+     * and dashboard: enrollment, attendance %, outstanding balance.
+     *
+     * @return \Illuminate\Support\Collection<int, array>
+     */
+    public function childSummaries(User $user): Collection
+    {
+        $ids = $this->guardianStudentIds($user);
+
+        if ($ids === []) {
+            return collect();
+        }
+
+        return Student::query()
+            ->whereIn('id', $ids)
+            ->with(['profile', 'enrollments' => fn ($q) => $q->where('status', 'active')
+                ->with(['campus', 'academicYear', 'program', 'class', 'section'])])
+            ->get()
+            ->map(function (Student $s) {
+                $enrollmentIds = $s->enrollments->pluck('id');
+
+                $attended = StudentAttendance::query()
+                    ->whereIn('enrollment_id', $enrollmentIds)
+                    ->whereIn('status', ['present', 'late'])
+                    ->count();
+                $totalSessions = StudentAttendance::query()
+                    ->whereIn('enrollment_id', $enrollmentIds)
+                    ->count();
+
+                $openInvoices = \App\Models\Invoice::query()
+                    ->where('student_id', $s->id)
+                    ->whereIn('status', ['issued', 'partial'])
+                    ->get(['id', 'balance_poisha', 'due_date']);
+
+                return [
+                    'student' => $s,
+                    'enrollments' => $s->enrollments,
+                    'attendance_pct' => $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null,
+                    'balance_poisha' => (int) $openInvoices->sum('balance_poisha'),
+                    'open_invoices' => $openInvoices->count(),
+                    'next_due' => $openInvoices->sortBy('due_date')->first()?->due_date,
+                ];
+            });
+    }
+
+    /**
+     * Full student card for one guardian-linked child, or null when the
+     * student is not a verified child of this user.
+     */
+    public function childCard(User $user, Student $student): ?array
+    {
+        if (! in_array($student->id, $this->guardianStudentIds($user), true)) {
+            return null;
+        }
+
+        $student->load(['profile', 'enrollments' => fn ($q) => $q->where('status', 'active')
+            ->with(['campus', 'academicYear', 'program', 'class', 'section'])]);
+
+        return $this->studentCard($student);
+    }
+
+    /**
+     * Consolidated fees view across all guardian-linked children:
+     * invoices (latest first) and verified payment allocations.
+     *
+     * @return array{invoices: \Illuminate\Support\Collection, payments: \Illuminate\Support\Collection, totals: array}
+     */
+    public function feesData(User $user): array
+    {
+        $ids = $this->guardianStudentIds($user);
+
+        if ($ids === []) {
+            return ['invoices' => collect(), 'payments' => collect(), 'totals' => ['billed' => 0, 'paid' => 0, 'balance' => 0]];
+        }
+
+        $invoices = \App\Models\Invoice::query()
+            ->whereIn('student_id', $ids)
+            ->whereIn('status', ['issued', 'partial', 'paid'])
+            ->with(['student.profile', 'items.feeType:id,name_en', 'campus:id,name_en,name_bn'])
+            ->latest('issue_date')
+            ->limit(60)
+            ->get();
+
+        $payments = \App\Models\PaymentAllocation::query()
+            ->whereIn('invoice_id', $invoices->pluck('id'))
+            ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
+            ->with(['payment.method', 'invoice:id,invoice_no,student_id', 'invoice.student.profile'])
+            ->latest()
+            ->limit(30)
+            ->get();
+
+        return [
+            'invoices' => $invoices,
+            'payments' => $payments,
+            'totals' => [
+                'billed' => (int) $invoices->sum('total_poisha'),
+                'paid' => (int) $invoices->sum('paid_poisha'),
+                'balance' => (int) $invoices->sum('balance_poisha'),
+            ],
         ];
     }
 

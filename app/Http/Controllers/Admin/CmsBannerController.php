@@ -30,7 +30,7 @@ class CmsBannerController extends Controller
     public function store(CmsBannerRequest $request): RedirectResponse
     {
         $banner = CmsBanner::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'is_visible' => $request->boolean('is_visible'),
         ]);
 

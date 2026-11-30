@@ -14,4 +14,9 @@ class SmsLog extends UlidModel
     {
         return $this->belongsTo(User::class);
     }
+
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(SmsCampaign::class, 'sms_campaign_id');
+    }
 }

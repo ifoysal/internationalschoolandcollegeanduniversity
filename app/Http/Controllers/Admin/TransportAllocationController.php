@@ -41,7 +41,7 @@ class TransportAllocationController extends Controller
         unset($data['monthly_fee']);
 
         $allocation = StudentTransportAllocation::create($data + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
         ]);
 
         Audit::record('transport_allocation.create', $allocation, null, $allocation->only(['student_id', 'transport_route_id', 'status']), null);

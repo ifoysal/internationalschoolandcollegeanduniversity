@@ -5,6 +5,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h4 mb-0">{{ __('portal.sms.title') }}</h1>
+    <a href="{{ route('admin.sms.campaigns.index') }}" class="btn btn-sm btn-outline-primary">{{ __('portal.sms.campaigns_link') }}</a>
 </div>
 
 @if (session('success'))

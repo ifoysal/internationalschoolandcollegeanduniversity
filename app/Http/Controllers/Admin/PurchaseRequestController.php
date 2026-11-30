@@ -39,15 +39,17 @@ class PurchaseRequestController extends Controller
             'items.*.unit' => ['nullable', 'string', 'max:30'],
         ]);
 
-        $pr = PurchaseRequest::create([
-            'institution_id' => Institution::value('id'),
-            'campus_id' => $data['campus_id'] ?? null,
-            'pr_no' => $this->nextPrNo(),
-            'purpose' => $data['purpose'] ?? null,
-            'items' => $data['items'],
-            'status' => 'submitted',
-            'requested_by' => $request->user()->id,
-        ]);
+        $pr = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request) {
+            return PurchaseRequest::create([
+                'institution_id' => Institution::currentId(),
+                'campus_id' => $data['campus_id'] ?? null,
+                'pr_no' => $this->nextPrNo(),
+                'purpose' => $data['purpose'] ?? null,
+                'items' => $data['items'],
+                'status' => 'submitted',
+                'requested_by' => $request->user()->id,
+            ]);
+        });
 
         Audit::record('purchase_request.create', $pr, null, $pr->only(['pr_no', 'status']), $pr->campus_id);
 
@@ -75,9 +77,11 @@ class PurchaseRequestController extends Controller
 
     private function nextPrNo(): string
     {
-        $year = now()->format('Y');
-        $count = PurchaseRequest::where('pr_no', 'like', "PR-{$year}-%")->count() + 1;
+        $prefix = 'PR-'.now()->format('Y').'-';
+        $last = PurchaseRequest::where('pr_no', 'like', $prefix.'%')
+            ->orderByDesc('pr_no')->lockForUpdate()->value('pr_no');
+        $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
-        return sprintf('PR-%s-%04d', $year, $count);
+        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
     }
 }

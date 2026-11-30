@@ -14,6 +14,15 @@ class Institution extends UlidModel
     protected $fillable = [
         'name_en', 'name_bn', 'eiin', 'registration_no', 'logo_path', 'status'];
 
+    /**
+     * Institution id for the current actor. Falls back to the first
+     * institution row for unauthenticated contexts (seeders, jobs).
+     */
+    public static function currentId(): ?string
+    {
+        return auth()->user()?->institution_id ?? static::query()->value('id');
+    }
+
     public function campuses(): HasMany
     {
         return $this->hasMany(Campus::class);

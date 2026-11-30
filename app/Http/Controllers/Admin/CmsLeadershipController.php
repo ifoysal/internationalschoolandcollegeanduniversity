@@ -32,7 +32,7 @@ class CmsLeadershipController extends Controller
     public function store(CmsLeadershipRequest $request): RedirectResponse
     {
         $item = CmsLeadershipMessage::create($request->validated() + [
-            'institution_id' => Institution::value('id'),
+            'institution_id' => Institution::currentId(),
             'created_by' => Auth::id(),
         ]);
 

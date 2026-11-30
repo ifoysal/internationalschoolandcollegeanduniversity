@@ -33,6 +33,9 @@ class PaymentGatewayAdminController extends Controller
                 'configured' => PaymentFactory::isConfigured($key),
                 'active' => (bool) ($row?->is_active),
                 'row' => $row,
+                'cred_fields' => self::CREDENTIAL_FIELDS[$key] ?? [],
+                'inst_override' => \App\Models\PaymentGateway::where('institution_id', auth()->user()->institution_id)
+                    ->where('key', $key)->exists(),
             ];
         });
 
@@ -60,6 +63,43 @@ class PaymentGatewayAdminController extends Controller
                 ->latest('received_at')->limit(20)->get(),
             'enabled' => PaymentFactory::enabledKeys(),
         ]);
+    }
+
+    /** Credential field spec per gateway (env names shown for reference). */
+    private const CREDENTIAL_FIELDS = [
+        'bkash' => ['app_key', 'app_secret', 'username', 'password'],
+        'nagad' => ['merchant_id', 'merchant_number', 'merchant_private_key', 'pg_public_key'],
+        'rocket' => ['merchant_id', 'api_key', 'api_secret'],
+        'sslcommerz' => ['store_id', 'store_password'],
+        'aamarpay' => ['store_id', 'signature_key'],
+        'zinipay' => ['public_key', 'secret_key'],
+        'uddoktapay' => ['api_key'],
+    ];
+
+    public function saveCredentials(Request $request, string $gateway): RedirectResponse
+    {
+        abort_unless(isset(self::CREDENTIAL_FIELDS[$gateway]), 404);
+        $institutionId = $request->user()->institution_id;
+
+        $rules = collect(self::CREDENTIAL_FIELDS[$gateway])
+            ->mapWithKeys(fn ($f) => ["cred.{$f}" => ['nullable', 'string', 'max:4000']])
+            ->all();
+        $data = $request->validate($rules);
+
+        $row = PaymentGateway::firstOrNew(['institution_id' => $institutionId, 'key' => $gateway]);
+        $existing = (array) ($row->config ?? []);
+        foreach (($data['cred'] ?? []) as $field => $value) {
+            if ($value !== null && $value !== '') {
+                $existing[$field] = $value;
+            }
+        }
+        $row->config = $existing;
+        $row->is_active = $row->is_active ?? true;
+        $row->save();
+
+        Audit::record('payment_gateway.credentials_saved', $row, null, ['gateway' => $gateway, 'fields' => array_keys($existing)], null);
+
+        return back()->with('status', __('portal.payments.credentials_saved'));
     }
 
     public function toggle(Request $request, string $gateway): RedirectResponse

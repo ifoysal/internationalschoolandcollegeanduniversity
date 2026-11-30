@@ -71,7 +71,9 @@ class MeController extends Controller
 
         Audit::record('leave.apply', $application, null, $application->only(['employee_id', 'leave_type_id', 'from_date', 'to_date', 'status']), $employee->campus_id);
 
-        return redirect()->route('self.dashboard')->with('status', __('portal.self.leave_submitted'));
+        // Return to whichever portal dashboard the form was submitted from
+        // (self / teacher / staff); fall back to the self dashboard.
+        return redirect()->back(fallback: route('self.dashboard'))->with('status', __('portal.self.leave_submitted'));
     }
 
     /**

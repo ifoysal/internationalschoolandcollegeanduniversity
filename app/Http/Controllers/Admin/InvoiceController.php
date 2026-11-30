@@ -216,7 +216,7 @@ class InvoiceController extends Controller
     {
         $prefix = 'INV-'.now()->format('Ym').'-';
         $last = Invoice::where('institution_id', $institutionId)
-            ->where('invoice_no', 'like', $prefix.'%')->orderByDesc('invoice_no')->value('invoice_no');
+            ->where('invoice_no', 'like', $prefix.'%')->orderByDesc('invoice_no')->lockForUpdate()->value('invoice_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
 
         return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
