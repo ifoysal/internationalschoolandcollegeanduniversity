@@ -8,4 +8,6 @@ class BankTransaction extends UlidModel
 
     protected $guarded = [];
 
+    public function bankAccount(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(BankAccount::class); }
+    protected $casts = ["txn_date" => "date", "debit_poisha" => "integer", "credit_poisha" => "integer", "balance_poisha" => "integer"];
 }

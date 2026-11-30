@@ -90,10 +90,10 @@
 <section class="site-stats">
     <div class="container">
         <div class="row">
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['campuses'] }}</div><div class="lbl">{{ __('site.home.stats_campuses') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['programs'] }}</div><div class="lbl">{{ __('site.home.stats_programs') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['subjects'] }}</div><div class="lbl">{{ __('site.home.stats_subjects') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num">{{ $stats['levels'] }}</div><div class="lbl">{{ __('site.home.stats_levels') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['campuses'] }}">{{ $stats['campuses'] }}</div><div class="lbl">{{ __('site.home.stats_campuses') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['programs'] }}">{{ $stats['programs'] }}</div><div class="lbl">{{ __('site.home.stats_programs') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['subjects'] }}">{{ $stats['subjects'] }}</div><div class="lbl">{{ __('site.home.stats_subjects') }}</div></div></div>
+            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['levels'] }}">{{ $stats['levels'] }}</div><div class="lbl">{{ __('site.home.stats_levels') }}</div></div></div>
         </div>
     </div>
 </section>
@@ -169,6 +169,9 @@
                                 <span class="level-chip mb-2 d-inline-block">{{ $bn && $program->educationLevel?->name_bn ? $program->educationLevel->name_bn : $program->educationLevel?->name_en }}</span>
                                 <h6 class="site-card-title mb-1">{{ $bn && $program->name_bn ? $program->name_bn : $program->name_en }}</h6>
                                 @if (!$bn && $program->name_bn)<div class="small text-muted">{{ $program->name_bn }}</div>@endif
+                                @if ($program->campus)
+                                    <div class="small text-site-teal">{{ $bn && $program->campus->name_bn ? $program->campus->name_bn : $program->campus->name_en }}</div>
+                                @endif
                                 <div class="small mt-2">
                                     @if ($program->duration_terms)<span class="text-muted">&#9201; {{ $program->duration_terms }} {{ __('site.pages.programs.terms') }}</span>@endif
                                     @if ($program->total_credits)<span class="text-muted"> · &#9670; {{ $program->total_credits }} {{ __('site.pages.programs.credits') }}</span>@endif
@@ -284,13 +287,67 @@
     </div>
 </section>
 
+{{-- Testimonials --}}
+@if (isset($testimonials) && $testimonials->isNotEmpty())
+<section class="site-section">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.home.testimonials_eyebrow') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.testimonials_title') }}</h2>
+        </div>
+        <div class="row g-4">
+            @foreach ($testimonials as $t)
+                <div class="col-md-6 col-lg-4">
+                    <div class="site-card h-100">
+                        <div class="card-body d-flex flex-column">
+                            <div class="mb-3" style="color:var(--site-gold);font-size:1.4rem" aria-hidden="true">&#8220;</div>
+                            <p class="mb-3 flex-grow-1">{{ $bn && $t->quote_bn ? $t->quote_bn : $t->quote_en }}</p>
+                            <div class="d-flex align-items-center gap-2">
+                                @if ($t->photo)
+                                    <img src="{{ route('public.media.show', $t->photo) }}" alt="" class="rounded-circle" width="40" height="40" style="object-fit:cover">
+                                @else
+                                    <span class="site-logo" style="width:40px;height:40px;font-size:1rem" aria-hidden="true">{{ mb_substr($t->person_name, 0, 1) }}</span>
+                                @endif
+                                <div>
+                                    <div class="fw-semibold small">{{ $t->person_name }}</div>
+                                    <div class="text-muted" style="font-size:.75rem">{{ $t->role }}@if ($t->is_verified) · &#10003; {{ __('site.common.verified') }}@endif</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- CTA --}}
-<section class="site-section text-center">
+<section class="site-section site-section-alt text-center">
     <div class="container">
         <h2 class="site-heading center">{{ __('site.home.cta_title') }}</h2>
         <p class="text-muted mb-4">{{ __('site.home.cta_text') }}</p>
         <a href="{{ route('public.contact') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.home.cta_button') }}</a>
     </div>
 </section>
+
+<script>
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.site-stat .num[data-count]').forEach(function (el) {
+        var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+        if (!target) return;
+        var duration = 900;
+        var start = null;
+        function tick(ts) {
+            if (!start) start = ts;
+            var p = Math.min((ts - start) / duration, 1);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    });
+})();
+</script>
 @endif
 @endsection

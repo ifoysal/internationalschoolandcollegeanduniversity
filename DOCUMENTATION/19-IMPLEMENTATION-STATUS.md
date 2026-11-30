@@ -14,7 +14,7 @@
 | 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers done; enrollment subjects/course registrations + document upload pending |
 | 5 | Teacher & parent portals | 🟡 Admin-side teaching content done (lesson plans, materials, homework, assignments/submissions); portal dashboards pending portal login work |
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
-| 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules done; refunds workflow, expense categories admin, cash/bank registers, online gateways pending |
+| 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules, refunds workflow, cash/bank registers + reconciliation done; expense categories admin, online gateways pending |
 | 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
 | 9 | Library, transport, hostel, inventory | ⬜ Not started |
 | 10 | Communication, documents, notifications | ⬜ Not started |
@@ -291,7 +291,16 @@
   salary assignments (BDT→poisha, campus-matched structures),
   documents (type/title/expiry), exit clearances (pending→cleared/
   blocked), and leave-balance upserts — all employees.manage,
-  campus-scoped, audit-logged. **220/220 tests pass.**
+  campus-scoped, audit-logged. Refunds (payments.view/refund):
+  request on verified payments (amount capped at payment minus
+  prior approved/processed refunds), approve/reject, process posts
+  reversal journal Dr AR 1200 / Cr cash 1000 or bank 1100 by
+  payment method; fully refunded payments marked reversed. Cash/bank
+  registers (accounts.view/manage): cash_accounts + bank_accounts
+  per campus linked to postable asset COA accounts; bank register
+  shows transactions with running book balance (debit=credit in/
+  out); bank_reconciliations records statement vs book balance with
+  difference. **223/223 tests pass.**
 - Phase 9 library module (first slice): migration
   `000184_create_library_tables` (library_branches, book_categories,
   book_authors, book_publishers, books, book_author pivot, book_copies

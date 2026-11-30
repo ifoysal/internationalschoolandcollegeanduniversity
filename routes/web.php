@@ -25,6 +25,8 @@ use App\Http\Controllers\Admin\JournalController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\ScholarshipController;
+use App\Http\Controllers\Admin\RefundController;
+use App\Http\Controllers\Admin\RegisterController;
 use App\Http\Controllers\Admin\SalaryStructureController;
 use App\Http\Controllers\Admin\EmployeeHrController;
 use App\Http\Controllers\Admin\DesignationController;
@@ -612,6 +614,24 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/employees/{employee}/clearances', [EmployeeHrController::class, 'storeClearance'])->name('employees.clearances.store');
             Route::post('/employee-clearances/{clearance}/decide', [EmployeeHrController::class, 'decideClearance'])->name('employee-clearances.decide');
             Route::post('/employees/{employee}/leave-balances', [EmployeeHrController::class, 'storeLeaveBalance'])->name('employees.leave-balances.store');
+        });
+        Route::middleware('permission:payments.view')->group(function () {
+            Route::get('/refunds', [RefundController::class, 'index'])->name('refunds.index');
+        });
+        Route::middleware('permission:payments.refund')->group(function () {
+            Route::post('/refunds', [RefundController::class, 'store'])->name('refunds.store');
+            Route::post('/refunds/{refund}/decide', [RefundController::class, 'decide'])->name('refunds.decide');
+            Route::post('/refunds/{refund}/process', [RefundController::class, 'process'])->name('refunds.process');
+        });
+        Route::middleware('permission:accounts.view')->group(function () {
+            Route::get('/registers', [RegisterController::class, 'index'])->name('registers.index');
+            Route::get('/registers/banks/{bankAccount}', [RegisterController::class, 'show'])->name('registers.bank.show');
+        });
+        Route::middleware('permission:accounts.manage')->group(function () {
+            Route::post('/registers/cash', [RegisterController::class, 'storeCash'])->name('registers.cash.store');
+            Route::post('/registers/banks', [RegisterController::class, 'storeBank'])->name('registers.banks.store');
+            Route::post('/registers/banks/{bankAccount}/transactions', [RegisterController::class, 'storeTransaction'])->name('registers.transactions.store');
+            Route::post('/registers/banks/{bankAccount}/reconciliations', [RegisterController::class, 'storeReconciliation'])->name('registers.reconciliations.store');
         });
 
         // Examinations & results (Phase 5). Manage routes register first so

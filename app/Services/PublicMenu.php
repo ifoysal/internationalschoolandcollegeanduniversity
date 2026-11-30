@@ -27,14 +27,25 @@ class PublicMenu
     public static function forLocation(string $location): ?Collection
     {
         $locale = app()->getLocale();
+        $key = "public.menu.{$location}.{$locale}";
 
         $cached = Cache::remember(
-            "public.menu.{$location}.{$locale}",
+            $key,
             self::TTL,
             fn () => self::resolve($location, $locale)?->toArray() ?? false
         );
 
-        return $cached === false ? null : self::hydrate($cached);
+        if ($cached === false) {
+            return null;
+        }
+
+        if (! is_array($cached)) {
+            Cache::forget($key);
+
+            return self::forLocation($location);
+        }
+
+        return self::hydrate($cached);
     }
 
     public static function flush(): void

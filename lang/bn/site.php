@@ -63,6 +63,8 @@ return [
         'notices_empty' => 'এখনো কোনো নোটিশ প্রকাশিত হয়নি।',
         'campuses_empty' => 'ক্যাম্পাসের তথ্য শীঘ্রই প্রকাশিত হবে।',
         'programs_empty' => 'প্রোগ্রাম শীঘ্রই ঘোষণা করা হবে।',
+        'testimonials_eyebrow' => 'মতামত',
+        'testimonials_title' => 'আমাদের সম্প্রদায় যা বলে',
     ],
     'pages' => [
         'home' => 'হোম',

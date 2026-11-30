@@ -549,6 +549,86 @@ class AdminFinanceTest extends TestCase
         $this->assertSame('cleared', $clearance->fresh()->status);
     }
 
+    public function test_refund_workflow_posts_reversal_journal(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage', 'payments.refund'], $this->campusA->id
+        );
+        $this->seed(FinanceSeeder::class);
+
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-REF');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+        $method = PaymentMethod::where('key', 'cash')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id, 'amount' => '1200.00',
+        ]);
+        $payment = Payment::firstOrFail();
+
+        // Request → approve → process.
+        $this->actingAs($admin)->post('/admin/refunds', [
+            'payment_id' => $payment->id, 'amount' => '500.00', 'reason' => 'Overpayment',
+        ])->assertRedirect(route('admin.refunds.index'));
+        $refund = \App\Models\Refund::firstOrFail();
+        $this->assertSame('requested', $refund->status);
+
+        // Refund exceeding the payment amount is rejected.
+        $this->actingAs($admin)->post('/admin/refunds', [
+            'payment_id' => $payment->id, 'amount' => '1300.00',
+        ])->assertStatus(422);
+        $this->assertSame(1, \App\Models\Refund::count());
+
+        $this->actingAs($admin)->post("/admin/refunds/{$refund->id}/decide", ['decision' => 'approved'])
+            ->assertRedirect();
+        $this->actingAs($admin)->post("/admin/refunds/{$refund->id}/process")
+            ->assertRedirect(route('admin.refunds.index'));
+
+        $this->assertSame('processed', $refund->fresh()->status);
+        $this->assertSame('verified', $payment->fresh()->status); // partial refund
+        $entry = JournalEntry::where('source_type', 'refund')->where('source_id', $refund->id)->firstOrFail();
+        $this->assertSame(50000, (int) $entry->total_debit_poisha);
+
+        $this->actingAs($admin)->get('/admin/refunds')->assertOk();
+    }
+
+    public function test_bank_register_transactions_and_reconciliation(): void
+    {
+        $admin = $this->userWithPermissions(['accounts.view', 'accounts.manage'], $this->campusA->id);
+        $this->seed(FinanceSeeder::class);
+
+        $bankAccount = ChartOfAccount::where('code', '1100')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/registers/banks', [
+            'campus_id' => $this->campusA->id, 'account_id' => $bankAccount->id,
+            'bank_name' => 'Dutch-Bangla', 'account_no' => '12345',
+        ])->assertRedirect(route('admin.registers.index'));
+        $bank = \App\Models\BankAccount::firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/registers')->assertOk();
+        $this->actingAs($admin)->get("/admin/registers/banks/{$bank->id}")->assertOk();
+
+        $this->actingAs($admin)->post("/admin/registers/banks/{$bank->id}/transactions", [
+            'txn_date' => '2026-02-01', 'description' => 'Deposit', 'debit' => '10000.00',
+        ])->assertRedirect();
+        // Both sides filled → rejected.
+        $this->actingAs($admin)->post("/admin/registers/banks/{$bank->id}/transactions", [
+            'txn_date' => '2026-02-02', 'debit' => '100', 'credit' => '100',
+        ])->assertStatus(422);
+
+        $this->actingAs($admin)->post("/admin/registers/banks/{$bank->id}/reconciliations", [
+            'reconciled_on' => '2026-02-28', 'statement_balance' => '10000.00',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('bank_reconciliations', ['bank_account_id' => $bank->id]);
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

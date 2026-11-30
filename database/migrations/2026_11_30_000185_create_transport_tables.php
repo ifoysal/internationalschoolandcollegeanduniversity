@@ -80,7 +80,7 @@ return new class extends Migration
             $table->time('drop_time')->nullable();
             $table->timestamps();
 
-            $table->unique(['transport_route_id', 'transport_stop_id']);
+            $table->unique(['transport_route_id', 'transport_stop_id'], 'trs_route_stop_unique');
         });
 
         Schema::create('student_transport_allocations', function (Blueprint $table) {

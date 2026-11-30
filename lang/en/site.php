@@ -63,6 +63,8 @@ return [
         'notices_empty' => 'No notices published yet.',
         'campuses_empty' => 'Campus information will be published soon.',
         'programs_empty' => 'Programs will be announced soon.',
+        'testimonials_eyebrow' => 'Testimonials',
+        'testimonials_title' => 'What Our Community Says',
     ],
     'pages' => [
         'home' => 'Home',

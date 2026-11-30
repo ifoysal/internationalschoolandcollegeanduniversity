@@ -146,7 +146,7 @@
                             <tbody>
                                 @foreach ($emp['documents'] as $doc)
                                     <tr>
-                                        <td>{{ $doc->doc_type ?? $doc->title }}</td>
+                                        <td>{{ $doc->title ?? $doc->doc_type }}</td>
                                         <td>{{ $doc->file?->original_name ?? '—' }}</td>
                                         <td>{{ $doc->expires_on?->toDateString() ?? '—' }}</td>
                                         <td class="text-end">

@@ -541,6 +541,56 @@ class SelfServiceTest extends TestCase
             ->assertSee('Physics Vol. 1');
     }
 
+    public function test_student_and_employee_document_download_scoped(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::disk('local')->put('docs/cert.pdf', 'pdf-bytes');
+
+        $file = \App\Models\FileUpload::create([
+            'uploader_id' => null, 'disk' => 'local', 'path' => 'docs/cert.pdf',
+            'original_name' => 'cert.pdf', 'mime_type' => 'application/pdf',
+            'size_bytes' => 9, 'visibility' => 'private',
+        ]);
+
+        // Student document visible to owner, hidden from others.
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        $student = $this->makeStudent($user, $fixture);
+        $doc = \App\Models\StudentDocument::create([
+            'student_id' => $student->id, 'type' => 'certificate',
+            'file_id' => $file->id, 'verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)->get(route('self.dashboard'))
+            ->assertOk()->assertSee('cert.pdf');
+
+        $this->actingAs($user)->get(route('self.documents.student.download', $doc))
+            ->assertOk();
+
+        $other = $this->makeUser('student');
+        $this->makeStudent($other, $this->enrollmentFixture());
+        $this->actingAs($other)->get(route('self.documents.student.download', $doc))
+            ->assertNotFound();
+
+        // Employee document: only the owning employee.
+        $staffUser = $this->makeUser('staff');
+        $employee = Employee::create([
+            'user_id' => $staffUser->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-DOC', 'status' => 'active', 'joined_on' => '2024-01-01',
+        ]);
+        $empDoc = \App\Models\EmployeeDocument::create([
+            'employee_id' => $employee->id, 'doc_type' => 'nid', 'title' => 'NID Card',
+            'file_id' => $file->id,
+        ]);
+
+        $this->actingAs($staffUser)->get(route('self.dashboard'))
+            ->assertOk()->assertSee('NID Card');
+        $this->actingAs($staffUser)->get(route('self.documents.employee.download', $empDoc))
+            ->assertOk();
+        $this->actingAs($user)->get(route('self.documents.employee.download', $empDoc))
+            ->assertNotFound();
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');

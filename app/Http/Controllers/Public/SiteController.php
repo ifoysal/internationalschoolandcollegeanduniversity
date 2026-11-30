@@ -47,7 +47,7 @@ class SiteController extends Controller
                 ->limit(6)
                 ->get(),
             'programs' => Program::where('status', 'active')
-                ->with('educationLevel')
+                ->with('educationLevel', 'campus')
                 ->orderBy('name_en')
                 ->limit(8)
                 ->get(),

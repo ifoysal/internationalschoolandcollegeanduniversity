@@ -8,4 +8,6 @@ class CashAccount extends UlidModel
 
     protected $guarded = [];
 
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Campus::class); }
+    public function account(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ChartOfAccount::class, "account_id"); }
 }
