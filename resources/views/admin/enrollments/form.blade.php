@@ -99,6 +99,39 @@
                 </form>
             </div>
         </div>
+
+        @if($enrollment && $curriculumSubjects->isNotEmpty())
+        <div class="card erp-card mt-4">
+            <div class="card-body">
+                <h2 class="h6 mb-1">Curriculum subjects</h2>
+                <p class="text-muted small">Tick subjects to assign to this enrollment; check "opt" for optional subjects.</p>
+                <form method="POST" action="{{ route('admin.enrollments.subjects.sync', $enrollment) }}">
+                    @csrf
+                    <div class="row">
+                        @foreach($curriculumSubjects as $cs)
+                            @php $sid = $cs->subject_id; @endphp
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="subjects[]" value="{{ $sid }}" id="sub_{{ $sid }}"
+                                        @checked(isset($assignedSubjectIds[$sid]))>
+                                    <label class="form-check-label" for="sub_{{ $sid }}">
+                                        {{ $cs->subject?->code }} — {{ $cs->subject?->name_en }}
+                                        @if($cs->is_compulsory)<span class="badge bg-light text-dark border">compulsory</span>@endif
+                                    </label>
+                                    <input class="form-check-input ms-2" type="checkbox" name="optional[]" value="{{ $sid }}" id="opt_{{ $sid }}"
+                                        @checked(!empty($assignedSubjectIds[$sid])) title="Optional">
+                                    <label class="form-check-label small text-muted" for="opt_{{ $sid }}">opt</label>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <button class="btn btn-sm btn-primary mt-3" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save subjects</button>
+                </form>
+            </div>
+        </div>
+        @elseif($enrollment)
+        <div class="alert alert-info mt-4 mb-0">No curriculum subjects found — link a curriculum version to the program first.</div>
+        @endif
     </div>
 </div>
 

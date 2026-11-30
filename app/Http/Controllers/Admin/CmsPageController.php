@@ -61,6 +61,13 @@ class CmsPageController extends Controller
 
     public function update(CmsPageRequest $request, CmsPage $page): RedirectResponse
     {
+        $page->revisions()->create([
+            'version_no' => ($page->revisions()->max('version_no') ?? 0) + 1,
+            'snapshot' => $page->only(['title_en', 'title_bn', 'excerpt_en', 'excerpt_bn', 'body_en', 'body_bn', 'seo_title_en', 'seo_title_bn', 'seo_description_en', 'seo_description_bn', 'status']),
+            'editor_id' => Auth::id(),
+            'reason' => 'Update via admin',
+        ]);
+
         $page->update($request->validated());
 
         Audit::record('cms_page.update', $page, null, $page->only(['title_en', 'type', 'status']), $page->campus_id);

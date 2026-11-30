@@ -3,6 +3,11 @@
 @section('title', ($institution?->name_en ?? config('app.name')).' — Official Website')
 
 @section('content')
+@if ($homepageSections->isNotEmpty())
+    @foreach ($homepageSections as $section)
+        @include('public.partials.homepage-section')
+    @endforeach
+@else
 {{-- Hero --}}
 <section class="site-hero">
     <div class="container">
@@ -158,4 +163,5 @@
         <a href="{{ route('public.contact') }}" class="btn btn-site-gold btn-lg px-4">{{ __('site.home.cta_button') }}</a>
     </div>
 </section>
+@endif
 @endsection

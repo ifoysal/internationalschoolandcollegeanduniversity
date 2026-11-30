@@ -154,7 +154,8 @@ class AdminUserTest extends TestCase
 
         $this->actingAs($scopedAdmin)->get("/admin/users/{$outsideUser->id}")->assertForbidden();
         $this->actingAs($scopedAdmin)->put("/admin/users/{$outsideUser->id}", [
-            'phone' => null, 'email' => null, 'full_name_en' => 'X', 'status' => 'active',
+            'phone' => $outsideUser->phone, 'email' => $outsideUser->email,
+            'full_name_en' => 'X', 'status' => 'active',
         ])->assertForbidden();
     }
 

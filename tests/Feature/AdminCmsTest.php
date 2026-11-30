@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campus;
+use App\Models\CmsHomepageSection;
+use App\Models\CmsMenu;
+use App\Models\CmsMenuItem;
+use App\Models\CmsPage;
+use App\Models\Institution;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\UserRole;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class AdminCmsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Institution $institution;
+
+    private Campus $campus;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->institution = Institution::create(['name_en' => 'Test Inst', 'status' => 'active']);
+        $this->campus = Campus::create([
+            'institution_id' => $this->institution->id, 'code' => 'MAIN',
+            'name_en' => 'Main Campus', 'status' => 'active',
+        ]);
+    }
+
+    private function userWithPermissions(array $permissionKeys): User
+    {
+        $role = Role::create([
+            'institution_id' => null, 'key' => 'test_'.uniqid(),
+            'name' => 'Test Role', 'is_system' => false,
+        ]);
+        foreach ($permissionKeys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['key' => $key],
+                ['module' => explode('.', $key)[0], 'description' => $key],
+            );
+            $role->permissions()->attach($permission->id);
+        }
+        $user = User::factory()->create([
+            'institution_id' => $this->institution->id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
+    }
+
+    private function admin(): User
+    {
+        return $this->userWithPermissions(['website.pages.view', 'website.pages.create', 'website.pages.update', 'website.pages.publish', 'website.manage', 'website.menus.manage']);
+    }
+
+    public function test_cms_page_crud_and_publication(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/cms-pages', [
+            'type' => 'page', 'title_en' => 'About the Institute',
+            'body_en' => 'We are a fine institution.',
+            'status' => 'published', 'published_at' => now()->subHour()->format('Y-m-d H:i:s'),
+        ])->assertRedirect();
+
+        $page = CmsPage::firstOrFail();
+        $this->assertSame('about-the-institute', $page->slug);
+        $this->assertTrue($page->isLive());
+
+        $this->get('/pages/'.$page->slug)
+            ->assertOk()
+            ->assertSee('About the Institute')
+            ->assertSee('We are a fine institution.');
+
+        // Draft is not public.
+        $page->update(['status' => 'draft']);
+        $this->get('/pages/'.$page->slug)->assertNotFound();
+    }
+
+    public function test_cms_page_requires_permission(): void
+    {
+        $user = $this->userWithPermissions([]);
+
+        $this->actingAs($user)->get('/admin/cms-pages')->assertForbidden();
+        $this->actingAs($user)->get('/admin/cms-pages/create')->assertForbidden();
+    }
+
+    public function test_homepage_sections_render_when_visible(): void
+    {
+        CmsHomepageSection::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'cta', 'title_en' => 'Apply Today',
+            'body_en' => 'Join us now.', 'cta_url' => '/contact',
+            'cta_label_en' => 'Contact Us',
+            'sort_order' => 1, 'is_visible' => true,
+        ]);
+        CmsHomepageSection::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'cta', 'title_en' => 'Hidden Section',
+            'sort_order' => 0, 'is_visible' => false,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Apply Today')
+            ->assertSee('Join us now.')
+            ->assertDontSee('Hidden Section');
+    }
+
+    public function test_homepage_sections_hidden_outside_window(): void
+    {
+        CmsHomepageSection::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'cta', 'title_en' => 'Expired Promo',
+            'sort_order' => 1, 'is_visible' => true,
+            'starts_at' => now()->subDays(10), 'ends_at' => now()->subDay(),
+        ]);
+
+        $this->get('/')->assertOk()->assertDontSee('Expired Promo');
+    }
+
+    public function test_cms_menu_drives_public_nav(): void
+    {
+        $menu = CmsMenu::create([
+            'institution_id' => $this->institution->id,
+            'location' => 'header', 'name' => 'Header', 'is_active' => true,
+        ]);
+        $page = CmsPage::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'page', 'title_en' => 'Vision',
+            'body_en' => 'Our vision.', 'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+        CmsMenuItem::create([
+            'menu_id' => $menu->id, 'label_en' => 'Vision 2030',
+            'label_bn' => 'ভিশন ২০৩০', 'link_type' => 'page',
+            'cms_page_id' => $page->id, 'is_visible' => true, 'sort_order' => 0,
+        ]);
+        CmsMenuItem::create([
+            'menu_id' => $menu->id, 'label_en' => 'Programs',
+            'link_type' => 'route', 'route_name' => 'public.programs.index',
+            'is_visible' => true, 'sort_order' => 1,
+        ]);
+
+        $this->get('/')->assertOk()->assertSee('Vision 2030')->assertSee('Programs');
+        $this->get('/locale/bn')->assertRedirect();
+        $this->get('/')->assertOk()->assertSee('ভিশন ২০৩০');
+    }
+
+    public function test_menu_item_validation(): void
+    {
+        $admin = $this->admin();
+        $menu = CmsMenu::create([
+            'institution_id' => $this->institution->id,
+            'location' => 'header', 'name' => 'Header', 'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->post("/admin/menus/{$menu->id}/items", [
+            'label_en' => 'Bad', 'link_type' => 'route',
+        ])->assertSessionHasErrors('route_name');
+
+        $this->actingAs($admin)->post("/admin/menus/{$menu->id}/items", [
+            'label_en' => 'Good', 'link_type' => 'route',
+            'route_name' => 'public.home', 'is_visible' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('cms_menu_items', ['label_en' => 'Good']);
+    }
+
+    public function test_expired_page_not_public(): void
+    {
+        $page = CmsPage::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'page', 'title_en' => 'Old News',
+            'body_en' => 'Body', 'status' => 'published',
+            'published_at' => now()->subDays(10), 'expires_at' => now()->subDay(),
+        ]);
+
+        $this->get('/pages/'.$page->slug)->assertNotFound();
+    }
+}

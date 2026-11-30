@@ -13,6 +13,18 @@ use Illuminate\View\View;
 
 class CmsMenuController extends Controller
 {
+    public function store(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'location' => ['required', 'in:header,footer,utility,mobile'],
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        CmsMenu::create($data + ['institution_id' => \App\Models\Institution::value('id')]);
+
+        return redirect()->route('admin.menus.index')->with('status', 'Menu created.');
+    }
+
     public function index(): View
     {
         $menus = CmsMenu::withCount('items')->orderBy('location')->get();

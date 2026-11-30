@@ -70,6 +70,7 @@ class CoreIdentityTest extends TestCase
         // Expired role window disables permission.
         $user->userRoles()->update(['ends_on' => now()->subDay()->toDateString()]);
         $user->unsetRelation('userRoles');
+        $user->flushAuthzCache();
         $this->assertFalse($user->hasPermission('users.manage'));
     }
 

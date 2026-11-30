@@ -152,6 +152,12 @@
   actor's campuses; approve updates the enrollment's campus/program and
   writes an enrollment status-history entry.
   **78/78 tests pass.**
+- Enrollment subjects: edit page lists the program's curriculum-version
+  subjects with assign/optional checkboxes; sync validates every subject
+  belongs to the effective curriculum version.
+- Bugfix: user_roles window comparisons now use whereDate — SQLite
+  stores 'Y-m-d H:i:s' in date columns which broke string <= comparisons
+  (MySQL unaffected but now consistent). Authz caches flushed in tests.
 
 ## Known limitations / next tasks
 
@@ -174,6 +180,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 78 passed
+php artisan test           # 86 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

@@ -20,11 +20,13 @@ class UserRequest extends FormRequest
 
         return [
             'phone' => [
-                'nullable', 'string', 'max:30',
+                $creating ? 'required_without:email' : 'nullable',
+                'string', 'max:30',
                 Rule::unique('users', 'phone')->ignore($user?->id),
             ],
             'email' => [
-                'nullable', 'string', 'email', 'max:191',
+                $creating ? 'required_without:phone' : 'nullable',
+                'string', 'email', 'max:191',
                 Rule::unique('users', 'email')->ignore($user?->id),
             ],
             'password' => [
@@ -43,6 +45,23 @@ class UserRequest extends FormRequest
             'campus_ids' => ['nullable', 'array'],
             'campus_ids.*' => ['ulid', 'exists:campuses,id'],
             'campus_access_level' => ['nullable', Rule::in(['member', 'manager', 'admin'])],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function ($validator) {
+                $user = $this->route('user');
+
+                $phone = $this->exists('phone') ? $this->input('phone') : $user?->phone;
+                $email = $this->exists('email') ? $this->input('email') : $user?->email;
+
+                // A user must always retain at least one login identifier.
+                if (! $phone && ! $email) {
+                    $validator->errors()->add('phone', 'A phone number or email address is required.');
+                }
+            },
         ];
     }
 }

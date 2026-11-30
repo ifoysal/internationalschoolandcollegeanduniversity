@@ -36,6 +36,8 @@
         $otherLocaleLabel = $otherLocale === 'bn' ? 'বাংলা' : 'English';
         $navItems = \App\Support\PublicNavigation::primary();
         $utilityItems = \App\Support\PublicNavigation::utility();
+        $cmsNav = \App\Services\PublicMenu::forLocation('header');
+        $cmsUtility = \App\Services\PublicMenu::forLocation('utility');
     @endphp
 
     {{-- Announcement ticker --}}
@@ -61,9 +63,15 @@
                 @endif
             </div>
             <div class="site-utility-right d-flex align-items-center gap-3">
-                @foreach ($utilityItems as $item)
-                    <a href="{{ route($item['route']) }}" class="utility-link">{{ __("site.{$item['key']}") }}</a>
-                @endforeach
+                @if ($cmsUtility)
+                    @foreach ($cmsUtility as $item)
+                        <a href="{{ $item['url'] }}" class="utility-link" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                    @endforeach
+                @else
+                    @foreach ($utilityItems as $item)
+                        <a href="{{ route($item['route']) }}" class="utility-link">{{ __("site.{$item['key']}") }}</a>
+                    @endforeach
+                @endif
                 <a href="{{ route('locale.switch', $otherLocale) }}" class="utility-link locale-switch" hreflang="{{ $otherLocale }}">
                     {{ $otherLocaleLabel }}
                 </a>
@@ -81,7 +89,37 @@
                     @if ($siteNameBn)<small class="brand-sub">{{ $siteNameBn }}</small>@endif
                 </span>
             </a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
+            @if ($cmsNav)
+                <div class="d-none d-lg-block">
+                    <ul class="navbar-nav">
+                        @foreach ($cmsNav as $item)
+                            <li class="nav-item {{ $item['children']->isNotEmpty() ? 'dropdown' : '' }}">
+                                <a class="nav-link" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                                @if ($item['children']->isNotEmpty())
+                                    <ul class="dropdown-menu">
+                                        @foreach ($item['children'] as $child)
+                                            <li><a class="dropdown-item" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @else
+                <div class="d-none d-lg-block">
+                    <ul class="navbar-nav">
+                        @foreach ($navItems as $item)
+                            @php
+                                $isActive = (array) ($item['match'] ?? $item['route']);
+                                $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
+                            @endphp
+                            <li class="nav-item"><a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a></li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="offcanvas offcanvas-end site-offcanvas" tabindex="-1" id="siteNavOffcanvas" aria-labelledby="siteNavOffcanvasLabel">
@@ -91,24 +129,39 @@
                 </div>
                 <div class="offcanvas-body">
                     <ul class="navbar-nav">
-                        @foreach ($navItems as $item)
-                            @php
-                                $isActive = (array) ($item['match'] ?? $item['route']);
-                                $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
-                            @endphp
-                            <li class="nav-item">
-                                <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
-                                @if (!empty($item['children']))
-                                    <ul class="nav flex-column submenu">
-                                        @foreach ($item['children'] as $child)
-                                            <li class="nav-item">
-                                                <a class="nav-link small" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @endif
-                            </li>
-                        @endforeach
+                        @if ($cmsNav)
+                            @foreach ($cmsNav as $item)
+                                <li class="nav-item">
+                                    <a class="nav-link" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                                    @if ($item['children']->isNotEmpty())
+                                        <ul class="nav flex-column submenu">
+                                            @foreach ($item['children'] as $child)
+                                                <li class="nav-item"><a class="nav-link small" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        @else
+                            @foreach ($navItems as $item)
+                                @php
+                                    $isActive = (array) ($item['match'] ?? $item['route']);
+                                    $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
+                                @endphp
+                                <li class="nav-item">
+                                    <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
+                                    @if (!empty($item['children']))
+                                        <ul class="nav flex-column submenu">
+                                            @foreach ($item['children'] as $child)
+                                                <li class="nav-item">
+                                                    <a class="nav-link small" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        @endif
                     </ul>
                     <hr>
                     <a href="{{ route('locale.switch', $otherLocale) }}" class="btn btn-outline-light btn-sm w-100 mb-2" hreflang="{{ $otherLocale }}">{{ $otherLocaleLabel }}</a>

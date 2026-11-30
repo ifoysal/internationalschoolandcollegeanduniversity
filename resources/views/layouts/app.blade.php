@@ -1,3 +1,16 @@
+@php
+    $routeName = request()->route()?->getName() ?? '';
+    $portalKey = str_starts_with($routeName, 'admin.') ? 'admin' : 'self';
+    $portalCfg = config("portal.portals.{$portalKey}", config('portal.portals.self'));
+    $navGroups = \App\Support\PortalNavigation::menu($portalKey, auth()->user());
+    $ctx = $portalContext ?? null;
+    $grants = $portalGrants ?? collect();
+    $activeRoleName = $ctx['grant']?->role?->name;
+    $activeRoleNameBn = $ctx['grant']?->role?->name_bn;
+    $activeCampus = $portalCampus ?? null;
+    $campusChoices = $portalCampuses ?? collect();
+    $institution = auth()->user()->institution;
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -8,33 +21,144 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg erp-navbar">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="{{ route('dashboard') }}">{{ config('app.name') }}</a>
-            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#erpNav">
+<div class="erp-shell">
+    {{-- Sidebar / off-canvas navigation --}}
+    <div class="offcanvas-lg offcanvas-start erp-sidebar" tabindex="-1" id="erpSidebar">
+        <div class="offcanvas-header erp-sidebar-header">
+            <div>
+                <a class="erp-sidebar-brand" href="{{ route($portalCfg['dashboard']) }}">
+                    {{ $institution?->name_en ?? config('app.name') }}
+                </a>
+                <div class="erp-sidebar-institution small">
+                    {{ $institution?->name_bn }}
+                </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
+        </div>
+        <div class="offcanvas-body erp-sidebar-body p-0">
+            <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
+                @foreach ($navGroups as $group)
+                    <div class="erp-nav-group">
+                        @if ($group['key'])
+                            <div class="erp-nav-group-title">{{ __($group['key']) }}</div>
+                        @endif
+                        <ul class="nav flex-column">
+                            @foreach ($group['items'] as $item)
+                                <li class="nav-item">
+                                    <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
+                                       href="{{ route($item['route']) }}">
+                                        {{ $item['label'] }}
+                                    </a>
+                                    @if (! empty($item['children']))
+                                        <ul class="nav flex-column erp-nav-sub">
+                                            @foreach ($item['children'] as $child)
+                                                <li class="nav-item">
+                                                    <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
+                                                       href="{{ route($child['route']) }}">
+                                                        {{ $child['label'] }}
+                                                    </a>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </nav>
+        </div>
+    </div>
+
+    {{-- Main column --}}
+    <div class="erp-main">
+        <header class="erp-topbar">
+            <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#erpSidebar" aria-controls="erpSidebar">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            <div class="collapse navbar-collapse" id="erpNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center">
-                    <li class="nav-item"><span class="nav-link">{{ auth()->user()->profile?->full_name_en ?? auth()->user()->email ?? auth()->user()->phone }}</span></li>
-                    <li class="nav-item">
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
-                        </form>
-                    </li>
-                </ul>
+
+            <div class="erp-topbar-title">
+                <span class="erp-portal-name">{{ __($portalCfg['label_key']) }}</span>
+                @hasSection('page_heading')
+                    <span class="erp-crumb-sep">/</span>
+                    <span class="erp-page-heading">@yield('page_heading')</span>
+                @endif
             </div>
-        </div>
-    </nav>
 
-    <main class="container-fluid py-4">
-        @if (session('status'))
-            <div class="alert alert-success">{{ session('status') }}</div>
-        @endif
-        @yield('content')
-    </main>
+            <div class="erp-topbar-actions ms-auto">
+                @if ($activeRoleName)
+                    <span class="erp-chip" title="{{ __('portal.topbar.active_role') }}">
+                        {{ app()->getLocale() === 'bn' && $activeRoleNameBn ? $activeRoleNameBn : $activeRoleName }}
+                    </span>
+                @endif
 
-    <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+                @if ($campusChoices->count() > 1)
+                    <form method="POST" action="{{ route('portal.campus') }}" class="d-inline">
+                        @csrf
+                        <select name="campus_id" class="form-select form-select-sm erp-chip-select"
+                                onchange="this.form.submit()" aria-label="{{ __('portal.topbar.campus') }}">
+                            <option value="">{{ __('portal.topbar.all_campuses') }}</option>
+                            @foreach ($campusChoices as $campus)
+                                <option value="{{ $campus->id }}" @selected($activeCampus?->id === $campus->id)>
+                                    {{ app()->getLocale() === 'bn' && $campus->name_bn ? $campus->name_bn : $campus->name_en }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                @elseif ($activeCampus)
+                    <span class="erp-chip">
+                        {{ app()->getLocale() === 'bn' && $activeCampus->name_bn ? $activeCampus->name_bn : $activeCampus->name_en }}
+                    </span>
+                @endif
+
+                @if ($grants->count() > 1)
+                    <a href="{{ route('portal.select') }}" class="btn btn-sm btn-outline-primary">
+                        {{ __('portal.topbar.switch_workspace') }}
+                    </a>
+                @endif
+
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        {{ auth()->user()->profile?->full_name_en ?? auth()->user()->email ?? auth()->user()->phone }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ route('portal.select') }}">{{ __('portal.topbar.my_portals') }}</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="dropdown-item">{{ __('portal.topbar.logout') }}</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="erp-content container-fluid py-4">
+            @if (session('status'))
+                <div class="alert alert-success">{{ session('status') }}</div>
+            @endif
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+            @yield('content')
+        </main>
+
+        <footer class="erp-footer text-center text-muted small py-3">
+            {{ $institution?->name_en ?? config('app.name') }} · {{ __('portal.footer.erp') }}
+        </footer>
+    </div>
+</div>
+
+<script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 </body>
 </html>

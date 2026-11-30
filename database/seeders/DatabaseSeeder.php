@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             InstitutionSeeder::class,
             AcademicSeeder::class,
+            WebsiteSeeder::class,
         ]);
     }
 }

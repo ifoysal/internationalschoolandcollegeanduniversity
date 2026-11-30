@@ -44,6 +44,13 @@ class SiteController extends Controller
                 ->orderBy('name_en')
                 ->limit(8)
                 ->get(),
+            'levels' => EducationLevel::orderBy('code')->get(),
+            'homepageSections' => \App\Models\CmsHomepageSection::with(['image', 'campus', 'educationLevel'])
+                ->where('is_visible', true)
+                ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                ->orderBy('sort_order')
+                ->get(),
         ]);
     }
 

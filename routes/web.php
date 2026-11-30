@@ -24,9 +24,12 @@ use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\Public\AnnouncementController as PublicAnnouncementController;
 use App\Http\Controllers\Public\CampusController as PublicCampusController;
+use App\Http\Controllers\Public\PageController as PublicPageController;
 use App\Http\Controllers\Public\ProgramController as PublicProgramController;
 use App\Http\Controllers\Public\SiteController;
 use Illuminate\Support\Facades\Route;
@@ -42,6 +45,8 @@ Route::middleware('locale')->group(function () {
     Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
     Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
     Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
+    Route::get('/pages/{page}', [PublicPageController::class, 'show'])->name('public.pages.show');
+    Route::get('/media/{media}', [\App\Http\Controllers\Public\MediaController::class, 'show'])->name('public.media.show');
     Route::post('/contact', [SiteController::class, 'contactStore'])
         ->middleware('throttle:10,1')
         ->name('public.contact.store');
@@ -55,13 +60,24 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:60,1')
         ->name('login.store');
+
+    Route::get('/forgot-password', [PasswordResetController::class, 'create'])
+        ->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])
+        ->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('password.update.reset');
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'password.changed'])->group(function () {
+Route::middleware(['auth', 'password.changed', 'portal.context'])->group(function () {
     Route::get('/change-password', [PasswordController::class, 'edit'])
         ->name('password.change');
     Route::put('/change-password', [PasswordController::class, 'update'])
@@ -69,6 +85,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
+
+    // Portal workspace switching (role/campus context).
+    Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
+    Route::post('/portal/switch', [PortalController::class, 'switch'])->name('portal.switch');
+    Route::post('/portal/campus', [PortalController::class, 'switchCampus'])->name('portal.campus');
 
     // Institution administration portal.
     Route::prefix('admin')->name('admin.')->group(function () {
@@ -242,6 +263,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/enrollments', [EnrollmentController::class, 'store'])->name('enrollments.store');
             Route::get('/enrollments/{enrollment}/edit', [EnrollmentController::class, 'edit'])->name('enrollments.edit');
             Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
+            Route::post('/enrollments/{enrollment}/subjects', [EnrollmentController::class, 'syncSubjects'])->name('enrollments.subjects.sync');
         });
 
         // Admissions (Phase 4)
@@ -329,10 +351,18 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::middleware('permission:website.menus.manage')->group(function () {
             Route::get('/menus', [\App\Http\Controllers\Admin\CmsMenuController::class, 'index'])->name('menus.index');
+            Route::post('/menus', [\App\Http\Controllers\Admin\CmsMenuController::class, 'store'])->name('menus.store');
             Route::get('/menus/{menu}/edit', [\App\Http\Controllers\Admin\CmsMenuController::class, 'edit'])->name('menus.edit');
             Route::post('/menus/{menu}/items', [\App\Http\Controllers\Admin\CmsMenuController::class, 'storeItem'])->name('menus.items.store');
             Route::put('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'updateItem'])->name('menus.items.update');
             Route::delete('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'destroyItem'])->name('menus.items.destroy');
+        });
+
+        Route::middleware('permission:website.media.manage')->group(function () {
+            Route::get('/media', [\App\Http\Controllers\Admin\CmsMediaController::class, 'index'])->name('media.index');
+            Route::post('/media', [\App\Http\Controllers\Admin\CmsMediaController::class, 'store'])->name('media.store');
+            Route::put('/media/{media}', [\App\Http\Controllers\Admin\CmsMediaController::class, 'update'])->name('media.update');
+            Route::delete('/media/{media}', [\App\Http\Controllers\Admin\CmsMediaController::class, 'destroy'])->name('media.destroy');
         });
     });
 });

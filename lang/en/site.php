@@ -32,6 +32,10 @@ return [
         'privacy' => 'Privacy Policy',
         'terms' => 'Terms & Conditions',
     ],
+    'programs' => [
+        'terms' => 'terms',
+        'credits' => 'credits',
+    ],
     'home' => [
         'hero_badge' => 'Excellence in Education',
         'hero_lead' => 'A multi-campus institution offering NCTB, Cambridge, Edexcel, IB and credit-based programs — managed through one modern platform.',

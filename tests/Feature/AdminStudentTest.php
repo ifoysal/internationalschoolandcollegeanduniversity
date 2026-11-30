@@ -319,4 +319,39 @@ class AdminStudentTest extends TestCase
         $this->assertSame(1, $enrollment->statusHistories()->count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'student.transfer_approved']);
     }
+
+    public function test_enrollment_subject_sync_validates_curriculum(): void
+    {
+        ['year' => $year, 'level' => $level, 'program' => $program, 'class' => $class] = $this->makeEnrollmentContext();
+        $student = $this->makeStudent('SUBJ1');
+        $enrollment = StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-15',
+        ]);
+        $manager = $this->userWithPermissions(['enrollments.manage'], $this->campusA->id);
+
+        // Link curriculum version to the program.
+        $curriculum = \App\Models\Curriculum::create(['code' => 'c1', 'name_en' => 'C1']);
+        $version = \App\Models\CurriculumVersion::create(['curriculum_id' => $curriculum->id, 'version' => '1']);
+        $program->update(['curriculum_version_id' => $version->id]);
+        $s1 = \App\Models\Subject::create(['code' => 'M1', 'name_en' => 'Math']);
+        $s2 = \App\Models\Subject::create(['code' => 'E1', 'name_en' => 'English']);
+        $outside = \App\Models\Subject::create(['code' => 'X1', 'name_en' => 'Outside']);
+        \App\Models\CurriculumSubject::create(['curriculum_version_id' => $version->id, 'subject_id' => $s1->id, 'education_level_id' => $level->id]);
+        \App\Models\CurriculumSubject::create(['curriculum_version_id' => $version->id, 'subject_id' => $s2->id, 'education_level_id' => $level->id]);
+
+        $this->actingAs($manager)->post("/admin/enrollments/{$enrollment->id}/subjects", [
+            'subjects' => [$s1->id, $s2->id], 'optional' => [$s2->id],
+        ])->assertRedirect();
+
+        $this->assertSame(2, $enrollment->subjects()->count());
+        $this->assertFalse((bool) $enrollment->subjects()->where('subject_id', $s1->id)->first()->is_optional);
+        $this->assertTrue((bool) $enrollment->subjects()->where('subject_id', $s2->id)->first()->is_optional);
+
+        // Subject outside the curriculum rejected.
+        $this->actingAs($manager)->post("/admin/enrollments/{$enrollment->id}/subjects", [
+            'subjects' => [$outside->id],
+        ])->assertSessionHasErrors('subjects.0');
+    }
 }

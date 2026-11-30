@@ -106,6 +106,41 @@ class EnrollmentController extends Controller
         return redirect()->route('admin.enrollments.index')->with('status', 'Enrollment updated.');
     }
 
+    public function syncSubjects(\Illuminate\Http\Request $request, StudentEnrollment $enrollment): RedirectResponse
+    {
+        $this->assertCampusAllowed($enrollment->campus_id);
+
+        $versionId = $enrollment->curriculum_version_id ?? $enrollment->program?->curriculum_version_id;
+        abort_unless($versionId, 422, 'No curriculum version linked to this enrollment.');
+
+        $validIds = \App\Models\CurriculumSubject::where('curriculum_version_id', $versionId)
+            ->pluck('subject_id')->all();
+
+        $data = $request->validate([
+            'subjects' => ['nullable', 'array'],
+            'subjects.*' => ['string', \Illuminate\Validation\Rule::in($validIds)],
+            'optional' => ['nullable', 'array'],
+            'optional.*' => ['string', \Illuminate\Validation\Rule::in($validIds)],
+        ]);
+
+        $selected = $data['subjects'] ?? [];
+        $optional = array_flip($data['optional'] ?? []);
+
+        DB::transaction(function () use ($enrollment, $selected, $optional) {
+            $enrollment->subjects()->whereNotIn('subject_id', $selected)->delete();
+            foreach ($selected as $subjectId) {
+                $enrollment->subjects()->updateOrCreate(
+                    ['subject_id' => $subjectId],
+                    ['is_optional' => isset($optional[$subjectId])],
+                );
+            }
+        });
+
+        Audit::record('enrollment.subjects_sync', $enrollment, null, ['count' => count($selected)], $enrollment->campus_id);
+
+        return back()->with('status', 'Subjects updated.');
+    }
+
     private function formData(?StudentEnrollment $enrollment): array
     {
         $user = request()->user();
@@ -119,7 +154,23 @@ class EnrollmentController extends Controller
             'programs' => Program::whereIn('campus_id', $campusIds)->orderBy('code')->get(['id', 'campus_id', 'code', 'name_en']),
             'classes' => SchoolClass::whereIn('campus_id', $campusIds)->with('program')->orderBy('name_en')->get(['id', 'campus_id', 'program_id', 'name_en']),
             'sections' => Section::whereHas('class', fn ($q) => $q->whereIn('campus_id', $campusIds))->orderBy('name')->get(['id', 'class_id', 'academic_year_id', 'name']),
+            'curriculumSubjects' => $enrollment ? $this->curriculumSubjectsFor($enrollment) : collect(),
+            'assignedSubjectIds' => $enrollment ? $enrollment->subjects()->pluck('is_optional', 'subject_id')->all() : [],
         ];
+    }
+
+    private function curriculumSubjectsFor(StudentEnrollment $enrollment)
+    {
+        $versionId = $enrollment->curriculum_version_id ?? $enrollment->program?->curriculum_version_id;
+        if (! $versionId) {
+            return collect();
+        }
+
+        return \App\Models\CurriculumSubject::where('curriculum_version_id', $versionId)
+            ->with('subject')
+            ->get()
+            ->sortBy(fn ($cs) => $cs->subject?->code)
+            ->values();
     }
 
     private function scopedCampuses($user)

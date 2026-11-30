@@ -27,7 +27,7 @@ class UserController extends Controller
 
         $user = request()->user();
 
-        $users = User::query()
+        $query = User::query()
             ->where('institution_id', $user->institution_id)
             ->with(['profile', 'roles', 'campusAssignments.campus'])
             ->when($q = request('q'), function ($query) use ($q) {
@@ -37,24 +37,24 @@ class UserController extends Controller
                         ->orWhereHas('profile', fn ($p) => $p->where('full_name_en', 'like', "%{$q}%")
                             ->orWhere('full_name_bn', 'like', "%{$q}%"));
                 });
-            })
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+            });
 
-        // Campus-scoped admins only see users tied to their campuses.
+        // Campus-scoped admins only see users tied to their campuses —
+        // enforced in the query so pagination stays correct.
         if (! $this->scope->isUnrestricted($user)) {
             $campusIds = $this->scope->campusIdsFor($user) ?? [];
-            $users->setCollection(
-                $users->getCollection()->filter(function (User $u) use ($campusIds) {
-                    $uCampuses = $u->campusAssignments->pluck('campus_id')
-                        ->merge($u->userRoles->whereNotNull('campus_id')->pluck('campus_id'))
-                        ->all();
+            $today = now()->toDateString();
 
-                    return $uCampuses !== [] && count(array_intersect($campusIds, $uCampuses)) > 0;
-                })->values()
-            );
+            $query->where(function ($w) use ($campusIds, $today) {
+                $w->whereHas('campusAssignments', fn ($c) => $c->whereIn('campus_id', $campusIds === [] ? ['__none__'] : $campusIds))
+                    ->orWhereHas('userRoles', fn ($r) => $r
+                        ->whereIn('campus_id', $campusIds === [] ? ['__none__'] : $campusIds)
+                        ->where(fn ($d) => $d->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
+                        ->where(fn ($d) => $d->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)));
+            });
         }
+
+        $users = $query->latest()->paginate(15)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }
@@ -98,6 +98,7 @@ class UserController extends Controller
 
         Audit::record('users.create', $user, null, [
             'phone' => $user->phone, 'email' => $user->email, 'status' => $user->status,
+            'roles' => $user->roles()->pluck('key')->all(),
         ]);
 
         return redirect()->route('admin.users.show', $user)->with('status', 'User created.');
@@ -129,6 +130,7 @@ class UserController extends Controller
 
         $data = $request->validated();
         $old = $user->only(['phone', 'email', 'status']);
+        $oldRoles = $user->roles()->pluck('key')->sort()->values()->all();
 
         DB::transaction(function () use ($user, $data) {
             $user->fill([
@@ -149,7 +151,9 @@ class UserController extends Controller
             $this->syncCampusAssignments($user, $data['campus_ids'] ?? [], $data['campus_access_level'] ?? 'member');
         });
 
-        Audit::record('users.update', $user, $old, $user->only(array_keys($old)));
+        Audit::record('users.update', $user, $old + ['roles' => $oldRoles], $user->only(array_keys($old)) + [
+            'roles' => $user->roles()->pluck('key')->sort()->values()->all(),
+        ]);
 
         return redirect()->route('admin.users.show', $user)->with('status', 'User updated.');
     }
@@ -168,22 +172,42 @@ class UserController extends Controller
         );
     }
 
+    /**
+     * Reconcile role grants without destroying history: grants removed from
+     * the form are expired (ends_on = yesterday) rather than deleted, and
+     * re-added grants are revived. Grant changes are audited by callers.
+     */
     private function syncRoles(User $user, array $roleIds): void
     {
         $allowed = $this->assignableRoles()->pluck('id')->all();
         $roleIds = array_values(array_intersect($roleIds, $allowed));
 
-        $existing = $user->userRoles()->pluck('role_id')->all();
+        $existing = $user->userRoles()->get()->keyBy('role_id');
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
 
-        foreach (array_diff($roleIds, $existing) as $roleId) {
-            UserRole::create([
-                'user_id' => $user->id,
-                'role_id' => $roleId,
-                'starts_on' => now()->toDateString(),
-            ]);
+        foreach ($existing as $roleId => $grant) {
+            if (in_array($roleId, $roleIds, true)) {
+                // Ensure the grant is active.
+                if ($grant->ends_on !== null || ($grant->starts_on !== null && $grant->starts_on->toDateString() > $today)) {
+                    $grant->forceFill(['starts_on' => $today, 'ends_on' => null])->save();
+                }
+            } elseif ($grant->ends_on === null) {
+                $grant->forceFill(['ends_on' => $yesterday])->save();
+            }
         }
 
-        $user->userRoles()->whereNotIn('role_id', $roleIds)->delete();
+        foreach ($roleIds as $roleId) {
+            if (! $existing->has($roleId)) {
+                UserRole::create([
+                    'user_id' => $user->id,
+                    'role_id' => $roleId,
+                    'starts_on' => $today,
+                ]);
+            }
+        }
+
+        $user->flushAuthzCache();
     }
 
     private function syncCampusAssignments(User $user, array $campusIds, string $level): void
@@ -203,10 +227,23 @@ class UserController extends Controller
 
     private function assignableRoles()
     {
-        $institutionId = request()->user()->institution_id;
+        $actor = request()->user();
+        $institutionId = $actor->institution_id;
+
+        $unrestricted = $this->scope->isUnrestricted($actor);
+        // institution_admin requires an unrestricted grantor;
+        // super_admin additionally requires the actor to hold super_admin.
+        $restrictedKeys = [];
+        if (! $unrestricted || ! $actor->hasRole('super_admin')) {
+            $restrictedKeys[] = 'super_admin';
+        }
+        if (! $unrestricted) {
+            $restrictedKeys[] = 'institution_admin';
+        }
 
         return Role::query()
             ->where(fn ($q) => $q->whereNull('institution_id')->orWhere('institution_id', $institutionId))
+            ->when($restrictedKeys !== [], fn ($q) => $q->whereNotIn('key', $restrictedKeys))
             ->orderBy('name')
             ->get();
     }

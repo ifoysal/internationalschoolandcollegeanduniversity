@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\LoginHistory;
 use App\Models\User;
+use App\Models\UserSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -72,6 +73,7 @@ class AuthenticatedSessionController extends Controller
 
         $user->forceFill(['last_login_at' => now()])->save();
         $this->recordLogin($user, $request, 'success');
+        $this->recordSession($user, $request);
 
         return redirect()->intended(
             $user->must_change_password ? route('password.change') : route('dashboard')
@@ -80,11 +82,49 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user) {
+            UserSession::query()
+                ->where('user_id', $user->id)
+                ->where('session_id', $request->session()->getId())
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now()]);
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function recordSession(User $user, Request $request): void
+    {
+        UserSession::updateOrCreate(
+            ['user_id' => $user->id, 'session_id' => $request->session()->getId()],
+            [
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'device_name' => $this->deviceName($request),
+                'last_activity_at' => now(),
+                'revoked_at' => null,
+            ],
+        );
+    }
+
+    private function deviceName(Request $request): string
+    {
+        $ua = (string) $request->userAgent();
+
+        return match (true) {
+            str_contains($ua, 'Android') => 'Android',
+            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
+            str_contains($ua, 'Windows') => 'Windows',
+            str_contains($ua, 'Mac OS') => 'macOS',
+            str_contains($ua, 'Linux') => 'Linux',
+            default => 'Unknown device',
+        };
     }
 
     private function recordLogin(User $user, Request $request, string $status, ?string $reason = null): void

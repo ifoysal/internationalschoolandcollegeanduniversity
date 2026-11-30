@@ -44,10 +44,22 @@ class User extends Authenticatable
         return $this->hasMany(UserRole::class);
     }
 
+    /**
+     * Currently-active role grants (within starts_on/ends_on window).
+     * Use userRoles() for the full grant history including expired grants.
+     */
     public function roles(): BelongsToMany
     {
+        $today = now()->toDateString();
+
         return $this->belongsToMany(Role::class, 'user_roles')
             ->withPivot(['campus_id', 'department_id', 'starts_on', 'ends_on'])
+            ->where(function ($q) use ($today) {
+                $q->whereNull('user_roles.starts_on')->orWhereDate('user_roles.starts_on', '<=', $today);
+            })
+            ->where(function ($q) use ($today) {
+                $q->whereNull('user_roles.ends_on')->orWhereDate('user_roles.ends_on', '>=', $today);
+            })
             ->withTimestamps();
     }
 

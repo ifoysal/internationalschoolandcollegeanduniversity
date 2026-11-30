@@ -7,7 +7,7 @@
 | 0 | Repository audit + reference analysis + IA | ✅ Docs 00–02, 05–10 drafted |
 | 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
-| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | ⬜ |
+| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 Schema + models + page/section/menu admin + public rendering done; media/documents/faqs/approvals UI pending |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ⬜ |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | ⬜ |
 | 6 | Student/parent access center (service directory) | ⬜ |
@@ -35,6 +35,27 @@
   - `/campuses/{slug}` detail page (levels, programs, facilities, contact).
   - Tests: slug generation, slug+ULID resolution, campus detail, locale
     switch + invalid locale rejection.
+- Phase 3 v1 (verified — 7 new AdminCmsTest tests pass):
+  - 15 CMS tables (migrations 160–174): cms_media, cms_pages, cms_menus,
+    cms_menu_items, cms_homepage_sections, cms_banners, cms_galleries(+items),
+    cms_documents, cms_faqs, cms_testimonials, cms_leadership_messages,
+    cms_content_revisions, cms_publication_approvals, cms_redirects.
+  - 15 models + `Publishable` scope trait (published + window) + `HasSlug`
+    extended to CMS entities.
+  - 21 new `website.*` permissions in PermissionSeeder (auto-granted to
+    super_admin/institution_admin via 'all').
+  - Admin CRUD: `/admin/cms-pages` (bilingual, SEO fields, publish statuses,
+    audit-logged), `/admin/homepage-sections` (typed sections, visibility
+    windows, data sources), `/admin/menus` (+items, route/url/page link
+    types, nested, windows).
+  - Public: `/pages/{slug}` CMS page renderer (bilingual, SEO meta,
+    child pages), CMS-driven header/utility menus via `PublicMenu`
+    service with static fallback, homepage renders `cms_homepage_sections`
+    when present (types: rich_text, hero, image_text, programs, levels,
+    campuses, announcements, events, stats, cta) else legacy layout.
+  - `WebsiteSeeder` seeds default header/footer menus (existing routes only).
+- Known issue (parallel session, not this work): 2 AdminUserTest failures
+  from in-progress UserRequest phone/email requirement change.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

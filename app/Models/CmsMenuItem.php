@@ -54,4 +54,15 @@ class CmsMenuItem extends UlidModel
         return (! $this->starts_at || $this->starts_at <= $now)
             && (! $this->ends_at || $this->ends_at > $now);
     }
+
+    public function resolveUrl(): ?string
+    {
+        return match ($this->link_type) {
+            'route' => $this->route_name && \Illuminate\Support\Facades\Route::has($this->route_name)
+                ? route($this->route_name) : null,
+            'url' => $this->url,
+            'page' => $this->page ? route('public.pages.show', $this->page) : null,
+            default => null,
+        };
+    }
 }

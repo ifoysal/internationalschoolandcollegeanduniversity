@@ -3,12 +3,24 @@
 @section('title', 'Dashboard — '.config('app.name'))
 
 @section('content')
+@php($ctx = $portalContext ?? null)
 <div class="row g-4">
     <div class="col-12">
         <h1 class="h4 mb-1">Dashboard</h1>
         <p class="text-muted mb-0">
             Welcome, {{ $user->profile?->full_name_en ?? $user->email ?? $user->phone }}.
+            @if ($ctx['grant'] ?? null)
+                · {{ $ctx['grant']->role->name }}
+                @if (($portalCampus ?? null))
+                    · {{ $portalCampus->name_en }}
+                @endif
+            @endif
         </p>
+        @if (($portalGrants ?? collect())->count() > 1)
+            <a href="{{ route('portal.select') }}" class="btn btn-sm btn-outline-primary mt-2">
+                {{ __('portal.topbar.switch_workspace') }}
+            </a>
+        @endif
     </div>
 
     <div class="col-md-6 col-lg-4">
