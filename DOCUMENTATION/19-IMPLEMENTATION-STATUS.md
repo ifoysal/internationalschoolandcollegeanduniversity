@@ -10,7 +10,7 @@
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
-| 3 | Academic & curriculum engine | 🟡 Schema + models + seeders done; admin CRUD for years/faculties/departments/programs/classes/sections/subjects/shifts done; curriculum subject mapping done; assessment schemes, grading scales, promotion policies UI pending |
+| 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
 | 4 | Admission & SIS | ⬜ Not started |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
@@ -110,6 +110,11 @@
   classes.* permissions), curriculum browser + per-version subject
   mapping (composite-unique subject+level, compulsory/credits/marks,
   audit-logged add/remove). **44/44 tests pass.**
+- Admin CRUD (Phase 3, batch 4 — completes engine): grading scales with
+  versions + percent-range rules (transactional sync), assessment
+  schemes with components per curriculum version, promotion/graduation
+  policies per program (campus-scope enforced). **53/53 tests pass**
+  (includes concurrent Phase 2 public-site work).
 
 ## Known limitations / next tasks
 
@@ -132,6 +137,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 44 passed
+php artisan test           # 53 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
