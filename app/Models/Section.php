@@ -21,4 +21,14 @@ class Section extends UlidModel
     {
         return $this->belongsTo(AcademicYear::class);
     }
+
+    public function shift(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function room(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Room::class);
+    }
 }

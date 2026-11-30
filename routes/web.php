@@ -5,7 +5,11 @@ use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\FacultyController;
+use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\SchoolClassController;
+use App\Http\Controllers\Admin\SectionController;
+use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -108,6 +112,46 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
             Route::get('/departments/{department}/edit', [DepartmentController::class, 'edit'])->name('departments.edit');
             Route::put('/departments/{department}', [DepartmentController::class, 'update'])->name('departments.update');
+        });
+
+        Route::middleware('permission:programs.view')->group(function () {
+            Route::get('/programs', [ProgramController::class, 'index'])->name('programs.index');
+        });
+        Route::middleware('permission:programs.manage')->group(function () {
+            Route::get('/programs/create', [ProgramController::class, 'create'])->name('programs.create');
+            Route::post('/programs', [ProgramController::class, 'store'])->name('programs.store');
+            Route::get('/programs/{program}/edit', [ProgramController::class, 'edit'])->name('programs.edit');
+            Route::put('/programs/{program}', [ProgramController::class, 'update'])->name('programs.update');
+        });
+
+        Route::middleware('permission:classes.view')->group(function () {
+            Route::get('/classes', [SchoolClassController::class, 'index'])->name('classes.index');
+        });
+        Route::middleware('permission:classes.manage')->group(function () {
+            Route::get('/classes/create', [SchoolClassController::class, 'create'])->name('classes.create');
+            Route::post('/classes', [SchoolClassController::class, 'store'])->name('classes.store');
+            Route::get('/classes/{class}/edit', [SchoolClassController::class, 'edit'])->name('classes.edit');
+            Route::put('/classes/{class}', [SchoolClassController::class, 'update'])->name('classes.update');
+        });
+
+        Route::middleware('permission:classes.view')->group(function () {
+            Route::get('/sections', [SectionController::class, 'index'])->name('sections.index');
+        });
+        Route::middleware('permission:classes.manage')->group(function () {
+            Route::get('/sections/create', [SectionController::class, 'create'])->name('sections.create');
+            Route::post('/sections', [SectionController::class, 'store'])->name('sections.store');
+            Route::get('/sections/{section}/edit', [SectionController::class, 'edit'])->name('sections.edit');
+            Route::put('/sections/{section}', [SectionController::class, 'update'])->name('sections.update');
+        });
+
+        Route::middleware('permission:subjects.view')->group(function () {
+            Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
+        });
+        Route::middleware('permission:subjects.manage')->group(function () {
+            Route::get('/subjects/create', [SubjectController::class, 'create'])->name('subjects.create');
+            Route::post('/subjects', [SubjectController::class, 'store'])->name('subjects.store');
+            Route::get('/subjects/{subject}/edit', [SubjectController::class, 'edit'])->name('subjects.edit');
+            Route::put('/subjects/{subject}', [SubjectController::class, 'update'])->name('subjects.update');
         });
     });
 });

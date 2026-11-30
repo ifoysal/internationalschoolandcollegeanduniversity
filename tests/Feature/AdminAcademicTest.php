@@ -118,6 +118,70 @@ class AdminAcademicTest extends TestCase
         $this->assertDatabaseHas('faculties', ['campus_id' => $this->campusA->id, 'code' => 'SCI']);
     }
 
+    public function test_program_class_section_chain_via_ui(): void
+    {
+        $user = $this->userWithPermissions(
+            ['programs.manage', 'classes.manage', 'academic_years.manage'],
+            $this->campusA->id
+        );
+        $user->campusAssignments()->create(['campus_id' => $this->campusB->id, 'access_level' => 'member']);
+
+        $level = \App\Models\EducationLevel::create(['code' => 'sec', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $dept = Department::create(['campus_id' => $this->campusA->id, 'code' => 'D', 'name_en' => 'Dept']);
+
+        $this->actingAs($user)->post('/admin/programs', [
+            'campus_id' => $this->campusA->id, 'department_id' => $dept->id,
+            'education_level_id' => $level->id, 'code' => 'P1', 'name_en' => 'Program 1',
+            'status' => 'active',
+        ])->assertRedirect(route('admin.programs.index'));
+        $program = \App\Models\Program::where('code', 'P1')->firstOrFail();
+
+        // Cannot create a class under campus B's... actually program is in A; try wrong campus pairing.
+        $this->actingAs($user)->post('/admin/classes', [
+            'campus_id' => $this->campusB->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class X', 'sequence' => 1,
+        ])->assertStatus(422);
+
+        $this->actingAs($user)->post('/admin/classes', [
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class X', 'sequence' => 1,
+        ])->assertRedirect(route('admin.classes.index'));
+        $class = \App\Models\SchoolClass::where('name_en', 'Class X')->firstOrFail();
+
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+
+        $this->actingAs($user)->post('/admin/sections', [
+            'class_id' => $class->id, 'academic_year_id' => $year->id,
+            'name' => 'A', 'capacity' => 40, 'status' => 'active',
+        ])->assertRedirect(route('admin.sections.index'));
+
+        // Duplicate section name for same class+year rejected.
+        $this->actingAs($user)->post('/admin/sections', [
+            'class_id' => $class->id, 'academic_year_id' => $year->id,
+            'name' => 'A', 'status' => 'active',
+        ])->assertSessionHasErrors('name');
+
+        $this->assertDatabaseHas('sections', ['name' => 'A', 'class_id' => $class->id]);
+    }
+
+    public function test_subject_store_and_unique_code(): void
+    {
+        $user = $this->userWithPermissions(['subjects.manage']);
+
+        $this->actingAs($user)->post('/admin/subjects', [
+            'code' => 'MAT101', 'name_en' => 'Math', 'is_credit_based' => '1', 'status' => 'active',
+        ])->assertRedirect(route('admin.subjects.index'));
+
+        $this->actingAs($user)->post('/admin/subjects', [
+            'code' => 'MAT101', 'name_en' => 'Math 2', 'status' => 'active',
+        ])->assertSessionHasErrors('code');
+
+        $this->assertDatabaseHas('subjects', ['code' => 'MAT101', 'is_credit_based' => true]);
+    }
+
     public function test_department_rejects_faculty_from_other_campus(): void
     {
         $facultyB = Faculty::create(['campus_id' => $this->campusB->id, 'code' => 'F', 'name_en' => 'F']);

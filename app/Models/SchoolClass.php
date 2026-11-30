@@ -21,4 +21,14 @@ class SchoolClass extends UlidModel
     {
         return $this->hasMany(Section::class);
     }
+
+    public function campus(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Campus::class);
+    }
+
+    public function educationLevel(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(EducationLevel::class);
+    }
 }

@@ -12,4 +12,9 @@ class CurriculumVersion extends UlidModel
     {
         return ['effective_from' => 'date', 'effective_to' => 'date'];
     }
+
+    public function curriculum(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Curriculum::class);
+    }
 }

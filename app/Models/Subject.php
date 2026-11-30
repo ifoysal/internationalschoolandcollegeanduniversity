@@ -12,4 +12,9 @@ class Subject extends UlidModel
     {
         return ['is_credit_based' => 'boolean'];
     }
+
+    public function category(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(SubjectCategory::class, 'subject_category_id');
+    }
 }

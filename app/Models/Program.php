@@ -26,4 +26,14 @@ class Program extends UlidModel
     {
         return $this->hasMany(SchoolClass::class);
     }
+
+    public function educationLevel(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(EducationLevel::class);
+    }
+
+    public function curriculumVersion(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CurriculumVersion::class);
+    }
 }
