@@ -32,6 +32,7 @@ class PublicNavigation
             ],
             ['key' => 'nav.news', 'route' => 'public.announcements.index', 'match' => 'public.announcements.*'],
             ['key' => 'nav.contact', 'route' => 'public.contact', 'match' => 'public.contact*'],
+            ['key' => 'nav.admissions', 'route' => 'public.admissions.inquire', 'match' => 'public.admissions.*'],
         ];
     }
 
@@ -39,7 +40,7 @@ class PublicNavigation
     public static function utility(): array
     {
         return [
-            ['key' => 'utility.request_info', 'route' => 'public.contact'],
+            ['key' => 'utility.request_info', 'route' => 'public.admissions.inquire'],
             ['key' => 'utility.staff_login', 'route' => 'login'],
         ];
     }
@@ -53,6 +54,8 @@ class PublicNavigation
             ['key' => 'nav.campuses', 'route' => 'public.campuses.index'],
             ['key' => 'nav.news', 'route' => 'public.announcements.index'],
             ['key' => 'nav.contact', 'route' => 'public.contact'],
+            ['key' => 'nav.admissions', 'route' => 'public.admissions.inquire'],
+            ['key' => 'nav.visit', 'route' => 'public.admissions.visit'],
         ];
     }
 }

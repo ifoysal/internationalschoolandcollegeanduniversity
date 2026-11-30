@@ -29,6 +29,12 @@ return [
         'policies' => 'Policies',
         'announcements' => 'Announcements',
         'messages' => 'Messages',
+        'cms_pages' => 'CMS Pages',
+        'homepage_sections' => 'Homepage Sections',
+        'menus' => 'Menus',
+        'media' => 'Media Library',
+        'inquiries' => 'Admission Inquiries',
+        'visit_requests' => 'Visit Requests',
     ],
 
     'topbar' => [

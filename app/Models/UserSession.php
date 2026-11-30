@@ -9,7 +9,7 @@ class UserSession extends UlidModel
 {
 
     protected $fillable = [
-        'user_id', 'session_id', 'ip', 'user_agent', 'device_name',
+        'user_id', 'session_id', 'login_token', 'ip', 'user_agent', 'device_name',
         'last_activity_at', 'revoked_at',
     ];
 

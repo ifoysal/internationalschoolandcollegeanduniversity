@@ -191,4 +191,73 @@ class AdminCmsTest extends TestCase
 
         $this->get('/pages/'.$page->slug)->assertNotFound();
     }
+
+    public function test_media_upload_and_public_serving(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $admin = $this->userWithPermissions(['website.media.manage']);
+
+        $this->actingAs($admin)->post('/admin/media', [
+            'file' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 300),
+            'alt_en' => 'Institute logo',
+        ])->assertRedirect(route('admin.media.index'));
+
+        $media = \App\Models\CmsMedia::firstOrFail();
+        $this->assertSame('image', $media->kind);
+        $this->assertSame(400, $media->width);
+        $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('public')->exists($media->path));
+
+        // Public route streams the file.
+        $this->get('/media/'.$media->id)->assertOk();
+    }
+
+    public function test_media_rejects_disallowed_file(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $admin = $this->userWithPermissions(['website.media.manage']);
+
+        $this->actingAs($admin)->post('/admin/media', [
+            'file' => \Illuminate\Http\UploadedFile::fake()->create('evil.php', 10, 'application/x-php'),
+        ])->assertSessionHasErrors('file');
+
+        $this->assertDatabaseCount('cms_media', 0);
+    }
+
+    public function test_private_media_not_publicly_served(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('media/secret.txt', 'secret');
+
+        $media = \App\Models\CmsMedia::create([
+            'institution_id' => $this->institution->id,
+            'kind' => 'document', 'disk' => 'public', 'path' => 'media/secret.txt',
+            'original_name' => 'secret.txt', 'mime_type' => 'text/plain',
+            'size_bytes' => 6, 'visibility' => 'private',
+        ]);
+
+        $this->get('/media/'.$media->id)->assertNotFound();
+    }
+
+    public function test_page_update_creates_revision_snapshot(): void
+    {
+        $admin = $this->admin();
+
+        $page = CmsPage::create([
+            'institution_id' => $this->institution->id,
+            'type' => 'page', 'title_en' => 'Original Title',
+            'body_en' => 'Original body.', 'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin)->put('/admin/cms-pages/'.$page->id, [
+            'type' => 'page', 'title_en' => 'New Title',
+            'body_en' => 'Updated body.', 'status' => 'draft',
+        ])->assertRedirect();
+
+        $revision = $page->revisions()->firstOrFail();
+        $this->assertSame(1, $revision->version_no);
+        $this->assertSame('Original Title', $revision->snapshot['title_en']);
+        $this->assertSame('Original body.', $revision->snapshot['body_en']);
+    }
 }

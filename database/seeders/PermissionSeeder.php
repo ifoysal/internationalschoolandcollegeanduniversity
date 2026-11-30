@@ -84,6 +84,27 @@ class PermissionSeeder extends Seeder
         ['admissions.manage', 'admissions', 'Manage admissions'],
         ['enrollments.view', 'enrollments', 'View enrollments'],
         ['enrollments.manage', 'enrollments', 'Manage enrollments and promotions'],
+        // People & HR (Phase 5)
+        ['employees.view', 'hr', 'View employee records'],
+        ['employees.manage', 'hr', 'Manage employee records'],
+        // Teaching, timetable & attendance (Phase 5)
+        ['teaching.view', 'teaching', 'View teaching assignments, routines and materials'],
+        ['teaching.manage', 'teaching', 'Manage teaching assignments, routines and materials'],
+        ['attendance.view', 'attendance', 'View attendance records'],
+        ['attendance.manage', 'attendance', 'Take and manage attendance sessions'],
+        ['attendance.correct', 'attendance', 'Request attendance corrections'],
+        ['attendance.approve', 'attendance', 'Approve attendance corrections'],
+        ['leave.view', 'hr', 'View leave applications'],
+        ['leave.apply', 'hr', 'Apply for leave'],
+        ['leave.approve', 'hr', 'Approve leave applications'],
+        // Examinations & results (Phase 6)
+        ['exams.view', 'exams', 'View examination sessions and exams'],
+        ['exams.manage', 'exams', 'Manage examinations, schedules and candidates'],
+        ['marks.enter', 'exams', 'Enter and submit marks'],
+        ['marks.moderate', 'exams', 'Moderate submitted marks'],
+        ['results.view', 'exams', 'View student results'],
+        ['results.approve', 'exams', 'Approve and publish results'],
+        ['results.correct', 'exams', 'Request result corrections'],
     ];
 
     public function run(): void

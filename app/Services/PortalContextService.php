@@ -27,7 +27,7 @@ class PortalContextService
         $grant = $grants->firstWhere('id', $sessionRoleId) ?? $grants->first();
 
         $campusId = $this->resolveCampus($user, $sessionCampusId, $grant?->campus_id);
-        $departmentId = $this->resolveDepartment($user, $sessionDepartmentId, $grant?->department_id);
+        $departmentId = $this->resolveDepartment($user, $sessionDepartmentId, $grant?->department_id, $campusId);
 
         return [
             'grant' => $grant,
@@ -76,18 +76,48 @@ class PortalContextService
         return $ids[0] ?? null;
     }
 
-    private function resolveDepartment(User $user, ?string $sessionDepartmentId, ?string $grantDepartmentId): ?string
+    private function resolveDepartment(User $user, ?string $sessionDepartmentId, ?string $grantDepartmentId, ?string $campusId): ?string
     {
-        // Department scope mirrors campus rules once user_department_assignments
-        // and scoped user_roles.department_id are enforced; until then only
-        // values already carried by active grants are honored.
-        foreach ($this->sortedGrants($user) as $grant) {
-            if ($grant->department_id !== null) {
-                return $sessionDepartmentId ?? $grant->department_id;
+        $scope = app(DepartmentScopeService::class);
+        $ids = $scope->departmentIdsFor($user);
+
+        // Unrestricted: prefer the grant's department, then any valid session choice.
+        if ($ids === null) {
+            if ($grantDepartmentId && $this->departmentExists($grantDepartmentId)) {
+                return $grantDepartmentId;
+            }
+
+            return $sessionDepartmentId && $this->departmentExists($sessionDepartmentId)
+                ? $sessionDepartmentId
+                : null;
+        }
+
+        if ($sessionDepartmentId && in_array($sessionDepartmentId, $ids, true)) {
+            return $sessionDepartmentId;
+        }
+
+        if ($grantDepartmentId && in_array($grantDepartmentId, $ids, true)) {
+            return $grantDepartmentId;
+        }
+
+        // Fall back to a department inside the active campus context.
+        if ($campusId !== null) {
+            $inCampus = \App\Models\Department::query()
+                ->where('campus_id', $campusId)
+                ->whereIn('id', $ids === [] ? ['__none__'] : $ids)
+                ->value('id');
+
+            if ($inCampus) {
+                return $inCampus;
             }
         }
 
-        return $sessionDepartmentId ?? $grantDepartmentId;
+        return $ids[0] ?? null;
+    }
+
+    private function departmentExists(string $departmentId): bool
+    {
+        return \App\Models\Department::query()->whereKey($departmentId)->exists();
     }
 
     private function campusInInstitution(User $user, string $campusId): bool

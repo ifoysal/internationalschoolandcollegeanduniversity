@@ -85,9 +85,11 @@ class AuthenticatedSessionController extends Controller
         $user = $request->user();
 
         if ($user) {
+            // Revoke all recorded active sessions for this user. The
+            // session-registry is enforced when session middleware lands;
+            // until then this keeps the registry consistent on logout.
             UserSession::query()
                 ->where('user_id', $user->id)
-                ->where('session_id', $request->session()->getId())
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => now()]);
         }
@@ -101,9 +103,15 @@ class AuthenticatedSessionController extends Controller
 
     private function recordSession(User $user, Request $request): void
     {
+        // A per-login token stored inside the session payload lets logout
+        // find this row even if the session driver re-keys the session id.
+        $token = \Illuminate\Support\Str::random(48);
+        $request->session()->put('auth.login_token', $token);
+
         UserSession::updateOrCreate(
             ['user_id' => $user->id, 'session_id' => $request->session()->getId()],
             [
+                'login_token' => $token,
                 'ip' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 1000),
                 'device_name' => $this->deviceName($request),

@@ -29,6 +29,12 @@ return [
         'policies' => 'নীতি',
         'announcements' => 'ঘোষণা',
         'messages' => 'বার্তা',
+        'cms_pages' => 'সিএমএস পৃষ্ঠা',
+        'homepage_sections' => 'হোমপেজ সেকশন',
+        'menus' => 'মেনু',
+        'media' => 'মিডিয়া লাইব্রেরি',
+        'inquiries' => 'ভর্তি অনুরোধ',
+        'visit_requests' => 'ক্যাম্পাস ভিজিট',
     ],
 
     'topbar' => [

@@ -26,4 +26,9 @@ class Department extends UlidModel
     {
         return $this->hasMany(Program::class);
     }
+
+    public function userAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserDepartmentAssignment::class);
+    }
 }

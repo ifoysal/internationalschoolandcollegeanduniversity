@@ -5,30 +5,39 @@ Status: **Living document** — update at the end of every phase. Legend: ✅ do
 ## Phase 0 — Audit ✅ (this folder)
 
 - Repo audited; verification commands run; findings in `00-EXISTING-PORTAL-AUDIT.md`.
-- 59/59 tests pass; composer.json valid; Laravel 13.44.1 / PHP 8.3.14.
-- **Blocker found**: migrations 154–159 pending — run `php artisan migrate` before Phase-4 student/admission/enrollment work.
+- ~~59/59 tests~~ → suite now **101/101 passing** after Phase-1 work below.
+- ~~Migrations 154–159 pending~~ → **all 60 migrations Ran** (verified 2026-11-30).
 
-## Phase 1 — Portal architecture (next)
+## Phase 1 — Portal architecture 🟡 (in progress)
 
 | Item | Status | Notes |
 |---|---|---|
-| Run pending migrations 154–159 | ⬜ | prerequisite |
-| Role catalog finalized + seeded (30+ roles) | ⬜ | doc 03 baseline |
-| Permission catalog extended per module | ⬜ | incremental per phase |
-| `portal.context` middleware + session context | ⬜ | |
-| Role switcher + `/portal/select`, `/portal/switch` | ⬜ | audit `auth.role_switch` |
-| Campus/department context switcher | ⬜ | dept scope service new |
-| `user_department_assignments` + dept FK fix | ⬜ | migration 000160+ |
-| `employee_profiles` table/model | ⬜ | |
-| Fix `syncRoles` → ends_on revocation; restrict super_admin grant | ⬜ | security S1 |
-| Fix `UserController::index` scope-in-query | ⬜ | security S3 |
-| `hasPermission` memoization | ⬜ | S4 |
-| Navigation registry (config-first) + `PortalNavigation` service | ⬜ | |
-| Portal layout shell + shared components | ⬜ | Phase 2 really |
-| Password reset routes (broker exists) | ⬜ | S8 |
-| Populate `user_sessions`; session revoke UI | ⬜ | S7 |
+| Run pending migrations 154–159 | ✅ | all Ran; student/admission/enrollment tables exist |
+| `portal.context` middleware + session context | ✅ | `App\Http\Middleware\PortalContext` + `PortalContextService`; session keys `portal.user_role_id/campus_id/department_id`; self-healing stale values |
+| Role switcher + `/portal`, `/portal/switch` | ✅ | `PortalController`; multi-grant picker view `portal/select`; audited `auth.role_switch`; session regenerated on switch |
+| Campus switcher + `/portal/campus` | ✅ | validated via `CampusScopeService::canAccess`; audited `auth.campus_switch` |
+| Default portal resolution | ✅ | `PortalResolver` + `config/portal.php` `role_dashboards`; `/dashboard` redirects admin-family roles to `admin.dashboard` |
+| Navigation registry (config-first) | ✅ | `config/portal.php` portals+menus; `App\Support\PortalNavigation` filters by permission + `Route::has`; admin + self portals defined |
+| Portal layout shell | ✅ | `layouts/app.blade.php` rewritten: off-canvas sidebar, topbar (role/campus chips, switcher, profile menu), footer, flash/errors; `portal.css` styles merged into `app.css` |
+| Bilingual portal labels | 🟡 | `lang/en/portal.php` + `lang/bn/portal.php` for shell/select/auth; admin page content still English-only |
+| Fix `syncRoles` → ends_on revocation | ✅ | grants expire/revive instead of delete; `users.update` audit now includes role keys |
+| Restrict admin-role grants | ✅ | `institution_admin` needs unrestricted grantor; `super_admin` additionally needs actor super_admin |
+| Fix `UserController::index` scope-in-query | ✅ | campus filter moved into SQL (pagination correct) |
+| `hasPermission`/`hasRole` N+1 | ✅ | resolved via `loadMissing('userRoles.role.permissions')` relation cache; `flushAuthzCache()` after grant mutation |
+| `User::roles()` active-window filter | ✅ | expired grants no longer shown as current roles |
+| `UserRequest` ≥1 identifier | ✅ | `required_without` on create + `after()` guard on update |
+| Password reset routes | ✅ | `/forgot-password`, `/reset-password/{token}` + views; broker was already configured |
+| Populate `user_sessions` | 🟡 | written on login; **logout revokes ALL active rows for the user** (documented simplification — session-id matching unreliable across session regenerations; enforcement middleware still pending) |
 | OTP/`user_verifications` service | ⬜ deferred | needs provider decision |
 | 2FA | 🚫 deferred | schema ready |
+| Department scope (`user_department_assignments`, dept FK) | ⬜ | Phase 1b |
+| `employee_profiles` table/model | ⬜ | Phase 6 prerequisite |
+| Policies for Student/Guardian/etc. | ⬜ | per-module phases |
+| Notification center / global search / tasks | ⬜ | Phase 9 |
+
+### Phase-1 test additions
+
+`tests/Feature/PortalContextTest.php` — 11 tests: session record/revoke, admin dashboard redirect, portal select visibility (expired grant hidden), role switch + audit + foreign-grant 403, campus switch allow/deny + audit, expired grant inactivity, full password-reset flow.
 
 ## Phase 2 — Shared design system ⬜
 

@@ -68,6 +68,11 @@ class User extends Authenticatable
         return $this->hasMany(UserCampusAssignment::class);
     }
 
+    public function departmentAssignments(): HasMany
+    {
+        return $this->hasMany(UserDepartmentAssignment::class);
+    }
+
     public function campuses(): BelongsToMany
     {
         return $this->belongsToMany(Campus::class, 'user_campus_assignments')
@@ -95,50 +100,41 @@ class User extends Authenticatable
         return $this->status === 'active';
     }
 
-    /** @var array<string, bool> Per-request memoization for role/permission checks. */
-    private array $roleCheckCache = [];
-
-    private array $permissionCheckCache = [];
-
     /**
-     * Active (in-window) role grants with the role eager-loaded.
+     * Active (in-window) role grants. Uses the loaded `userRoles`
+     * relation (with role + permissions eager-loaded once per request)
+     * so repeated checks do not hit the database.
      *
      * @return \Illuminate\Support\Collection<int, UserRole>
      */
     public function activeGrants(): \Illuminate\Support\Collection
     {
-        return $this->userRoles()
-            ->with('role.permissions')
-            ->get()
+        $this->loadMissing('userRoles.role.permissions');
+
+        return $this->userRoles
             ->filter(fn (UserRole $ur) => $ur->isActive() && $ur->role !== null)
             ->values();
     }
 
     public function hasRole(string $key): bool
     {
-        return $this->roleCheckCache[$key] ??= $this->activeGrants()
+        return $this->activeGrants()
             ->contains(fn (UserRole $ur) => $ur->role->key === $key);
     }
 
     public function hasPermission(string $key): bool
     {
-        if (array_key_exists($key, $this->permissionCheckCache)) {
-            return $this->permissionCheckCache[$key];
-        }
-
         if ($this->hasRole('super_admin')) {
-            return $this->permissionCheckCache[$key] = true;
+            return true;
         }
 
-        return $this->permissionCheckCache[$key] = $this->activeGrants()
+        return $this->activeGrants()
             ->contains(fn (UserRole $ur) => $ur->role->permissions->contains('key', $key));
     }
 
     /** Drop memoized authz results (call after mutating grants in-request). */
     public function flushAuthzCache(): void
     {
-        $this->roleCheckCache = [];
-        $this->permissionCheckCache = [];
         $this->unsetRelation('userRoles');
     }
 

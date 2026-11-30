@@ -24,23 +24,19 @@ class CampusScopeService
      */
     public function campusIdsFor(User $user): ?array
     {
-        $userRoles = $user->userRoles()
-            ->whereHas('role', fn ($q) => $q->whereIn('key', self::UNRESTRICTED_ROLES))
-            ->whereNull('campus_id')
-            ->get();
+        $grants = $user->activeGrants();
 
-        if ($userRoles->contains(fn ($ur) => $ur->isActive())) {
+        if ($grants->contains(fn ($ur) => in_array($ur->role->key, self::UNRESTRICTED_ROLES, true) && $ur->campus_id === null)) {
             return null;
         }
 
-        $fromRoles = $user->userRoles()
-            ->whereNotNull('campus_id')
-            ->get()
-            ->filter(fn ($ur) => $ur->isActive())
+        $fromRoles = $grants
+            ->filter(fn ($ur) => $ur->campus_id !== null)
             ->pluck('campus_id')
             ->all();
 
-        $fromAssignments = $user->campusAssignments()->pluck('campus_id')->all();
+        $user->loadMissing('campusAssignments');
+        $fromAssignments = $user->campusAssignments->pluck('campus_id')->all();
 
         return array_values(array_unique(array_merge($fromRoles, $fromAssignments)));
     }

@@ -47,6 +47,12 @@ Route::middleware('locale')->group(function () {
     Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
     Route::get('/pages/{page}', [PublicPageController::class, 'show'])->name('public.pages.show');
     Route::get('/media/{media}', [\App\Http\Controllers\Public\MediaController::class, 'show'])->name('public.media.show');
+    Route::get('/admissions/inquire', [\App\Http\Controllers\Public\InquiryController::class, 'inquire'])->name('public.admissions.inquire');
+    Route::post('/admissions/inquire', [\App\Http\Controllers\Public\InquiryController::class, 'store'])
+        ->middleware('throttle:10,1')->name('public.admissions.inquire.store');
+    Route::get('/admissions/visit', [\App\Http\Controllers\Public\InquiryController::class, 'visit'])->name('public.admissions.visit');
+    Route::post('/admissions/visit', [\App\Http\Controllers\Public\InquiryController::class, 'visitStore'])
+        ->middleware('throttle:10,1')->name('public.admissions.visit.store');
     Route::post('/contact', [SiteController::class, 'contactStore'])
         ->middleware('throttle:10,1')
         ->name('public.contact.store');
@@ -356,6 +362,20 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::post('/menus/{menu}/items', [\App\Http\Controllers\Admin\CmsMenuController::class, 'storeItem'])->name('menus.items.store');
             Route::put('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'updateItem'])->name('menus.items.update');
             Route::delete('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'destroyItem'])->name('menus.items.destroy');
+        });
+
+        Route::middleware('permission:website.inquiries.view')->group(function () {
+            Route::get('/inquiries', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'index'])->name('inquiries.index');
+            Route::get('/inquiries/{inquiry}', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'show'])->name('inquiries.show');
+        });
+        Route::middleware('permission:website.inquiries.update')->group(function () {
+            Route::put('/inquiries/{inquiry}', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'update'])->name('inquiries.update');
+            Route::put('/inquiries/{inquiry}/assign', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'assign'])->name('inquiries.assign');
+        });
+
+        Route::middleware('permission:website.visits.manage')->group(function () {
+            Route::get('/visit-requests', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'index'])->name('visit-requests.index');
+            Route::put('/visit-requests/{visitRequest}', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'update'])->name('visit-requests.update');
         });
 
         Route::middleware('permission:website.media.manage')->group(function () {

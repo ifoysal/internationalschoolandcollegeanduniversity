@@ -61,12 +61,26 @@ return [
 
     // Role key → default dashboard route name. Unmapped roles fall back
     // to the generic `dashboard` route until their portal ships.
+    // Academic/executive roles reuse the admin workspace until their
+    // dedicated portals land (Phase 4/5); finance/HR/service roles stay
+    // on the generic dashboard until their modules exist.
     'role_dashboards' => [
         'super_admin' => 'admin.dashboard',
         'institution_admin' => 'admin.dashboard',
         'campus_admin' => 'admin.dashboard',
         'registrar' => 'admin.dashboard',
         'accounts_admin' => 'admin.dashboard',
+        'principal' => 'admin.dashboard',
+        'vice_principal' => 'admin.dashboard',
+        'vice_chancellor' => 'admin.dashboard',
+        'director' => 'admin.dashboard',
+        'hod' => 'admin.dashboard',
+        'academic_admin' => 'admin.dashboard',
+        'admission_officer' => 'admin.dashboard',
+        'admission_manager' => 'admin.dashboard',
+        'exam_controller' => 'admin.dashboard',
+        'exam_officer' => 'admin.dashboard',
+        'result_processor' => 'admin.dashboard',
     ],
 
     /*
@@ -80,7 +94,12 @@ return [
         'admin' => [
             'label_key' => 'portal.portal.admin',
             'dashboard' => 'admin.dashboard',
-            'roles' => ['super_admin', 'institution_admin', 'campus_admin', 'registrar', 'accounts_admin'],
+            'roles' => [
+                'super_admin', 'institution_admin', 'campus_admin', 'registrar',
+                'accounts_admin', 'principal', 'vice_principal', 'vice_chancellor',
+                'director', 'hod', 'academic_admin', 'admission_officer',
+                'admission_manager', 'exam_controller', 'exam_officer', 'result_processor',
+            ],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
                     ['label' => 'portal.nav.dashboard', 'route' => 'admin.dashboard', 'icon' => 'speedometer2', 'match' => 'admin.dashboard'],
@@ -106,6 +125,12 @@ return [
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],
                     ['label' => 'portal.nav.messages', 'route' => 'admin.messages.index', 'permission' => 'messages.view', 'icon' => 'envelope', 'match' => 'admin.messages.*'],
+                    ['label' => 'portal.nav.cms_pages', 'route' => 'admin.cms-pages.index', 'permission' => 'website.pages.view', 'icon' => 'file-earmark-richtext', 'match' => 'admin.cms-pages.*'],
+                    ['label' => 'portal.nav.homepage_sections', 'route' => 'admin.homepage-sections.index', 'permission' => 'website.manage', 'icon' => 'layout-text-window', 'match' => 'admin.homepage-sections.*'],
+                    ['label' => 'portal.nav.menus', 'route' => 'admin.menus.index', 'permission' => 'website.menus.manage', 'icon' => 'list-nested', 'match' => 'admin.menus.*'],
+                    ['label' => 'portal.nav.media', 'route' => 'admin.media.index', 'permission' => 'website.media.manage', 'icon' => 'images', 'match' => 'admin.media.*'],
+                    ['label' => 'portal.nav.inquiries', 'route' => 'admin.inquiries.index', 'permission' => 'website.inquiries.view', 'icon' => 'chat-left-text', 'match' => 'admin.inquiries.*'],
+                    ['label' => 'portal.nav.visit_requests', 'route' => 'admin.visit-requests.index', 'permission' => 'website.visits.manage', 'icon' => 'calendar2-check', 'match' => 'admin.visit-requests.*'],
                 ]],
             ],
         ],

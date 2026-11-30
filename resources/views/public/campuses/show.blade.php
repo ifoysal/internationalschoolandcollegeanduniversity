@@ -84,7 +84,8 @@
                                 </div>
                             </div>
                         @endif
-                        <a href="{{ route('public.contact') }}" class="btn btn-site-gold w-100 mt-3">Contact This Campus</a>
+                        <a href="{{ route('public.admissions.visit', ['campus' => $campus->slug]) }}" class="btn btn-site-gold w-100 mt-3 mb-2">{{ __('site.inquiry.visit_title') }}</a>
+                        <a href="{{ route('public.contact') }}" class="btn btn-outline-secondary w-100">Contact This Campus</a>
                     </div>
                 </div>
             </div>

@@ -53,7 +53,8 @@
                 <div class="contact-tile mb-3">
                     <h6 class="fw-bold mb-2">Admission Enquiry</h6>
                     <p class="text-muted small mb-3">Interested in this program? Contact our admission office for requirements and schedule.</p>
-                    <a href="{{ route('public.contact') }}" class="btn btn-site-gold btn-sm w-100">Contact Us</a>
+                    <a href="{{ route('public.admissions.inquire', ['program' => $program->slug]) }}" class="btn btn-site-gold btn-sm w-100 mb-2">{{ __('site.common.request_info') }}</a>
+                    <a href="{{ route('public.contact') }}" class="btn btn-outline-secondary btn-sm w-100">Contact Us</a>
                 </div>
                 @if ($program->campus)
                     <div class="contact-tile">

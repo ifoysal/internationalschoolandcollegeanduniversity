@@ -7,7 +7,7 @@
 | 0 | Repository audit + reference analysis + IA | ✅ Docs 00–02, 05–10 drafted |
 | 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
-| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 Schema + models + page/section/menu admin + public rendering done; media/documents/faqs/approvals UI pending |
+| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 Pages/menus/sections/media/revisions done; documents/FAQs/testimonials/banners/approvals UI pending |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ⬜ |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | ⬜ |
 | 6 | Student/parent access center (service directory) | ⬜ |
@@ -54,6 +54,16 @@
     when present (types: rich_text, hero, image_text, programs, levels,
     campuses, announcements, events, stats, cta) else legacy layout.
   - `WebsiteSeeder` seeds default header/footer menus (existing routes only).
+- Phase 3 v2 (verified — 11/11 AdminCmsTest pass):
+  - Media library: `/admin/media` upload (images + PDF, 10 MB, mime-validated),
+    auto image dimensions, alt/caption EN+BN, FileUpload cross-record,
+    usage_count guard on delete, audit-logged.
+  - Public `/media/{media}` streams public files from disk with
+    nosniff + immutable cache headers; private → 404.
+  - Page updates now snapshot `cms_content_revisions` (version_no,
+    editor, reason).
+  - Admin sidebar: Website group now links CMS Pages, Homepage Sections,
+    Menus, Media Library (per-permission, EN+BN labels).
 - Known issue (parallel session, not this work): 2 AdminUserTest failures
   from in-progress UserRequest phone/email requirement change.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
