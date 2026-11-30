@@ -83,24 +83,51 @@ class User extends Authenticatable
         return $this->status === 'active';
     }
 
-    public function hasRole(string $key): bool
+    /** @var array<string, bool> Per-request memoization for role/permission checks. */
+    private array $roleCheckCache = [];
+
+    private array $permissionCheckCache = [];
+
+    /**
+     * Active (in-window) role grants with the role eager-loaded.
+     *
+     * @return \Illuminate\Support\Collection<int, UserRole>
+     */
+    public function activeGrants(): \Illuminate\Support\Collection
     {
         return $this->userRoles()
-            ->whereHas('role', fn ($q) => $q->where('key', $key))
+            ->with('role.permissions')
             ->get()
-            ->contains(fn (UserRole $ur) => $ur->isActive());
+            ->filter(fn (UserRole $ur) => $ur->isActive() && $ur->role !== null)
+            ->values();
+    }
+
+    public function hasRole(string $key): bool
+    {
+        return $this->roleCheckCache[$key] ??= $this->activeGrants()
+            ->contains(fn (UserRole $ur) => $ur->role->key === $key);
     }
 
     public function hasPermission(string $key): bool
     {
-        if ($this->hasRole('super_admin')) {
-            return true;
+        if (array_key_exists($key, $this->permissionCheckCache)) {
+            return $this->permissionCheckCache[$key];
         }
 
-        return $this->userRoles()
-            ->whereHas('role.permissions', fn ($q) => $q->where('key', $key))
-            ->get()
-            ->contains(fn (UserRole $ur) => $ur->isActive());
+        if ($this->hasRole('super_admin')) {
+            return $this->permissionCheckCache[$key] = true;
+        }
+
+        return $this->permissionCheckCache[$key] = $this->activeGrants()
+            ->contains(fn (UserRole $ur) => $ur->role->permissions->contains('key', $key));
+    }
+
+    /** Drop memoized authz results (call after mutating grants in-request). */
+    public function flushAuthzCache(): void
+    {
+        $this->roleCheckCache = [];
+        $this->permissionCheckCache = [];
+        $this->unsetRelation('userRoles');
     }
 
     /**

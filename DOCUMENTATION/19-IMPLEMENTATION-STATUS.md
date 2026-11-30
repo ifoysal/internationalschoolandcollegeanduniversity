@@ -11,7 +11,7 @@
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
-| 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline UI (sessions→circulars→applications→reviews/tests/interviews/offers/waitlist→student conversion) + student sub-records (guardians, addresses, identifiers, previous education, medical) done; merit lists, student document upload, transfers, enrollment subjects/course registrations pending |
+| 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers done; enrollment subjects/course registrations + document upload pending |
 | 5 | Teacher & parent portals | ⬜ Not started |
 | 6 | Attendance, exams, results | ⬜ Not started |
 | 7 | Fees, payments, accounting | ⬜ Not started |
@@ -145,6 +145,13 @@
   upazila validated), identifiers (unique type+value), previous
   education, medical records — all campus-scope + audit-checked.
   **75/75 tests pass.**
+- Merit lists: per-session/circular lists with one-click generate —
+  ranks non-rejected applications by total test marks + interview
+  scores, publishes ranked items view.
+- Transfers: request (enrollment → campus, optional program) scoped to
+  actor's campuses; approve updates the enrollment's campus/program and
+  writes an enrollment status-history entry.
+  **78/78 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -167,6 +174,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 75 passed
+php artisan test           # 78 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```

@@ -229,6 +229,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/students/{student}/identifiers', [StudentController::class, 'storeIdentifier'])->name('students.identifiers.store');
             Route::post('/students/{student}/previous-education', [StudentController::class, 'storePreviousEducation'])->name('students.previous-education.store');
             Route::post('/students/{student}/medical-records', [StudentController::class, 'storeMedicalRecord'])->name('students.medical-records.store');
+            Route::post('/students/{student}/transfers', [StudentController::class, 'storeTransfer'])->name('students.transfers.store');
+            Route::post('/students/{student}/transfers/{transfer}', [StudentController::class, 'updateTransfer'])->name('students.transfers.update');
         });
         Route::middleware('permission:students.view')->group(function () {
             Route::get('/students', [StudentController::class, 'index'])->name('students.index');
@@ -251,6 +253,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/admission-sessions/{admissionSession}/circulars', [AdmissionSessionController::class, 'storeCircular'])->name('admission-sessions.circulars.store');
             Route::post('/admission-sessions/{admissionSession}/circulars/{circular}/status', [AdmissionSessionController::class, 'updateCircularStatus'])->name('admission-sessions.circulars.status');
             Route::post('/admission-sessions/{admissionSession}/test-schedules', [AdmissionSessionController::class, 'storeTestSchedule'])->name('admission-sessions.test-schedules.store');
+            Route::post('/admission-sessions/{admissionSession}/merit-lists', [AdmissionSessionController::class, 'storeMeritList'])->name('admission-sessions.merit-lists.store');
+            Route::post('/admission-sessions/{admissionSession}/merit-lists/{meritList}/generate', [AdmissionSessionController::class, 'generateMeritList'])->name('admission-sessions.merit-lists.generate');
             Route::post('/admission-applications', [AdmissionApplicationController::class, 'store'])->name('admission-applications.store');
             Route::post('/admission-applications/{admissionApplication}/status', [AdmissionApplicationController::class, 'updateStatus'])->name('admission-applications.status');
             Route::post('/admission-applications/{admissionApplication}/reviews', [AdmissionApplicationController::class, 'storeReview'])->name('admission-applications.reviews.store');
@@ -264,6 +268,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::middleware('permission:admissions.view')->group(function () {
             Route::get('/admission-sessions', [AdmissionSessionController::class, 'index'])->name('admission-sessions.index');
             Route::get('/admission-sessions/{admissionSession}', [AdmissionSessionController::class, 'show'])->name('admission-sessions.show');
+            Route::get('/admission-sessions/{admissionSession}/merit-lists/{meritList}', [AdmissionSessionController::class, 'showMeritList'])->name('admission-sessions.merit-lists.show');
             Route::get('/admission-applications', [AdmissionApplicationController::class, 'index'])->name('admission-applications.index');
             Route::get('/admission-applications/{admissionApplication}', [AdmissionApplicationController::class, 'show'])->name('admission-applications.show');
         });
@@ -295,6 +300,39 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         });
         Route::middleware('permission:messages.manage')->group(function () {
             Route::put('/messages/{message}', [MessageController::class, 'update'])->name('messages.update');
+        });
+
+        // Website CMS.
+        Route::middleware('permission:website.pages.view')->group(function () {
+            Route::get('/cms-pages', [\App\Http\Controllers\Admin\CmsPageController::class, 'index'])->name('cms-pages.index');
+        });
+        Route::middleware('permission:website.pages.create')->group(function () {
+            Route::get('/cms-pages/create', [\App\Http\Controllers\Admin\CmsPageController::class, 'create'])->name('cms-pages.create');
+            Route::post('/cms-pages', [\App\Http\Controllers\Admin\CmsPageController::class, 'store'])->name('cms-pages.store');
+        });
+        Route::middleware('permission:website.pages.update')->group(function () {
+            Route::get('/cms-pages/{page}/edit', [\App\Http\Controllers\Admin\CmsPageController::class, 'edit'])->name('cms-pages.edit');
+            Route::put('/cms-pages/{page}', [\App\Http\Controllers\Admin\CmsPageController::class, 'update'])->name('cms-pages.update');
+        });
+        Route::middleware('permission:website.pages.publish')->group(function () {
+            Route::delete('/cms-pages/{page}', [\App\Http\Controllers\Admin\CmsPageController::class, 'destroy'])->name('cms-pages.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/homepage-sections', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'index'])->name('homepage-sections.index');
+            Route::get('/homepage-sections/create', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'create'])->name('homepage-sections.create');
+            Route::post('/homepage-sections', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'store'])->name('homepage-sections.store');
+            Route::get('/homepage-sections/{section}/edit', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'edit'])->name('homepage-sections.edit');
+            Route::put('/homepage-sections/{section}', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'update'])->name('homepage-sections.update');
+            Route::delete('/homepage-sections/{section}', [\App\Http\Controllers\Admin\HomepageSectionController::class, 'destroy'])->name('homepage-sections.destroy');
+        });
+
+        Route::middleware('permission:website.menus.manage')->group(function () {
+            Route::get('/menus', [\App\Http\Controllers\Admin\CmsMenuController::class, 'index'])->name('menus.index');
+            Route::get('/menus/{menu}/edit', [\App\Http\Controllers\Admin\CmsMenuController::class, 'edit'])->name('menus.edit');
+            Route::post('/menus/{menu}/items', [\App\Http\Controllers\Admin\CmsMenuController::class, 'storeItem'])->name('menus.items.store');
+            Route::put('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'updateItem'])->name('menus.items.update');
+            Route::delete('/menus/{menu}/items/{item}', [\App\Http\Controllers\Admin\CmsMenuController::class, 'destroyItem'])->name('menus.items.destroy');
         });
     });
 });

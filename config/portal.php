@@ -1,0 +1,125 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Portal configuration
+    |--------------------------------------------------------------------------
+    |
+    | Role keys are resolved against `roles.key`. A role may belong to a
+    | portal; the portal determines the default dashboard, layout family
+    | and navigation menu. Portals are additive — new roles map here.
+    |
+    */
+
+    // Lower value = preferred default workspace when a user holds several roles.
+    'role_priority' => [
+        'super_admin' => 10,
+        'institution_admin' => 20,
+        'campus_admin' => 30,
+        'principal' => 40,
+        'vice_principal' => 41,
+        'vice_chancellor' => 42,
+        'director' => 43,
+        'hod' => 44,
+        'academic_admin' => 45,
+        'registrar' => 46,
+        'admission_manager' => 47,
+        'admission_officer' => 48,
+        'exam_controller' => 49,
+        'exam_officer' => 50,
+        'result_processor' => 51,
+        'accounts_admin' => 52,
+        'finance_controller' => 53,
+        'accountant' => 54,
+        'cashier' => 55,
+        'hr_manager' => 56,
+        'hr_officer' => 57,
+        'payroll_officer' => 58,
+        'teacher' => 60,
+        'faculty' => 60,
+        'staff' => 70,
+        'librarian' => 71,
+        'library_assistant' => 72,
+        'transport_manager' => 73,
+        'transport_officer' => 74,
+        'driver' => 75,
+        'hostel_manager' => 76,
+        'warden' => 77,
+        'receptionist' => 78,
+        'inventory_manager' => 79,
+        'storekeeper' => 80,
+        'procurement_officer' => 81,
+        'support_agent' => 82,
+        'auditor' => 83,
+        'student' => 90,
+        'parent' => 91,
+        'alumni' => 92,
+        'board_member' => 5,
+    ],
+
+    // Role key → default dashboard route name. Unmapped roles fall back
+    // to the generic `dashboard` route until their portal ships.
+    'role_dashboards' => [
+        'super_admin' => 'admin.dashboard',
+        'institution_admin' => 'admin.dashboard',
+        'campus_admin' => 'admin.dashboard',
+        'registrar' => 'admin.dashboard',
+        'accounts_admin' => 'admin.dashboard',
+    ],
+
+    /*
+    | Portals. `roles` lists role keys that may enter the portal.
+    | `menu` is a list of groups; each item requires `route` (route name),
+    | optional `permission` (any-of, comma separated) and `match` patterns
+    | for the active state. Labels use `portal.nav.*` lang keys.
+    */
+    'portals' => [
+
+        'admin' => [
+            'label_key' => 'portal.portal.admin',
+            'dashboard' => 'admin.dashboard',
+            'roles' => ['super_admin', 'institution_admin', 'campus_admin', 'registrar', 'accounts_admin'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'admin.dashboard', 'icon' => 'speedometer2', 'match' => 'admin.dashboard'],
+                ]],
+                ['key' => 'portal.nav.organization', 'items' => [
+                    ['label' => 'portal.nav.campuses', 'route' => 'admin.campuses.index', 'permission' => 'campus.view', 'icon' => 'building', 'match' => 'admin.campuses.*'],
+                    ['label' => 'portal.nav.users', 'route' => 'admin.users.index', 'permission' => 'users.view', 'icon' => 'people', 'match' => 'admin.users.*'],
+                ]],
+                ['key' => 'portal.nav.students', 'items' => [
+                    ['label' => 'portal.nav.students', 'route' => 'admin.students.index', 'permission' => 'students.view', 'icon' => 'mortarboard', 'match' => ['admin.students.*', 'admin.enrollments.*']],
+                    ['label' => 'portal.nav.admissions', 'route' => 'admin.admission-sessions.index', 'permission' => 'admissions.view', 'icon' => 'clipboard-check', 'match' => 'admin.admission-*'],
+                ]],
+                ['key' => 'portal.nav.academic', 'items' => [
+                    ['label' => 'portal.nav.academic_years', 'route' => 'admin.academic-years.index', 'permission' => 'academic_years.view', 'icon' => 'calendar3', 'match' => 'admin.academic-years.*'],
+                    ['label' => 'portal.nav.faculties', 'route' => 'admin.faculties.index', 'permission' => 'faculties.view', 'icon' => 'diagram-3', 'match' => 'admin.faculties.*'],
+                    ['label' => 'portal.nav.departments', 'route' => 'admin.departments.index', 'permission' => 'departments.view', 'icon' => 'buildings', 'match' => 'admin.departments.*'],
+                    ['label' => 'portal.nav.programs', 'route' => 'admin.programs.index', 'permission' => 'programs.view', 'icon' => 'journal-bookmark', 'match' => 'admin.programs.*'],
+                    ['label' => 'portal.nav.classes', 'route' => 'admin.classes.index', 'permission' => 'classes.view', 'icon' => 'easel', 'match' => ['admin.classes.*', 'admin.sections.*', 'admin.shifts.*']],
+                    ['label' => 'portal.nav.subjects', 'route' => 'admin.subjects.index', 'permission' => 'subjects.view', 'icon' => 'book', 'match' => 'admin.subjects.*'],
+                    ['label' => 'portal.nav.curricula', 'route' => 'admin.curricula.index', 'permission' => 'curricula.view', 'icon' => 'backpack', 'match' => ['admin.curricula.*', 'admin.grading-scales.*', 'admin.assessment-schemes.*']],
+                    ['label' => 'portal.nav.policies', 'route' => 'admin.policies.index', 'permission' => 'programs.view', 'icon' => 'file-earmark-text', 'match' => 'admin.policies.*'],
+                ]],
+                ['key' => 'portal.nav.website', 'items' => [
+                    ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],
+                    ['label' => 'portal.nav.messages', 'route' => 'admin.messages.index', 'permission' => 'messages.view', 'icon' => 'envelope', 'match' => 'admin.messages.*'],
+                ]],
+            ],
+        ],
+
+        'self' => [
+            'label_key' => 'portal.portal.self',
+            'dashboard' => 'dashboard',
+            'roles' => ['teacher', 'student', 'parent', 'staff', 'alumni'],
+            'menu' => [
+                ['key' => 'portal.nav.overview', 'items' => [
+                    ['label' => 'portal.nav.dashboard', 'route' => 'dashboard', 'icon' => 'speedometer2', 'match' => 'dashboard'],
+                ]],
+            ],
+        ],
+
+    ],
+];

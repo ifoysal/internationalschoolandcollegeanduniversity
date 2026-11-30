@@ -76,4 +76,9 @@ class Student extends UlidModel
     {
         return $this->hasMany(StudentEnrollment::class);
     }
+
+    public function transfers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(StudentTransfer::class);
+    }
 }

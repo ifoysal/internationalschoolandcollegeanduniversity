@@ -87,10 +87,12 @@ class StudentController extends Controller
             'profile', 'guardians', 'enrollments.program', 'enrollments.campus', 'enrollments.academicYear',
             'statusHistories.actor', 'addresses.division', 'addresses.district', 'addresses.upazila',
             'identifiers', 'previousEducation', 'medicalRecords', 'documents',
+            'transfers.fromEnrollment.program', 'transfers.toCampus', 'transfers.toProgram',
         ]);
 
         return view('admin.students.show', [
             'student' => $student,
+            'campuses' => $this->scope->applyTo(\App\Models\Campus::query(), request()->user(), request()->user()->institution_id)->orderBy('code')->get(['id', 'code', 'name_en']),
             'divisions' => \App\Models\GeoDivision::orderBy('name_en')->get(['id', 'name_en']),
             'districts' => \App\Models\GeoDistrict::orderBy('name_en')->get(['id', 'name_en', 'division_id']),
             'upazilas' => \App\Models\GeoUpazila::orderBy('name_en')->get(['id', 'name_en', 'district_id']),
@@ -234,6 +236,69 @@ class StudentController extends Controller
         Audit::record('student.medical_record', $student, null, null, null);
 
         return back()->with('status', 'Medical record added.');
+    }
+
+    public function storeTransfer(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'from_enrollment_id' => ['required', \Illuminate\Validation\Rule::exists('student_enrollments', 'id')->where('student_id', $student->id)],
+            'to_campus_id' => ['required', \Illuminate\Validation\Rule::exists('campuses', 'id')->where('institution_id', $request->user()->institution_id)],
+            'to_program_id' => ['nullable', \Illuminate\Validation\Rule::exists('programs', 'id')],
+        ]);
+
+        // Target campus must be within the actor's scope.
+        $user = $request->user();
+        abort_unless(
+            $this->scope->canAccess($user, $data['to_campus_id']),
+            403
+        );
+
+        $transfer = $student->transfers()->create($data + [
+            'status' => 'requested',
+            'requested_by' => $user->id,
+        ]);
+
+        Audit::record('student.transfer_request', $transfer, null, $transfer->only(['from_enrollment_id', 'to_campus_id', 'to_program_id']), $data['to_campus_id']);
+
+        return back()->with('status', 'Transfer requested.');
+    }
+
+    public function updateTransfer(\Illuminate\Http\Request $request, Student $student, \App\Models\StudentTransfer $transfer): RedirectResponse
+    {
+        abort_unless($transfer->student_id === $student->id, 404);
+        $this->authorizeStudent($student);
+        abort_unless(in_array($transfer->status, ['requested', 'pending'], true), 422, 'Transfer already decided.');
+
+        $decision = $request->validate(['decision' => ['required', \Illuminate\Validation\Rule::in(['approved', 'rejected'])]])['decision'];
+
+        if ($decision === 'approved') {
+            $enrollment = $transfer->fromEnrollment;
+            if ($enrollment) {
+                \App\Models\EnrollmentStatusHistory::create([
+                    'enrollment_id' => $enrollment->id,
+                    'from_status' => $enrollment->status,
+                    'to_status' => $enrollment->status,
+                    'reason' => 'Campus/program transfer approved',
+                    'actor_id' => $request->user()->id,
+                    'changed_at' => now(),
+                ]);
+                $enrollment->update([
+                    'campus_id' => $transfer->to_campus_id,
+                    'program_id' => $transfer->to_program_id ?? $enrollment->program_id,
+                ]);
+            }
+        }
+
+        $transfer->update([
+            'status' => $decision === 'approved' ? 'completed' : 'rejected',
+            'approved_by' => $request->user()->id,
+        ]);
+
+        Audit::record('student.transfer_'.$decision, $transfer, null, ['status' => $transfer->status], $transfer->to_campus_id);
+
+        return back()->with('status', 'Transfer '.$decision.'.');
     }
 
     private function authorizeStudent(Student $student): void

@@ -44,7 +44,7 @@ trait HasSlug
 
     protected static function uniqueSlug(Model $model): string
     {
-        $source = $model->name_en ?? $model->title ?? $model->name ?? 'item';
+        $source = $model->name_en ?? $model->title ?? $model->title_en ?? $model->name ?? 'item';
         $base = Str::slug($source) ?: 'item';
         $slug = $base;
         $i = 2;

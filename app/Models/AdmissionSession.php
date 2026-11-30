@@ -41,4 +41,9 @@ class AdmissionSession extends UlidModel
     {
         return $this->hasMany(AdmissionTestSchedule::class, "session_id");
     }
+
+    public function meritLists(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AdmissionMeritList::class, "session_id");
+    }
 }

@@ -110,6 +110,58 @@
     @endif
 </div>
 
+<div class="card erp-card mb-4">
+    <div class="card-header fw-semibold">Merit lists ({{ $session->meritLists->count() }})</div>
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead><tr><th>Name</th><th>Circular</th><th>Status</th><th>Entries</th><th></th></tr></thead>
+            <tbody>
+            @forelse ($session->meritLists as $ml)
+                <tr>
+                    <td><a href="{{ route('admin.admission-sessions.merit-lists.show', [$session, $ml]) }}">{{ $ml->name }}</a></td>
+                    <td>{{ $ml->circular?->program?->name_en ?? 'All circulars' }}</td>
+                    <td><span class="badge text-bg-{{ $ml->status === 'published' ? 'success' : 'secondary' }}">{{ ucfirst($ml->status) }}</span></td>
+                    <td>{{ $ml->items()->count() }}</td>
+                    <td class="text-end">
+                        @if(auth()->user()->hasPermission('admissions.manage'))
+                            <form method="POST" action="{{ route('admin.admission-sessions.merit-lists.generate', [$session, $ml]) }}" class="d-inline">
+                                @csrf
+                                <button class="btn btn-sm btn-outline-primary">{{ $ml->items()->count() ? 'Regenerate' : 'Generate' }}</button>
+                            </form>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="text-center text-muted py-3">No merit lists.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if(auth()->user()->hasPermission('admissions.manage'))
+    <div class="card-body border-top">
+        <form method="POST" action="{{ route('admin.admission-sessions.merit-lists.store', $session) }}" class="row g-2 align-items-end">
+            @csrf
+            <div class="col-md-6">
+                <label class="form-label">List name</label>
+                <input type="text" name="name" class="form-control" required placeholder="e.g. Merit list — Science">
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Circular (optional — blank = whole session)</label>
+                <select name="circular_id" class="form-select">
+                    <option value="">All circulars</option>
+                    @foreach ($session->circulars as $c)
+                        <option value="{{ $c->id }}">{{ $c->program?->name_en }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create</button>
+            </div>
+        </form>
+    </div>
+    @endif
+</div>
+
 @if(auth()->user()->hasPermission('admissions.manage'))
 <div class="card erp-card">
     <div class="card-header fw-semibold">Add circular</div>

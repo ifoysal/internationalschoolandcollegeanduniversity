@@ -12,4 +12,14 @@ class AdmissionMeritListItem extends UlidModel
     {
         return ['rank' => 'integer'];
     }
+
+    public function list(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionMeritList::class, 'list_id');
+    }
+
+    public function application(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AdmissionApplication::class, 'application_id');
+    }
 }

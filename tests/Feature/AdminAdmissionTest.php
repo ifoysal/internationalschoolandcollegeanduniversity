@@ -296,4 +296,38 @@ class AdminAdmissionTest extends TestCase
 
         $this->assertNull($app->fresh()->student_id);
     }
+
+    public function test_merit_list_generate_ranks_by_score(): void
+    {
+        $user = $this->userWithPermissions(['admissions.view', 'admissions.manage'], $this->campusA->id);
+        ['session' => $session, 'circular' => $circular] = $this->makeContext();
+
+        $low = $this->makeApplication($circular);
+        $high = $this->makeApplication($circular);
+        $rejected = $this->makeApplication($circular);
+        $rejected->update(['status' => 'rejected']);
+
+        $schedule = $session->testSchedules()->create([
+            'name' => 'T', 'test_date' => '2026-06-01', 'max_marks' => 100,
+        ]);
+        $low->testResults()->create(['schedule_id' => $schedule->id, 'marks' => 40]);
+        $high->testResults()->create(['schedule_id' => $schedule->id, 'marks' => 90]);
+        $high->interviews()->create(['score' => 9, 'interviewed_at' => now()]);
+        $rejected->testResults()->create(['schedule_id' => $schedule->id, 'marks' => 100]);
+
+        $this->actingAs($user)->post("/admin/admission-sessions/{$session->id}/merit-lists", [
+            'name' => 'Final merit',
+        ])->assertRedirect();
+
+        $list = $session->meritLists()->firstOrFail();
+        $this->actingAs($user)->post("/admin/admission-sessions/{$session->id}/merit-lists/{$list->id}/generate")
+            ->assertRedirect();
+
+        $items = $list->items()->orderBy('rank')->get();
+        $this->assertCount(2, $items); // rejected excluded
+        $this->assertSame($high->id, $items[0]->application_id);
+        $this->assertSame(1, $items[0]->rank);
+        $this->assertSame($low->id, $items[1]->application_id);
+        $this->assertSame('published', $list->fresh()->status);
+    }
 }

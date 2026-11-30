@@ -271,4 +271,52 @@ class AdminStudentTest extends TestCase
             'type' => 'permanent', 'division_id' => $division->id, 'district_id' => $badDistrict->id,
         ])->assertSessionHasErrors('district_id');
     }
+
+    public function test_transfer_request_and_approval(): void
+    {
+        ['year' => $year, 'program' => $program, 'class' => $class] = $this->makeEnrollmentContext();
+        $student = $this->makeStudent('TRF1');
+        $enrollment = StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-15',
+        ]);
+        $manager = $this->userWithPermissions(['students.manage'], $this->campusA->id);
+
+        // campusB is outside the manager's scope → forbidden.
+        $this->actingAs($manager)->post("/admin/students/{$student->id}/transfers", [
+            'from_enrollment_id' => $enrollment->id,
+            'to_campus_id' => $this->campusB->id,
+        ])->assertForbidden();
+
+        $this->assertSame(0, $student->transfers()->count());
+    }
+
+    public function test_transfer_approval_updates_enrollment(): void
+    {
+        ['year' => $year, 'program' => $program, 'class' => $class] = $this->makeEnrollmentContext();
+        $student = $this->makeStudent('TRF2');
+        $enrollment = StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-15',
+        ]);
+        $manager = $this->userWithPermissions(['students.manage'], $this->campusA->id);
+        $manager->campusAssignments()->create(['campus_id' => $this->campusB->id, 'access_level' => 'member']);
+
+        $this->actingAs($manager)->post("/admin/students/{$student->id}/transfers", [
+            'from_enrollment_id' => $enrollment->id,
+            'to_campus_id' => $this->campusB->id,
+        ])->assertRedirect();
+
+        $transfer = $student->transfers()->firstOrFail();
+        $this->actingAs($manager)->post("/admin/students/{$student->id}/transfers/{$transfer->id}", [
+            'decision' => 'approved',
+        ])->assertRedirect();
+
+        $this->assertSame('completed', $transfer->fresh()->status);
+        $this->assertSame($this->campusB->id, $enrollment->fresh()->campus_id);
+        $this->assertSame(1, $enrollment->statusHistories()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'student.transfer_approved']);
+    }
 }

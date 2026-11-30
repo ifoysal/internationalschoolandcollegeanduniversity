@@ -56,7 +56,7 @@ class AdmissionSessionController extends Controller
     {
         $this->assertCampusAllowed($admissionSession->campus_id);
 
-        $admissionSession->load(['academicYear', 'campus', 'circulars.program', 'circulars.class', 'circulars.applications', 'testSchedules']);
+        $admissionSession->load(['academicYear', 'campus', 'circulars.program', 'circulars.class', 'circulars.applications', 'testSchedules', 'meritLists']);
 
         $programs = Program::where('campus_id', $admissionSession->campus_id)
             ->where('status', 'active')
@@ -136,6 +136,70 @@ class AdmissionSessionController extends Controller
         Audit::record('admission_test_schedule.create', $schedule, null, $schedule->only(['session_id', 'name', 'test_date', 'max_marks']), $admissionSession->campus_id);
 
         return back()->with('status', 'Test scheduled.');
+    }
+
+    public function storeMeritList(\Illuminate\Http\Request $request, AdmissionSession $admissionSession): RedirectResponse
+    {
+        $this->assertCampusAllowed($admissionSession->campus_id);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:191'],
+            'circular_id' => ['nullable', \Illuminate\Validation\Rule::exists('admission_circulars', 'id')->where('session_id', $admissionSession->id)],
+        ]);
+
+        $list = $admissionSession->meritLists()->create($data + ['status' => 'draft']);
+
+        Audit::record('admission_merit_list.create', $list, null, $list->only(['session_id', 'circular_id', 'name']), $admissionSession->campus_id);
+
+        return back()->with('status', 'Merit list created.');
+    }
+
+    public function generateMeritList(AdmissionSession $admissionSession, \App\Models\AdmissionMeritList $meritList): RedirectResponse
+    {
+        abort_unless($meritList->session_id === $admissionSession->id, 404);
+        $this->assertCampusAllowed($admissionSession->campus_id);
+
+        // Rank by total test marks + interview scores; skip rejected/withdrawn.
+        $applications = \App\Models\AdmissionApplication::where('session_id', $admissionSession->id)
+            ->when($meritList->circular_id, fn ($q) => $q->where('circular_id', $meritList->circular_id))
+            ->whereNotIn('status', ['rejected', 'withdrawn'])
+            ->with(['testResults', 'interviews'])
+            ->get()
+            ->map(fn ($a) => [
+                'application' => $a,
+                'score' => (float) $a->testResults->sum('marks') + (float) $a->interviews->sum('score'),
+            ])
+            ->sortByDesc('score')
+            ->values();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($meritList, $applications) {
+            $meritList->items()->delete();
+            foreach ($applications as $i => $row) {
+                $meritList->items()->create([
+                    'application_id' => $row['application']->id,
+                    'rank' => $i + 1,
+                ]);
+            }
+            $meritList->update(['status' => 'published']);
+        });
+
+        Audit::record('admission_merit_list.generate', $meritList, null, ['items' => $applications->count()], $admissionSession->campus_id);
+
+        return redirect()->route('admin.admission-sessions.merit-lists.show', [$admissionSession, $meritList])
+            ->with('status', 'Merit list generated with '.$applications->count().' entries.');
+    }
+
+    public function showMeritList(AdmissionSession $admissionSession, \App\Models\AdmissionMeritList $meritList): View
+    {
+        abort_unless($meritList->session_id === $admissionSession->id, 404);
+        $this->assertCampusAllowed($admissionSession->campus_id);
+
+        $meritList->load(['circular.program', 'items.application.circular.program', 'items.application.testResults', 'items.application.interviews']);
+
+        return view('admin.admission-sessions.merit-list', [
+            'session' => $admissionSession,
+            'list' => $meritList,
+        ]);
     }
 
     private function scopedCampuses($user)

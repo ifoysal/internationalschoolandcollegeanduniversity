@@ -5,8 +5,8 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Repository audit + reference analysis + IA | ✅ Docs 00–02, 05–10 drafted |
-| 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | 🟡 Docs drafted; awaiting approval |
-| 2 | Core public design system (layout, nav, footer, components, CSS) | ⬜ |
+| 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
+| 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
 | 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | ⬜ |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ⬜ |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | ⬜ |
@@ -19,6 +19,24 @@
 ## Implemented (verified)
 
 - Phase 0 audit complete (`00-PUBLIC-WEBSITE-AUDIT.md`).
+- Phase 2 v1 (verified, 75 tests passing):
+  - `slug` columns + backfill + unique index on `programs`, `campuses`,
+    `announcements` (migrations 154–156); `HasSlug` trait (slug binding with
+    ULID fallback, `performInsert`-based generation — safe under
+    `WithoutModelEvents` seeders).
+  - `SetLocale` middleware + `/locale/{locale}` switcher; `lang/en|bn/site.php`
+    string catalogs; homepage/nav/footer localized.
+  - Rebuilt `layouts/public.blade.php`: skip-link, announcement ticker,
+    utility bar, CMS-ready nav via `App\Support\PublicNavigation` (static
+    fallback, swap point for `cms_menus`), Bootstrap offcanvas mobile menu,
+    4-column footer, OG/canonical/hreflang meta.
+  - `public/css/site.css` rewritten to spec tokens (#102B46/#147D83/#E5B65C)
+    + ticker/utility/offcanvas/card/form/pagination/bn-font styles.
+  - `/campuses/{slug}` detail page (levels, programs, facilities, contact).
+  - Tests: slug generation, slug+ULID resolution, campus detail, locale
+    switch + invalid locale rejection.
+- Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
+  (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,
   99 routes, 44 tests passing, no Node pipeline.
 - Existing public stub: home/about/programs/campuses-index/

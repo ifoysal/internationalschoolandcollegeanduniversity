@@ -213,6 +213,61 @@
             </div>
         </div>
 
+        <div class="card erp-card mb-4">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Transfers</h2>
+                <ul class="list-unstyled small mb-3">
+                    @forelse ($student->transfers->sortByDesc('created_at') as $t)
+                        <li class="mb-1 d-flex justify-content-between align-items-center">
+                            <span>
+                                {{ $t->fromEnrollment?->campus?->name_en ?? '—' }} → {{ $t->toCampus?->name_en }}
+                                @if($t->toProgram) ({{ $t->toProgram->name_en }}) @endif
+                            </span>
+                            <span>
+                                <span class="badge text-bg-{{ $t->status === 'completed' ? 'success' : ($t->status === 'rejected' ? 'danger' : 'warning') }}">{{ ucfirst($t->status) }}</span>
+                                @if(in_array($t->status, ['requested', 'pending']) && auth()->user()->hasPermission('students.manage'))
+                                    <form method="POST" action="{{ route('admin.students.transfers.update', [$student, $t]) }}" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="decision" value="approved">
+                                        <button class="btn btn-sm btn-success py-0">Approve</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.students.transfers.update', [$student, $t]) }}" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="decision" value="rejected">
+                                        <button class="btn btn-sm btn-outline-danger py-0">Reject</button>
+                                    </form>
+                                @endif
+                            </span>
+                        </li>
+                    @empty
+                        <li class="text-muted">No transfers.</li>
+                    @endforelse
+                </ul>
+                @if(auth()->user()->hasPermission('students.manage') && $student->enrollments->isNotEmpty())
+                    <form method="POST" action="{{ route('admin.students.transfers.store', $student) }}" class="border-top pt-2 row g-2">
+                        @csrf
+                        <div class="col-12">
+                            <select name="from_enrollment_id" class="form-select form-select-sm" required>
+                                <option value="">From enrollment…</option>
+                                @foreach($student->enrollments->where('status', 'active') as $e)
+                                    <option value="{{ $e->id }}">{{ $e->academicYear?->name }} — {{ $e->campus?->name_en }} / {{ $e->program?->name_en }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <select name="to_campus_id" class="form-select form-select-sm" required>
+                                <option value="">To campus…</option>
+                                @foreach($campuses as $c)
+                                    <option value="{{ $c->id }}">{{ $c->name_en }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Request transfer</button></div>
+                    </form>
+                @endif
+            </div>
+        </div>
+
         <div class="card erp-card">
             <div class="card-body">
                 <h2 class="h6 mb-3">Medical records</h2>
