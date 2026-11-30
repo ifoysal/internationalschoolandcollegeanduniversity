@@ -19,7 +19,7 @@
             <div class="col-md-4">
                 <label class="form-label">File <span class="text-danger">*</span></label>
                 <input type="file" name="file" class="form-control" accept="image/*,.pdf" required>
-                <div class="form-text">Images (jpg/png/webp/gif/svg) or PDF, max 10 MB.</div>
+                <div class="form-text">Images (jpg/png/webp/gif) or PDF, max 10 MB.</div>
             </div>
             <div class="col-md-2">
                 <label class="form-label">Kind</label>

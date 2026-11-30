@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'session.active' => \App\Http\Middleware\EnsureSessionActive::class,
             'locale' => \App\Http\Middleware\SetLocale::class,
         ]);
+        $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

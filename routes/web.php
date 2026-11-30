@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\ScholarshipController;
 use App\Http\Controllers\Admin\RefundController;
 use App\Http\Controllers\Admin\RegisterController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SalaryStructureController;
 use App\Http\Controllers\Admin\EmployeeHrController;
 use App\Http\Controllers\Admin\DesignationController;
@@ -48,6 +49,7 @@ use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\DriverController;
@@ -860,6 +862,15 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/issued-documents', [DocumentController::class, 'store'])->name('issued-documents.store');
             Route::post('/issued-documents/{issuedDocument}/revoke', [DocumentController::class, 'revoke'])->name('issued-documents.revoke');
         });
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/reports/catalog', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/{key}', [ReportController::class, 'show'])->name('reports.show');
+            Route::get('/reports/{key}/export', [ReportController::class, 'export'])->name('reports.export');
+        });
+        Route::middleware('permission:reports.schedule')->group(function () {
+            Route::post('/reports/schedules', [ReportController::class, 'storeSchedule'])->name('reports.schedules.store');
+            Route::delete('/reports/schedules/{scheduledReport}', [ReportController::class, 'destroySchedule'])->name('reports.schedules.destroy');
+        });
 
         // Inventory (Phase 9).
         Route::middleware('permission:inventory.view')->group(function () {
@@ -1052,6 +1063,12 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/media', [\App\Http\Controllers\Admin\CmsMediaController::class, 'store'])->name('media.store');
             Route::put('/media/{media}', [\App\Http\Controllers\Admin\CmsMediaController::class, 'update'])->name('media.update');
             Route::delete('/media/{media}', [\App\Http\Controllers\Admin\CmsMediaController::class, 'destroy'])->name('media.destroy');
+        });
+
+        // System settings (institution profile + module preferences).
+        Route::middleware('permission:institution.manage')->group(function () {
+            Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+            Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
         });
     });
 });

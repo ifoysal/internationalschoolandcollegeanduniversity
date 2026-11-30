@@ -139,6 +139,9 @@ class PermissionSeeder extends Seeder
         ['notifications.manage', 'communication', 'Manage notification templates'],
         ['documents.view', 'documents', 'View issued documents'],
         ['documents.manage', 'documents', 'Issue, revoke and manage documents and templates'],
+        // Reports & analytics (Phase 11)
+        ['reports.view', 'reports', 'View and export institutional reports'],
+        ['reports.schedule', 'reports', 'Manage scheduled reports'],
         ['messaging.view', 'communication', 'View internal message threads'],
         ['messaging.send', 'communication', 'Start threads and reply to internal messages'],
         ['events.view', 'communication', 'View internal events and registrations'],

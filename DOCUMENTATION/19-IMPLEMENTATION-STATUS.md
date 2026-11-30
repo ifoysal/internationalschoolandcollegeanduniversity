@@ -17,8 +17,8 @@
 | 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules, refunds workflow, cash/bank registers + reconciliation done; expense categories admin, online gateways pending |
 | 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
 | 9 | Library, transport, hostel, inventory | ✅ All four modules done: library (catalog/circulation/fines), transport (vehicles/drivers/routes/stops/allocations), hostel (buildings/rooms/beds/allocations/visitors/attendance/complaints), inventory (items/stock ledger, assets, suppliers, PR→PO→GRN procurement) |
-| 10 | Communication, documents, notifications | 🟡 Notices+recipients, notification templates/logs, issued documents w/ verify, internal messaging inbox done; SMS/email/push adapters + events pending |
-| 11 | Reports & analytics | ⬜ Not started |
+| 10 | Communication, documents, notifications | 🟡 Notices+recipients, notification templates/logs, issued documents w/ verify, internal messaging, internal events+RSVP, channel log tables done; SMS/email/push provider adapters pending credentials |
+| 11 | Reports & analytics | 🟡 Report catalog live (parallel session): 10 reports across academic/finance/HR/ops + CSV export + scheduled reports; Report Center nav link added. Analytics dashboards pending |
 | 12 | Security, UAT, deployment | ⬜ Not started |
 
 ## Implemented (verified)
@@ -394,9 +394,36 @@
   `messaging.view`/`messaging.send`; new "Communication" nav group
   (internal messages + notices + notifications links); EN+BN
   `portal.messaging.*` strings. Tests: `AdminCommunicationTest` +
-  `AdminMessagingTest` (6 tests). **258/258 tests pass.**
-  Remaining Phase 10 gaps: SMS/email/push provider adapters behind
-  `notification_logs` channels, `events`/`event_registrations`.
+  `AdminMessagingTest` (6 tests). Internal events slice:
+  migration `000189` adds `events` (bilingual, campus/audience/
+  capacity, draft→published→cancelled), `event_registrations`
+  (registered/waitlisted/cancelled, capacity overflow → waitlist,
+  unique event+user), plus `sms_logs`/`email_logs`/
+  `push_subscriptions` channel tables per SRS; models Event,
+  EventRegistration, SmsLog, EmailLog, PushSubscription;
+  `InternalEventController` + `/admin/internal-events` (CRUD,
+  publish/cancel, register user, update registration status,
+  delete blocked when registrations exist); permissions
+  `events.view`/`events.manage`; nav under Communication; EN+BN
+  `portal.events.*` strings; `AdminEventsTest` (7 tests).
+  **265/265 tests pass.** Remaining Phase 10 gap: SMS/email/push
+  provider adapters writing delivery rows (blocked on provider
+  credentials — tables and log model ready).
+- Phase 11 reports slice: migration `000190` (`scheduled_reports`,
+  `export_batches`); `ReportController` report catalog at
+  `/admin/reports` — 10 real-query reports across academic
+  (students-by-class, attendance summary), finance (fee collection,
+  invoice aging, expense summary), HR (employee directory, leave
+  summary), ops (library circulation, hostel occupancy, transport
+  allocations) with campus/year/date filters enforced through
+  `CampusScopeService`; CSV export streams and logs an
+  `export_batches` row per download; scheduled reports CRUD-lite
+  (daily/weekly/monthly, recipient list, next_run_at) under
+  `reports.schedule`. Permissions `reports.view`/`reports.schedule`;
+  nav "Report Center" in portal config. `AdminReportTest` (4 tests).
+  **273/273 tests pass.** Remaining: scheduled-delivery runner
+  (cron command + channel adapters), saved filter presets, PDF/print
+  templates, analytics dashboards beyond the admin KPI dashboard.
 
 ## Known limitations / next tasks
 

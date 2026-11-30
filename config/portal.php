@@ -216,6 +216,9 @@ return [
                     ['label' => 'portal.nav.expenses', 'route' => 'admin.expenses.index', 'permission' => 'accounts.view', 'icon' => 'cart-dash', 'match' => 'admin.expenses.*'],
                     ['label' => 'portal.nav.income', 'route' => 'admin.income.index', 'permission' => 'accounts.view', 'icon' => 'graph-up-arrow', 'match' => 'admin.income.*'],
                 ]],
+                ['key' => 'portal.nav.reports', 'items' => [
+                    ['label' => 'portal.nav.reports_catalog', 'route' => 'admin.reports.index', 'permission' => 'reports.view', 'icon' => 'bar-chart', 'match' => 'admin.reports.*'],
+                ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],
                     ['label' => 'portal.nav.messages', 'route' => 'admin.messages.index', 'permission' => 'messages.view', 'icon' => 'envelope', 'match' => 'admin.messages.*'],
@@ -235,8 +238,12 @@ return [
                 ]],
                 ['key' => 'portal.nav.communication', 'items' => [
                     ['label' => 'portal.nav.internal_messages', 'route' => 'admin.inbox.index', 'permission' => 'messaging.view', 'icon' => 'chat-dots', 'match' => 'admin.inbox.*'],
+                    ['label' => 'portal.nav.internal_events', 'route' => 'admin.internal-events.index', 'permission' => 'events.view', 'icon' => 'calendar2-event', 'match' => 'admin.internal-events.*'],
                     ['label' => 'portal.nav.notices', 'route' => 'admin.notices.index', 'permission' => 'notices.view', 'icon' => 'megaphone', 'match' => 'admin.notices.*'],
                     ['label' => 'portal.nav.notifications', 'route' => 'admin.notifications.index', 'permission' => 'notifications.view', 'icon' => 'bell', 'match' => 'admin.notifications.*'],
+                ]],
+                ['key' => 'portal.nav.system', 'items' => [
+                    ['label' => 'portal.nav.settings', 'route' => 'admin.settings.index', 'permission' => 'institution.manage', 'icon' => 'gear', 'match' => 'admin.settings.*'],
                 ]],
             ],
         ],
