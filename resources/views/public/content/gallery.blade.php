@@ -1,14 +1,14 @@
 @extends('layouts.public')
 
-@section('title', 'Gallery — '.($institution?->name_en ?? config('app.name')))
-@section('meta_description', 'Photo galleries from our campuses and events.')
+@section('title', __('site.detail.gallery_title').' — '.($institution?->name_en ?? config('app.name')))
+@section('meta_description', __('site.detail.gallery_subtitle'))
 
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / Gallery</div>
-        <h1>Gallery</h1>
-        <p class="mb-0 opacity-75">Moments from our campuses, events and student life.</p>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / {{ __('site.detail.gallery') }}</div>
+        <h1>{{ __('site.detail.gallery_title') }}</h1>
+        <p class="mb-0 opacity-75">{{ __('site.detail.gallery_subtitle') }}</p>
     </div>
 </section>
 
@@ -24,19 +24,19 @@
                                 <img src="{{ route('public.media.show', $cover) }}" class="card-img-top" alt="{{ $cover->alt_en }}" loading="lazy">
                             @else
                                 <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:180px">
-                                    <span class="text-muted">{{ $gallery->items_count }} photo(s)</span>
+                                    <span class="text-muted">{{ __('site.detail.photos', ['count' => $gallery->items_count]) }}</span>
                                 </div>
                             @endif
                             <div class="card-body">
                                 <h5 class="site-card-title mb-1">{{ app()->getLocale() === 'bn' && $gallery->title_bn ? $gallery->title_bn : $gallery->title_en }}</h5>
-                                @if ($gallery->campus)<div class="small text-muted">{{ $gallery->campus->name_en }}</div>@endif
-                                <div class="small text-muted mt-1">{{ $gallery->items_count }} photo(s)</div>
+                                @if ($gallery->campus)<div class="small text-muted">{{ app()->getLocale() === 'bn' && $gallery->campus->name_bn ? $gallery->campus->name_bn : $gallery->campus->name_en }}</div>@endif
+                                <div class="small text-muted mt-1">{{ __('site.detail.photos', ['count' => $gallery->items_count]) }}</div>
                             </div>
                         </div>
                     </a>
                 </div>
             @empty
-                <div class="col-12 text-center text-muted py-5">No galleries published yet.</div>
+                <div class="col-12 text-center text-muted py-5">{{ __('site.detail.gallery_empty') }}</div>
             @endforelse
         </div>
         <div class="mt-4">{{ $galleries->links() }}</div>

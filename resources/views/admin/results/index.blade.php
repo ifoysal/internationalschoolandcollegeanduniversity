@@ -10,6 +10,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.exams.show', [$session, $exam]) }}" class="btn btn-outline-secondary">Back to exam</a>
+        <a href="{{ route('admin.result-corrections.index', [$session, $exam]) }}" class="btn btn-outline-warning">Corrections</a>
         @if(auth()->user()->hasPermission('exams.manage'))
             <form method="POST" action="{{ route('admin.results.calculate', [$session, $exam]) }}" onsubmit="return confirm('Recalculate all results for this exam?')">
                 @csrf

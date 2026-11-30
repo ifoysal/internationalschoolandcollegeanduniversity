@@ -14,4 +14,7 @@ class SemesterResult extends UlidModel
     {
         return ['gpa' => 'decimal:2', 'cgpa' => 'decimal:2', 'credits_earned' => 'decimal:2'];
     }
+
+    public function enrollment(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(StudentEnrollment::class); }
+    public function term(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(AcademicTerm::class, "term_id"); }
 }

@@ -26,7 +26,7 @@
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / <a href="{{ route('public.events.index') }}">Events</a> / {{ Str::limit(app()->getLocale() === 'bn' && $event->title_bn ? $event->title_bn : $event->title_en, 40) }}</div>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / <a href="{{ route('public.events.index') }}">{{ __('site.detail.events') }}</a> / {{ Str::limit(app()->getLocale() === 'bn' && $event->title_bn ? $event->title_bn : $event->title_en, 40) }}</div>
         <h1>{{ app()->getLocale() === 'bn' && $event->title_bn ? $event->title_bn : $event->title_en }}</h1>
     </div>
 </section>
@@ -39,7 +39,7 @@
         <div class="d-flex flex-wrap gap-3 small text-muted mb-4">
             @if ($event->starts_at)<span>&#128197; {{ $event->starts_at->format('l, d F Y \a\t h:i A') }}@if($event->ends_at) — {{ $event->ends_at->format('h:i A') }}@endif</span>@endif
             @if ($event->venue_en)<span>&#128205; {{ app()->getLocale() === 'bn' && $event->venue_bn ? $event->venue_bn : $event->venue_en }}</span>@endif
-            @if ($event->campus)<span>&#127961; <a href="{{ route('public.campuses.show', $event->campus) }}">{{ $event->campus->name_en }}</a></span>@endif
+            @if ($event->campus)<span>&#127961; <a href="{{ route('public.campuses.show', $event->campus) }}">{{ app()->getLocale() === 'bn' && $event->campus->name_bn ? $event->campus->name_bn : $event->campus->name_en }}</a></span>@endif
             <span class="type-badge bg-success-subtle text-success">{{ $event->event_type }}</span>
         </div>
         <div>
@@ -47,7 +47,7 @@
             {!! nl2br(e($desc)) !!}
         </div>
         <div class="mt-5">
-            <a href="{{ route('public.events.index') }}" class="btn btn-outline-success">&larr; All Events</a>
+            <a href="{{ route('public.events.index') }}" class="btn btn-outline-success">&larr; {{ __('site.detail.all_events') }}</a>
         </div>
     </div>
 </section>

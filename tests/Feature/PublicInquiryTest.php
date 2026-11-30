@@ -132,6 +132,66 @@ class PublicInquiryTest extends TestCase
         $this->assertNotNull($inquiry->fresh()->last_contacted_at);
     }
 
+    public function test_inquiry_can_be_converted_to_application(): void
+    {
+        [$institution, $campus, $program] = $this->setupCatalog();
+
+        $year = \App\Models\AcademicYear::create([
+            'institution_id' => $institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $session = \App\Models\AdmissionSession::create([
+            'academic_year_id' => $year->id, 'campus_id' => $campus->id,
+            'name' => 'Admission 2026', 'status' => 'open',
+        ]);
+        $circular = \App\Models\AdmissionCircular::create([
+            'session_id' => $session->id, 'program_id' => $program->id,
+            'seats' => 30, 'status' => 'open',
+        ]);
+
+        $inquiry = \App\Models\AdmissionInquiry::create([
+            'institution_id' => $institution->id,
+            'name' => 'Karim Uddin', 'phone' => '01712345678',
+            'guardian_name' => 'Father', 'program_id' => $program->id,
+            'campus_id' => $campus->id, 'status' => 'qualified',
+        ]);
+
+        $admin = $this->userWithPermissions(['website.inquiries.view', 'admissions.manage']);
+
+        $this->actingAs($admin)->post("/admin/inquiries/{$inquiry->id}/convert", [
+            'circular_id' => $circular->id,
+        ])->assertRedirect();
+
+        $inquiry->refresh();
+        $this->assertSame('converted', $inquiry->status);
+        $this->assertNotNull($inquiry->admission_application_id);
+
+        $application = \App\Models\AdmissionApplication::findOrFail($inquiry->admission_application_id);
+        $this->assertSame('Karim Uddin', $application->applicant_name);
+        $this->assertSame('01712345678', $application->guardian_phone);
+        $this->assertSame('submitted', $application->status);
+        $this->assertSame($circular->id, $application->circular_id);
+
+        // Second conversion is blocked.
+        $this->actingAs($admin)->post("/admin/inquiries/{$inquiry->id}/convert", [
+            'circular_id' => $circular->id,
+        ])->assertStatus(422);
+    }
+
+    public function test_convert_requires_admissions_permission(): void
+    {
+        [$institution] = $this->setupCatalog();
+        $inquiry = \App\Models\AdmissionInquiry::create([
+            'institution_id' => $institution->id,
+            'name' => 'X', 'phone' => '1', 'status' => 'new',
+        ]);
+        $user = $this->userWithPermissions(['website.inquiries.view', 'website.inquiries.update']);
+
+        $this->actingAs($user)->post("/admin/inquiries/{$inquiry->id}/convert", [
+            'circular_id' => \Illuminate\Support\Str::ulid(),
+        ])->assertForbidden();
+    }
+
     public function test_admin_requires_permission_for_inquiries(): void
     {
         $user = $this->userWithPermissions([]);

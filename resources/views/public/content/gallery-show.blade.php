@@ -6,9 +6,9 @@
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / <a href="{{ route('public.gallery.index') }}">Gallery</a> / {{ Str::limit(app()->getLocale() === 'bn' && $gallery->title_bn ? $gallery->title_bn : $gallery->title_en, 40) }}</div>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / <a href="{{ route('public.gallery.index') }}">{{ __('site.detail.gallery') }}</a> / {{ Str::limit(app()->getLocale() === 'bn' && $gallery->title_bn ? $gallery->title_bn : $gallery->title_en, 40) }}</div>
         <h1>{{ app()->getLocale() === 'bn' && $gallery->title_bn ? $gallery->title_bn : $gallery->title_en }}</h1>
-        @if ($gallery->campus)<p class="mb-0 opacity-75">{{ $gallery->campus->name_en }}</p>@endif
+        @if ($gallery->campus)<p class="mb-0 opacity-75">{{ app()->getLocale() === 'bn' && $gallery->campus->name_bn ? $gallery->campus->name_bn : $gallery->campus->name_en }}</p>@endif
     </div>
 </section>
 
@@ -30,7 +30,7 @@
             @endforeach
         </div>
         <div class="mt-5">
-            <a href="{{ route('public.gallery.index') }}" class="btn btn-outline-success">&larr; Back to Gallery</a>
+            <a href="{{ route('public.gallery.index') }}" class="btn btn-outline-success">&larr; {{ __('site.detail.back_to_gallery') }}</a>
         </div>
     </div>
 </section>

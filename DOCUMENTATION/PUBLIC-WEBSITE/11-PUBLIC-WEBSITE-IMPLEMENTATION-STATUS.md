@@ -9,7 +9,7 @@
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
 | 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | ✅ All content types have admin CRUD + approval/revision UI |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ✅ Core pages localized EN/BN; home builder-driven |
-| 5 | Admission conversion (inquiries, leads, visits, tracking) | 🟡 Public inquiry + visit capture, admin triage/assignment done; inquiry→application handoff pending |
+| 5 | Admission conversion (inquiries, leads, visits, tracking) | ✅ Public inquiry + visit capture, admin triage, inquiry→application conversion done |
 | 6 | Student/parent access center (service directory) | ⬜ |
 | 7 | News, events, resources, gallery, FAQs | ✅ Public pages + admin UIs all done (news=announcements, events, gallery, FAQs, documents/resources) |
 | 8 | SEO, structured data, sitemap, robots, performance | 🟡 Sitemap/robots/JSON-LD/meta done; OG images + perf audit pending |
@@ -138,7 +138,42 @@
     (gated by `website.approvals.manage`), and a revision-history table
     with one-click restore (restores snapshot fields; current state is
     snapshotted first by the normal update flow).
-- Full suite green: 150/150 tests pass.
+- Public-view improvement pass (verified — 11/11 PublicSiteTest;
+  suite 170/170):
+  - Programs index: search + education-level + campus filters
+    (`?q=`, `?level=`, `?campus=`), filter-bar UI, query-string
+    pagination, EN/BN select labels.
+  - Homepage: localized all hardcoded strings; new Admissions strip
+    (Request Info / Campus Visit / Programs cards); campus cards link
+    to detail pages with type badge + program count; program cards get
+    level chips + teal accent; hero shows institution tagline and
+    Request Info / Book Visit CTAs.
+  - CMS `hero` homepage section now supports a background image
+    (section image + gradient overlay) and always shows an
+    Explore Programs secondary CTA.
+  - CMS media now served via `public.media.show` route everywhere
+    (was `asset('storage/…')` which bypassed visibility checks) —
+    homepage sections, testimonials, leadership photos.
+  - Full i18n pass: new `site.detail.*` catalog (EN+BN, ~55 keys)
+    covering breadcrumbs, campus/program detail labels, events, FAQs,
+    gallery, resources, related pages — all inner pages now
+    locale-aware.
+  - CSS: hero-image variant, program-card accent, admission icons,
+    filter bar.
+- Phase 5 v2 — inquiry→application conversion (verified — 9/9
+  PublicInquiryTest; suite 174/174):
+  - `admission_inquiries.admission_application_id` FK (migration 180,
+    nullOnDelete) + `AdmissionInquiry::application()` relation.
+  - `POST /admin/inquiries/{inquiry}/convert` gated by
+    `admissions.manage`: validates an open `AdmissionCircular`, creates
+    an `AdmissionApplication` (ULID reference, submitted) prefilled
+    from inquiry name/phone/guardian, marks inquiry `converted`,
+    appends audit note; double-conversion blocked (422).
+  - Inquiry show page: "Convert to Application" card listing open
+    circulars (campus-filtered, program preselected) for users with
+    `admissions.manage`; converted inquiries show a link to the
+    application. Both actions audit-logged.
+- Full suite green: 174/174 tests pass.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

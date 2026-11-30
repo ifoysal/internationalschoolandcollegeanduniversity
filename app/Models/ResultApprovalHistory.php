@@ -10,4 +10,7 @@ class ResultApprovalHistory extends UlidModel
 
     protected $guarded = [];
 
+
+    public function exam(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Exam::class); }
+    public function actor(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "actor_id"); }
 }

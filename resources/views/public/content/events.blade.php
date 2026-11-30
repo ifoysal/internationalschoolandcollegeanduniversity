@@ -1,14 +1,14 @@
 @extends('layouts.public')
 
-@section('title', 'Events — '.($institution?->name_en ?? config('app.name')))
-@section('meta_description', 'Upcoming and past events at our campuses.')
+@section('title', __('site.detail.events_title').' — '.($institution?->name_en ?? config('app.name')))
+@section('meta_description', __('site.detail.events_subtitle'))
 
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / Events</div>
-        <h1>Events</h1>
-        <p class="mb-0 opacity-75">Academic, cultural and community events across our campuses.</p>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / {{ __('site.detail.events') }}</div>
+        <h1>{{ __('site.detail.events_title') }}</h1>
+        <p class="mb-0 opacity-75">{{ __('site.detail.events_subtitle') }}</p>
     </div>
 </section>
 
@@ -31,13 +31,13 @@
                                     <div class="small text-muted mb-1">&#128197; {{ $event->starts_at->format('d M Y, h:i A') }}</div>
                                 @endif
                                 @if ($event->venue_en)<div class="small text-muted">&#128205; {{ app()->getLocale() === 'bn' && $event->venue_bn ? $event->venue_bn : $event->venue_en }}</div>@endif
-                                @if ($event->campus)<div class="small text-muted mt-1">{{ $event->campus->name_en }}</div>@endif
+                                @if ($event->campus)<div class="small text-muted mt-1">{{ app()->getLocale() === 'bn' && $event->campus->name_bn ? $event->campus->name_bn : $event->campus->name_en }}</div>@endif
                             </div>
                         </div>
                     </a>
                 </div>
             @empty
-                <div class="col-12 text-center text-muted py-5">No upcoming events.</div>
+                <div class="col-12 text-center text-muted py-5">{{ __('site.detail.events_empty') }}</div>
             @endforelse
         </div>
         <div class="mt-4">{{ $events->links() }}</div>

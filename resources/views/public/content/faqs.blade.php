@@ -1,7 +1,7 @@
 @extends('layouts.public')
 
-@section('title', 'FAQs — '.($institution?->name_en ?? config('app.name')))
-@section('meta_description', 'Frequently asked questions about admissions, programs and campus life.')
+@section('title', __('site.detail.faqs_title').' — '.($institution?->name_en ?? config('app.name')))
+@section('meta_description', __('site.detail.faqs_subtitle'))
 
 @push('jsonld')
 @if($allFaqs->isNotEmpty())
@@ -23,9 +23,9 @@
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / FAQs</div>
-        <h1>Frequently Asked Questions</h1>
-        <p class="mb-0 opacity-75">Quick answers about admissions, programs and campus life.</p>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / {{ __('site.detail.faqs') }}</div>
+        <h1>{{ __('site.detail.faqs_title') }}</h1>
+        <p class="mb-0 opacity-75">{{ __('site.detail.faqs_subtitle') }}</p>
     </div>
 </section>
 
@@ -52,7 +52,7 @@
                 @endforeach
             </div>
         @empty
-            <div class="text-center text-muted py-5">No FAQs published yet.</div>
+            <div class="text-center text-muted py-5">{{ __('site.detail.faqs_empty') }}</div>
         @endforelse
     </div>
 </section>

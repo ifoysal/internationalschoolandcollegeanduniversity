@@ -50,6 +50,49 @@
             </div>
         </div>
 
+        @if($inquiry->admission_application_id)
+        <div class="card erp-card mb-4">
+            <div class="card-header"><h2 class="h6 mb-0">Converted Application</h2></div>
+            <div class="card-body">
+                @if($application)
+                    <p class="mb-2">Application <strong>{{ $application->reference }}</strong>
+                        ({{ ucfirst(str_replace('_', ' ', $application->status)) }})
+                        — {{ $application->session?->campus?->name_en ?? '' }}</p>
+                    <a href="{{ route('admin.admission-applications.show', $application) }}" class="btn btn-outline-primary btn-sm">View Application</a>
+                @else
+                    <p class="text-muted mb-0">Linked application no longer exists.</p>
+                @endif
+            </div>
+        </div>
+        @elseif(auth()->user()->hasPermission('admissions.manage'))
+        <div class="card erp-card mb-4">
+            <div class="card-header"><h2 class="h6 mb-0">Convert to Application</h2></div>
+            <div class="card-body">
+                @if($openCirculars->isEmpty())
+                    <p class="text-muted mb-0">No open admission circulars{{ $inquiry->campus_id ? ' for this campus' : '' }}.</p>
+                @else
+                    <form method="POST" action="{{ route('admin.inquiries.convert', $inquiry) }}"
+                          onsubmit="return confirm('Create an admission application from this inquiry?')">
+                        @csrf
+                        <label class="form-label">Admission Circular</label>
+                        <select name="circular_id" class="form-select mb-3" required>
+                            <option value="">Select circular…</option>
+                            @foreach($openCirculars as $c)
+                                @php $preselect = $inquiry->program_id && $c->program_id === $inquiry->program_id; @endphp
+                                <option value="{{ $c->id }}" @selected($preselect)>
+                                    {{ $c->session?->name }} — {{ $c->program?->name_en ?? 'General' }}
+                                    ({{ $c->session?->campus?->name_en ?? '' }})
+                                </option>
+                            @endforeach
+                        </select>
+                        <p class="small text-muted">Applicant: {{ $inquiry->name }} · Phone: {{ $inquiry->phone }}{{ $inquiry->guardian_name ? ' · Guardian: '.$inquiry->guardian_name : '' }}</p>
+                        <button class="btn btn-warning btn-sm">Convert to Application</button>
+                    </form>
+                @endif
+            </div>
+        </div>
+        @endif
+
         <div class="card erp-card">
             <div class="card-header"><h2 class="h6 mb-0">Assign</h2></div>
             <div class="card-body">

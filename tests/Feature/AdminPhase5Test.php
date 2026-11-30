@@ -804,4 +804,137 @@ class AdminPhase5Test extends TestCase
         $viewer = $this->userWithPermissions(['attendance.view'], $this->campusA->id);
         $this->actingAs($viewer)->get('/admin/employee-attendance')->assertForbidden();
     }
+
+    private function makePublishedResultFixture(): array
+    {
+        $level = EducationLevel::create(['code' => 'sec2', 'name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'SCI2', 'name_en' => 'Science', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Class 9', 'sequence' => 9,
+        ]);
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'First Term', 'kind' => 'term',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-05-31', 'sequence' => 1,
+        ]);
+        $section = Section::create([
+            'class_id' => $class->id, 'academic_year_id' => $year->id, 'name' => 'A', 'status' => 'active',
+        ]);
+        $student = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-9', 'status' => 'active',
+        ]);
+        \App\Models\StudentProfile::create(['student_id' => $student->id, 'name_en' => 'Karim Ahmed']);
+        $enrollment = \App\Models\StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'section_id' => $section->id,
+            'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+        $examSession = \App\Models\ExaminationSession::create([
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Midterm 2026', 'status' => 'open',
+        ]);
+        $examType = \App\Models\ExamType::firstOrCreate(['code' => 'MID'], ['name_en' => 'Midterm']);
+        $exam = \App\Models\Exam::create([
+            'session_id' => $examSession->id, 'exam_type_id' => $examType->id,
+            'class_id' => $class->id, 'program_id' => $program->id, 'name' => 'Midterm', 'status' => 'completed',
+        ]);
+        $candidate = \App\Models\ExamCandidate::create([
+            'exam_id' => $exam->id, 'enrollment_id' => $enrollment->id, 'admit_card_no' => 'ADM-1',
+        ]);
+        $result = \App\Models\StudentExamResult::create([
+            'candidate_id' => $candidate->id, 'total_marks' => 300, 'gpa' => 3.0,
+            'result_status' => 'pass', 'calc_version' => 'v1',
+        ]);
+        \App\Models\ResultPublication::create([
+            'exam_id' => $exam->id, 'approved_by' => null, 'approved_at' => now(), 'published_at' => now(),
+        ]);
+
+        return compact('term', 'examSession', 'exam', 'candidate', 'result', 'enrollment');
+    }
+
+    public function test_result_correction_request_and_approval(): void
+    {
+        ['examSession' => $session, 'exam' => $exam, 'result' => $result] = $this->makePublishedResultFixture();
+
+        $manager = $this->userWithPermissions(['results.view', 'results.correct'], $this->campusA->id);
+        $approver = $this->userWithPermissions(['results.view', 'results.approve'], $this->campusA->id);
+        $viewer = $this->userWithPermissions(['results.view'], $this->campusA->id);
+
+        $this->actingAs($viewer)->get("/admin/exam-sessions/{$session->id}/exams/{$exam->id}/corrections")->assertOk();
+
+        // Viewer cannot request corrections.
+        $this->actingAs($viewer)->post("/admin/exam-sessions/{$session->id}/exams/{$exam->id}/corrections", [
+            'student_exam_result_id' => $result->id, 'gpa' => 3.5, 'reason' => 'Recheck',
+        ])->assertForbidden();
+
+        // Manager requests a correction.
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$session->id}/exams/{$exam->id}/corrections", [
+            'student_exam_result_id' => $result->id, 'gpa' => 3.5, 'reason' => 'Moderator revised script',
+        ])->assertRedirect();
+        $correction = \App\Models\ResultCorrection::firstOrFail();
+        $this->assertSame('pending', $correction->status);
+        $this->assertSame(3.0, (float) $correction->old_values['gpa']);
+        $this->assertSame(3.5, (float) $correction->new_values['gpa']);
+
+        // Approver approves — result updated, approval history written.
+        $this->actingAs($approver)->post("/admin/result-corrections/{$correction->id}/decide", [
+            'decision' => 'approved', 'note' => 'Verified',
+        ])->assertRedirect();
+        $this->assertSame('approved', $correction->fresh()->status);
+        $this->assertSame('3.50', number_format((float) $result->fresh()->gpa, 2));
+        $this->assertDatabaseHas('result_approval_histories', [
+            'exam_id' => $exam->id, 'action' => 'result_correction.approved',
+        ]);
+
+        // Second decision blocked.
+        $this->actingAs($approver)->post("/admin/result-corrections/{$correction->id}/decide", [
+            'decision' => 'rejected',
+        ])->assertForbidden();
+    }
+
+    public function test_semester_results_calculate_and_transcript_issue(): void
+    {
+        ['term' => $term, 'enrollment' => $enrollment] = $this->makePublishedResultFixture();
+
+        $manager = $this->userWithPermissions(['results.view', 'results.approve'], $this->campusA->id);
+
+        $this->actingAs($manager)->get("/admin/semester-results/{$term->id}")->assertOk();
+
+        // Calculate aggregates published exam GPAs into semester results.
+        $this->actingAs($manager)->post("/admin/semester-results/{$term->id}/calculate")
+            ->assertRedirect(route('admin.semester-results.index', $term));
+
+        $semester = \App\Models\SemesterResult::where('term_id', $term->id)->firstOrFail();
+        $this->assertSame($enrollment->id, $semester->enrollment_id);
+        $this->assertSame('3.00', number_format((float) $semester->gpa, 2));
+        $this->assertSame('3.00', number_format((float) $semester->cgpa, 2));
+        $this->assertSame('very_good', $semester->standing);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'semester_results.calculate']);
+
+        // Issue a transcript for the enrollment.
+        $this->actingAs($manager)->post('/admin/transcripts', [
+            'enrollment_id' => $enrollment->id,
+        ])->assertRedirect(route('admin.transcripts.index'));
+        $this->assertDatabaseHas('transcript_records', ['enrollment_id' => $enrollment->id]);
+        $this->assertNotEmpty(\App\Models\TranscriptRecord::firstOrFail()->document_no);
+
+        // Out-of-scope enrollment cannot get a transcript.
+        $enrollmentB = \App\Models\StudentEnrollment::create([
+            'student_id' => $enrollment->student_id, 'campus_id' => $this->campusB->id,
+            'academic_year_id' => $term->academic_year_id, 'program_id' => $enrollment->program_id,
+            'class_id' => $enrollment->class_id, 'section_id' => $enrollment->section_id,
+            'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+        $this->actingAs($manager)->post('/admin/transcripts', [
+            'enrollment_id' => $enrollmentB->id,
+        ])->assertForbidden();
+    }
 }

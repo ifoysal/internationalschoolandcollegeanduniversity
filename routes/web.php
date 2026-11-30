@@ -19,6 +19,8 @@ use App\Http\Controllers\Admin\ExamController;
 use App\Http\Controllers\Admin\ExaminationSessionController;
 use App\Http\Controllers\Admin\MarkEntryController;
 use App\Http\Controllers\Admin\ResultController;
+use App\Http\Controllers\Admin\ResultCorrectionController;
+use App\Http\Controllers\Admin\SemesterResultController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
 use App\Http\Controllers\Admin\LeaveApplicationController;
@@ -469,6 +471,20 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         Route::middleware('permission:results.approve')->group(function () {
             Route::post('/exam-sessions/{examinationSession}/exams/{exam}/results/publish', [ResultController::class, 'publish'])->name('results.publish');
         });
+        Route::middleware('permission:results.view')->group(function () {
+            Route::get('/exam-sessions/{examinationSession}/exams/{exam}/corrections', [ResultCorrectionController::class, 'index'])->name('result-corrections.index');
+            Route::get('/semester-results', [SemesterResultController::class, 'terms'])->name('semester-results.terms');
+            Route::get('/semester-results/{academicTerm}', [SemesterResultController::class, 'index'])->name('semester-results.index');
+            Route::get('/transcripts', [SemesterResultController::class, 'transcripts'])->name('transcripts.index');
+        });
+        Route::middleware('permission:results.correct')->group(function () {
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/corrections', [ResultCorrectionController::class, 'store'])->name('result-corrections.store');
+        });
+        Route::middleware('permission:results.approve')->group(function () {
+            Route::post('/result-corrections/{resultCorrection}/decide', [ResultCorrectionController::class, 'decide'])->name('result-corrections.decide');
+            Route::post('/semester-results/{academicTerm}/calculate', [SemesterResultController::class, 'calculate'])->name('semester-results.calculate');
+            Route::post('/transcripts', [SemesterResultController::class, 'issueTranscript'])->name('transcripts.issue');
+        });
 
         // Website CMS: announcements & contact messages.
         Route::middleware('permission:announcements.view')->group(function () {
@@ -535,6 +551,9 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         Route::middleware('permission:website.inquiries.update')->group(function () {
             Route::put('/inquiries/{inquiry}', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'update'])->name('inquiries.update');
             Route::put('/inquiries/{inquiry}/assign', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'assign'])->name('inquiries.assign');
+        });
+        Route::middleware('permission:admissions.manage')->group(function () {
+            Route::post('/inquiries/{inquiry}/convert', [\App\Http\Controllers\Admin\AdmissionInquiryController::class, 'convert'])->name('inquiries.convert');
         });
 
         Route::middleware('permission:website.visits.manage')->group(function () {

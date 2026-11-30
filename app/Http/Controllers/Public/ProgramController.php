@@ -13,8 +13,8 @@ class ProgramController extends Controller
     {
         $programs = Program::where('status', 'active')
             ->with(['campus', 'educationLevel', 'department'])
-            ->when($request->integer('level'), fn ($q, $level) => $q->where('education_level_id', $level))
-            ->when($request->integer('campus'), fn ($q, $campus) => $q->where('campus_id', $campus))
+            ->when($request->filled('level'), fn ($q) => $q->where('education_level_id', $request->input('level')))
+            ->when($request->filled('campus'), fn ($q) => $q->where('campus_id', $request->input('campus')))
             ->when($request->filled('q'), function ($q) use ($request) {
                 $term = '%'.$request->string('q')->trim().'%';
                 $q->where(fn ($w) => $w->where('name_en', 'like', $term)

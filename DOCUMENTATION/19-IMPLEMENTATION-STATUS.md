@@ -223,6 +223,18 @@
   present/absent/leave/holiday/half_day), campus-scope enforced via
   employee.campus_id, index filterable by employee/date. SQLite date
   cast quirk handled via whereDate lookup.
+- Result corrections: per-exam corrections page (results.view) —
+  request form (results.correct) snapshots old_values and stores
+  corrected gpa/total_marks/result_status/rank + reason; approve via
+  results.approve applies new_values to student_exam_results and
+  writes result_approval_histories; single decision enforced.
+- Semester results: term picker (/admin/semester-results) → per-term
+  calculate aggregates published exam GPAs per enrollment into
+  semester_results (term GPA, cumulative CGPA across computed terms,
+  credits_earned from curriculum_subjects credit_hours of passed
+  subjects, standing thresholds). Transcripts: issue per enrollment
+  with unique TR- document number (results.approve), campus-scoped.
+  **174/174 tests pass.**
 
 ## Known limitations / next tasks
 

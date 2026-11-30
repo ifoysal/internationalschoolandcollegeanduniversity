@@ -23,8 +23,8 @@
 <section class="site-page-hero">
     <div class="container">
         <div class="site-breadcrumb mb-2">
-            <a href="{{ route('public.home') }}">Home</a> /
-            <a href="{{ route('public.announcements.index') }}">Notices</a> /
+            <a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> /
+            <a href="{{ route('public.announcements.index') }}">{{ __('site.detail.notices') }}</a> /
             {{ Str::limit($announcement->title, 40) }}
         </div>
         <h1 class="fs-3">{{ $title }}</h1>

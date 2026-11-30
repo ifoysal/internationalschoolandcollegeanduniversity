@@ -26,7 +26,8 @@ class AdmissionInquiry extends UlidModel
     protected $fillable = [
         'institution_id', 'program_id', 'campus_id', 'education_level_id',
         'name', 'email', 'phone', 'guardian_name', 'message',
-        'source', 'status', 'assigned_to', 'admin_notes', 'last_contacted_at'];
+        'source', 'status', 'assigned_to', 'admin_notes', 'last_contacted_at',
+        'admission_application_id'];
 
     protected function casts(): array
     {
@@ -56,5 +57,10 @@ class AdmissionInquiry extends UlidModel
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(AdmissionApplication::class, 'admission_application_id');
     }
 }

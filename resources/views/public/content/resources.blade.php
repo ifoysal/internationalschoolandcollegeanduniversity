@@ -1,14 +1,14 @@
 @extends('layouts.public')
 
-@section('title', 'Resources — '.($institution?->name_en ?? config('app.name')))
-@section('meta_description', 'Download prospectuses, forms, policies and other institutional documents.')
+@section('title', __('site.detail.resources_title').' — '.($institution?->name_en ?? config('app.name')))
+@section('meta_description', __('site.detail.resources_subtitle'))
 
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / Resources</div>
-        <h1>Resources</h1>
-        <p class="mb-0 opacity-75">Prospectuses, forms, policies and publications.</p>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / {{ __('site.detail.resources') }}</div>
+        <h1>{{ __('site.detail.resources_title') }}</h1>
+        <p class="mb-0 opacity-75">{{ __('site.detail.resources_subtitle') }}</p>
     </div>
 </section>
 
@@ -23,17 +23,17 @@
                             <div class="fw-semibold">{{ app()->getLocale() === 'bn' && $doc->title_bn ? $doc->title_bn : $doc->title_en }}</div>
                             @if ($doc->description_en)<div class="small text-muted">{{ Str::limit($doc->description_en, 120) }}</div>@endif
                             <div class="small text-muted">
-                                {{ $doc->campus?->name_en }} · {{ $doc->download_count }} download(s)
+                                {{ app()->getLocale() === 'bn' && $doc->campus?->name_bn ? $doc->campus->name_bn : $doc->campus?->name_en }} · {{ __('site.detail.downloads', ['count' => $doc->download_count]) }}
                             </div>
                         </div>
                         <a href="{{ route('public.resources.download', $doc) }}" class="btn btn-sm btn-outline-primary text-nowrap">
-                            <i class="bi bi-download"></i> Download
+                            {{ __('site.detail.download') }}
                         </a>
                     </div>
                 @endforeach
             </div>
         @empty
-            <div class="text-center text-muted py-5">No documents published yet.</div>
+            <div class="text-center text-muted py-5">{{ __('site.detail.resources_empty') }}</div>
         @endforelse
     </div>
 </section>

@@ -36,10 +36,58 @@ class AdmissionInquiryController extends Controller
         return view('admin.inquiries.show', [
             'inquiry' => $inquiry,
             'statuses' => AdmissionInquiry::STATUSES,
+            'application' => $inquiry->application()->with(['session.campus', 'circular.program'])->first(),
+            'openCirculars' => \App\Models\AdmissionCircular::where('status', 'open')
+                ->with(['session.campus', 'program'])
+                ->when($inquiry->campus_id, fn ($q) => $q->whereHas('session', fn ($s) => $s->where('campus_id', $inquiry->campus_id)))
+                ->orderBy('created_at', 'desc')
+                ->get(),
             'agents' => User::whereHas('roles', fn ($q) => $q->where('key', 'like', '%admission%'))
                 ->orWhereHas('roles.permissions', fn ($q) => $q->where('key', 'website.inquiries.update'))
                 ->orderBy('name')->limit(100)->get(['id', 'name', 'email']),
         ]);
+    }
+
+    public function convert(Request $request, AdmissionInquiry $inquiry): RedirectResponse
+    {
+        abort_if($inquiry->admission_application_id !== null, 422, 'Inquiry already converted.');
+
+        $data = $request->validate([
+            'circular_id' => ['required', Rule::exists('admission_circulars', 'id')],
+        ]);
+
+        $circular = \App\Models\AdmissionCircular::with('session.campus')->findOrFail($data['circular_id']);
+        abort_unless($circular->status === 'open', 422, 'Circular is not open for applications.');
+
+        $session = $circular->session;
+
+        $application = \App\Models\AdmissionApplication::create([
+            'reference' => (string) \Illuminate\Support\Str::ulid(),
+            'session_id' => $session->id,
+            'circular_id' => $circular->id,
+            'applicant_name' => $inquiry->name,
+            'guardian_name' => $inquiry->guardian_name,
+            'guardian_phone' => $inquiry->phone,
+            'status' => 'submitted',
+        ]);
+
+        $old = $inquiry->only(['status', 'admin_notes']);
+        $inquiry->update([
+            'status' => AdmissionInquiry::STATUS_CONVERTED,
+            'admission_application_id' => $application->id,
+            'last_contacted_at' => now(),
+            'admin_notes' => trim(($inquiry->admin_notes ? $inquiry->admin_notes."\n" : '')
+                .'Converted to application '.$application->reference.' on '.now()->format('d M Y H:i').'.'),
+        ]);
+
+        Audit::record('admission_inquiry.convert', $inquiry, $old,
+            $inquiry->only(['status', 'admission_application_id']), $inquiry->campus_id ?? $session->campus_id);
+        Audit::record('admission_application.create', $application, null,
+            $application->only(['reference', 'session_id', 'circular_id', 'applicant_name', 'status']),
+            $session->campus_id, 'Converted from inquiry '.$inquiry->id);
+
+        return redirect()->route('admin.inquiries.show', $inquiry)
+            ->with('status', 'Converted to application '.$application->reference.'.');
     }
 
     public function update(Request $request, AdmissionInquiry $inquiry): RedirectResponse

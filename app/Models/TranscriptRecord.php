@@ -14,4 +14,7 @@ class TranscriptRecord extends UlidModel
     {
         return ['issued_at' => 'datetime'];
     }
+
+    public function enrollment(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(StudentEnrollment::class); }
+    public function issuedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "issued_by"); }
 }

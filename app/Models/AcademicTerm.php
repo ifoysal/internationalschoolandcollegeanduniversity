@@ -12,4 +12,7 @@ class AcademicTerm extends UlidModel
     {
         return ['starts_on' => 'date', 'ends_on' => 'date', 'sequence' => 'integer'];
     }
+
+    public function academicYear(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(AcademicYear::class); }
+    public function semesterResults(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(SemesterResult::class, "term_id"); }
 }

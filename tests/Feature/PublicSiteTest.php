@@ -61,6 +61,38 @@ class PublicSiteTest extends TestCase
         $this->get('/programs/'.$program->id)->assertOk();
     }
 
+    public function test_programs_index_filters_by_level_campus_and_search(): void
+    {
+        $levelA = \App\Models\EducationLevel::create(['code' => 'ug', 'name_en' => 'Undergraduate', 'category' => 'undergraduate']);
+        $levelB = \App\Models\EducationLevel::create(['code' => 'pg', 'name_en' => 'Postgraduate', 'category' => 'postgraduate']);
+
+        $make = fn (string $code, string $name, $level) => Program::create([
+            'campus_id' => $this->campus->id,
+            'education_level_id' => $level->id,
+            'code' => $code, 'name_en' => $name, 'status' => 'active',
+        ]);
+
+        $make('UG-1', 'BSc Computer Science', $levelA);
+        $pg = $make('PG-1', 'MSc Computer Science', $levelB);
+
+        // Level filter.
+        $this->get('/programs?level='.$levelA->id)
+            ->assertOk()->assertSee('BSc Computer Science')->assertDontSee('MSc Computer Science');
+        $this->get('/programs?level='.$levelB->id)
+            ->assertOk()->assertSee('MSc Computer Science')->assertDontSee('BSc Computer Science');
+
+        // Campus filter.
+        $this->get('/programs?campus='.$this->campus->id)->assertOk()->assertSee('MSc Computer Science');
+
+        // Search filter.
+        $this->get('/programs?q=MSc')->assertOk()->assertSee('MSc Computer Science')->assertDontSee('BSc Computer Science');
+        $this->get('/programs?q=PG-1')->assertOk()->assertSee('MSc Computer Science');
+
+        // Pagination keeps filters.
+        $this->get('/programs?level='.$levelB->id.'&page=1')->assertOk();
+        $this->assertNotNull($pg);
+    }
+
     public function test_program_slug_is_generated(): void
     {
         $program = Program::create([

@@ -8,7 +8,7 @@
 @section('content')
 <section class="site-page-hero">
     <div class="container">
-        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">Home</a> / {{ $title }}</div>
+        <div class="site-breadcrumb mb-2"><a href="{{ route('public.home') }}">{{ __('site.detail.home') }}</a> / {{ $title }}</div>
         <h1>{{ $title }}</h1>
         @if ($excerpt)<p class="mb-0 opacity-75">{{ $excerpt }}</p>@endif
     </div>
@@ -19,7 +19,7 @@
         <div class="cms-body">{!! nl2br(e($body ?? '')) !!}</div>
         @if ($page->children->isNotEmpty())
             <hr class="my-4">
-            <h2 class="h5 fw-bold mb-3" style="color: var(--site-navy);">Related pages</h2>
+            <h2 class="h5 fw-bold mb-3" style="color: var(--site-navy);">{{ __('site.detail.related_pages') }}</h2>
             <ul class="list-unstyled">
                 @foreach ($page->children->where('status', 'published') as $child)
                     <li class="mb-2"><a href="{{ route('public.pages.show', $child) }}">{{ app()->getLocale() === 'bn' && $child->title_bn ? $child->title_bn : $child->title_en }}</a></li>
