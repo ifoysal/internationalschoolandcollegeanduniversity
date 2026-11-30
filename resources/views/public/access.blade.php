@@ -16,7 +16,7 @@
 <section class="site-section">
     <div class="container">
         <div class="row g-4">
-            <div class="col-md-4">
+            <div class="col-md-4" id="portal-students">
                 <div class="site-card h-100">
                     <div class="card-body d-flex flex-column">
                         <div class="admission-icon mb-3" aria-hidden="true">&#127891;</div>
@@ -31,7 +31,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-4" id="portal-staff">
                 <div class="site-card h-100">
                     <div class="card-body d-flex flex-column">
                         <div class="admission-icon mb-3" aria-hidden="true">&#9998;</div>
@@ -46,7 +46,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-4" id="portal-admin">
                 <div class="site-card h-100">
                     <div class="card-body d-flex flex-column">
                         <div class="admission-icon mb-3" aria-hidden="true">&#128736;</div>

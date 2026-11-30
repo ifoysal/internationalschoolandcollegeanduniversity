@@ -49,7 +49,12 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\ShiftController;
+use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\DriverController;
+use App\Http\Controllers\Admin\InternalEventController;
+use App\Http\Controllers\Admin\MessagingController;
+use App\Http\Controllers\Admin\NoticeController;
+use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\HostelOpsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
@@ -65,6 +70,12 @@ use App\Http\Controllers\Admin\LibraryMastersController;
 use App\Http\Controllers\Admin\LibraryMembershipController;
 use App\Http\Controllers\Admin\HostelAllocationController;
 use App\Http\Controllers\Admin\HostelController;
+use App\Http\Controllers\Admin\AssetController;
+use App\Http\Controllers\Admin\GoodsReceiptController;
+use App\Http\Controllers\Admin\InventoryItemController;
+use App\Http\Controllers\Admin\PurchaseOrderController;
+use App\Http\Controllers\Admin\PurchaseRequestController;
+use App\Http\Controllers\Admin\SupplierController;
 use App\Http\Controllers\Admin\TeacherAssignmentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -100,6 +111,7 @@ Route::middleware('locale')->group(function () {
     Route::post('/admissions/inquire', [\App\Http\Controllers\Public\InquiryController::class, 'store'])
         ->middleware('throttle:10,1')->name('public.admissions.inquire.store');
     Route::get('/admissions/visit', [\App\Http\Controllers\Public\InquiryController::class, 'visit'])->name('public.admissions.visit');
+    Route::get('/verify-document/{token}', [\App\Http\Controllers\DocumentVerifyController::class, 'show'])->name('public.documents.verify');
     Route::get('/faqs', [\App\Http\Controllers\Public\ContentController::class, 'faqs'])->name('public.faqs');
     Route::get('/gallery', [\App\Http\Controllers\Public\ContentController::class, 'gallery'])->name('public.gallery.index');
     Route::get('/gallery/{gallery}', [\App\Http\Controllers\Public\ContentController::class, 'galleryShow'])->name('public.gallery.show');
@@ -797,6 +809,102 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/hostel-services/attendance', [HostelOpsController::class, 'storeAttendance'])->name('hostel-ops.attendance.store');
             Route::post('/hostel-services/complaints', [HostelOpsController::class, 'storeComplaint'])->name('hostel-ops.complaints.store');
             Route::post('/hostel-services/complaints/{complaint}/decide', [HostelOpsController::class, 'decideComplaint'])->name('hostel-ops.complaints.decide');
+        });
+
+        Route::middleware('permission:notices.view')->group(function () {
+            Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
+            Route::get('/notices/create', [NoticeController::class, 'create'])->name('notices.create');
+            Route::get('/notices/{notice}/edit', [NoticeController::class, 'edit'])->name('notices.edit');
+        });
+        Route::middleware('permission:notices.manage')->group(function () {
+            Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
+            Route::put('/notices/{notice}', [NoticeController::class, 'update'])->name('notices.update');
+            Route::post('/notices/{notice}/publish', [NoticeController::class, 'publish'])->name('notices.publish');
+            Route::post('/notices/{notice}/archive', [NoticeController::class, 'archive'])->name('notices.archive');
+            Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
+        });
+        Route::middleware('permission:notifications.view')->group(function () {
+            Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        });
+        Route::middleware('permission:notifications.manage')->group(function () {
+            Route::post('/notifications/templates', [NotificationController::class, 'storeTemplate'])->name('notifications.templates.store');
+        });
+        Route::middleware('permission:messaging.view')->group(function () {
+            Route::get('/inbox', [MessagingController::class, 'index'])->name('inbox.index');
+            Route::get('/inbox/{thread}', [MessagingController::class, 'show'])->name('inbox.show');
+        });
+        Route::middleware('permission:messaging.send')->group(function () {
+            Route::post('/inbox', [MessagingController::class, 'store'])->name('inbox.store');
+            Route::post('/inbox/{thread}/reply', [MessagingController::class, 'reply'])->name('inbox.reply');
+        });
+        Route::middleware('permission:events.view')->group(function () {
+            Route::get('/internal-events', [InternalEventController::class, 'index'])->name('internal-events.index');
+            Route::get('/internal-events/{event}', [InternalEventController::class, 'show'])->name('internal-events.show');
+        });
+        Route::middleware('permission:events.manage')->group(function () {
+            Route::get('/internal-events/create', [InternalEventController::class, 'create'])->name('internal-events.create');
+            Route::post('/internal-events', [InternalEventController::class, 'store'])->name('internal-events.store');
+            Route::get('/internal-events/{event}/edit', [InternalEventController::class, 'edit'])->name('internal-events.edit');
+            Route::put('/internal-events/{event}', [InternalEventController::class, 'update'])->name('internal-events.update');
+            Route::post('/internal-events/{event}/publish', [InternalEventController::class, 'publish'])->name('internal-events.publish');
+            Route::post('/internal-events/{event}/cancel', [InternalEventController::class, 'cancel'])->name('internal-events.cancel');
+            Route::delete('/internal-events/{event}', [InternalEventController::class, 'destroy'])->name('internal-events.destroy');
+            Route::post('/internal-events/{event}/registrations', [InternalEventController::class, 'storeRegistration'])->name('internal-events.registrations.store');
+            Route::put('/internal-events/registrations/{registration}', [InternalEventController::class, 'updateRegistration'])->name('internal-events.registrations.update');
+        });
+        Route::middleware('permission:documents.view')->group(function () {
+            Route::get('/issued-documents', [DocumentController::class, 'index'])->name('issued-documents.index');
+        });
+        Route::middleware('permission:documents.manage')->group(function () {
+            Route::post('/issued-documents/templates', [DocumentController::class, 'storeTemplate'])->name('issued-documents.templates.store');
+            Route::post('/issued-documents', [DocumentController::class, 'store'])->name('issued-documents.store');
+            Route::post('/issued-documents/{issuedDocument}/revoke', [DocumentController::class, 'revoke'])->name('issued-documents.revoke');
+        });
+
+        // Inventory (Phase 9).
+        Route::middleware('permission:inventory.view')->group(function () {
+            Route::get('/inventory-items', [InventoryItemController::class, 'index'])->name('inventory-items.index');
+            Route::get('/assets', [AssetController::class, 'index'])->name('assets.index');
+            Route::get('/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+            Route::get('/purchase-requests', [PurchaseRequestController::class, 'index'])->name('purchase-requests.index');
+            Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
+            Route::get('/goods-receipts', [GoodsReceiptController::class, 'index'])->name('goods-receipts.index');
+        });
+        Route::middleware('permission:inventory.manage')->group(function () {
+            Route::get('/inventory-items/create', [InventoryItemController::class, 'create'])->name('inventory-items.create');
+            Route::post('/inventory-items', [InventoryItemController::class, 'store'])->name('inventory-items.store');
+            Route::get('/inventory-items/{item}/edit', [InventoryItemController::class, 'edit'])->name('inventory-items.edit');
+            Route::put('/inventory-items/{item}', [InventoryItemController::class, 'update'])->name('inventory-items.update');
+            Route::delete('/inventory-items/{item}', [InventoryItemController::class, 'destroy'])->name('inventory-items.destroy');
+            Route::post('/inventory-items/adjust', [InventoryItemController::class, 'adjust'])->name('inventory-items.adjust');
+            Route::post('/inventory-items/issue', [InventoryItemController::class, 'issue'])->name('inventory-items.issue');
+            Route::post('/stock-issues/{issue}/return', [InventoryItemController::class, 'returnStock'])->name('stock-issues.return');
+            Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
+            Route::post('/assets', [AssetController::class, 'store'])->name('assets.store');
+            Route::get('/assets/{asset}/edit', [AssetController::class, 'edit'])->name('assets.edit');
+            Route::put('/assets/{asset}', [AssetController::class, 'update'])->name('assets.update');
+            Route::delete('/assets/{asset}', [AssetController::class, 'destroy'])->name('assets.destroy');
+            Route::post('/asset-categories', [AssetController::class, 'storeCategory'])->name('asset-categories.store');
+            Route::delete('/asset-categories/{category}', [AssetController::class, 'destroyCategory'])->name('asset-categories.destroy');
+            Route::post('/assets/{asset}/assignments', [AssetController::class, 'storeAssignment'])->name('assets.assignments.store');
+            Route::post('/assets/{asset}/assignments/{assignment}/return', [AssetController::class, 'returnAssignment'])->name('assets.assignments.return');
+            Route::post('/assets/{asset}/maintenance', [AssetController::class, 'storeMaintenance'])->name('assets.maintenance.store');
+            Route::get('/suppliers/create', [SupplierController::class, 'create'])->name('suppliers.create');
+            Route::post('/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+            Route::get('/suppliers/{supplier}/edit', [SupplierController::class, 'edit'])->name('suppliers.edit');
+            Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+            Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
+        });
+        Route::middleware('permission:inventory.purchase')->group(function () {
+            Route::post('/purchase-requests', [PurchaseRequestController::class, 'store'])->name('purchase-requests.store');
+            Route::post('/purchase-requests/{pr}/decide', [PurchaseRequestController::class, 'decide'])->name('purchase-requests.decide');
+            Route::get('/purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
+            Route::post('/purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
+            Route::get('/purchase-orders/{order}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase-orders.edit');
+            Route::put('/purchase-orders/{order}', [PurchaseOrderController::class, 'update'])->name('purchase-orders.update');
+            Route::delete('/purchase-orders/{order}', [PurchaseOrderController::class, 'destroy'])->name('purchase-orders.destroy');
+            Route::post('/purchase-orders/{order}/send', [PurchaseOrderController::class, 'send'])->name('purchase-orders.send');
+            Route::post('/purchase-orders/{order}/receive', [PurchaseOrderController::class, 'receive'])->name('purchase-orders.receive');
         });
 
         // Website CMS: announcements & contact messages.

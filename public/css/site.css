@@ -508,3 +508,27 @@ a.level-chip.active,
     border-color: var(--site-teal);
     color: #fff;
 }
+
+/* Hero program finder */
+.hero-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-width: 860px;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: var(--site-radius);
+    padding: 0.6rem;
+    box-shadow: var(--site-shadow);
+}
+.hero-search-field { flex: 1 1 160px; min-width: 0; }
+.hero-search .form-control,
+.hero-search .form-select {
+    border: 1px solid var(--site-border);
+    background: #fff;
+    color: var(--site-ink);
+}
+.hero-search .btn { flex: 0 0 auto; }
+@media (max-width: 575px) {
+    .hero-search { flex-direction: column; }
+    .hero-search .btn { width: 100%; }
+}

@@ -82,18 +82,114 @@
             <a href="{{ route('public.admissions.inquire') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.request_info') }}</a>
             <a href="{{ route('public.admissions.visit') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.book_visit') }}</a>
         </div>
+
+        {{-- Program finder --}}
+        <form method="GET" action="{{ route('public.programs.index') }}" class="hero-search mt-4" role="search">
+            <div class="hero-search-field">
+                <label class="visually-hidden" for="hero-q">{{ __('site.home.search_programs') }}</label>
+                <input type="search" class="form-control" id="hero-q" name="q" placeholder="{{ __('site.home.search_placeholder') }}" value="{{ request('q') }}">
+            </div>
+            <div class="hero-search-field">
+                <label class="visually-hidden" for="hero-level">{{ __('site.nav.academics') }}</label>
+                <select class="form-select" id="hero-level" name="level">
+                    <option value="">{{ __('site.home.all_levels') }}</option>
+                    @foreach ($levels as $level)
+                        <option value="{{ $level->id }}" @selected(request('level') === (string) $level->id)>{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @if ($campuses->count() > 1)
+                <div class="hero-search-field">
+                    <label class="visually-hidden" for="hero-campus">{{ __('site.nav.campuses') }}</label>
+                    <select class="form-select" id="hero-campus" name="campus">
+                        <option value="">{{ __('site.home.all_campuses') }}</option>
+                        @foreach ($campuses as $campus)
+                            <option value="{{ $campus->id }}" @selected(request('campus') === (string) $campus->id)>{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+            <button type="submit" class="btn btn-site-gold">{{ __('site.nav.search') }}</button>
+        </form>
     </div>
     <div class="hero-wave" aria-hidden="true"></div>
 </section>
+
+{{-- Portal quick access --}}
+<section class="site-section pt-4 pb-4">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.home.portals_eyebrow') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.portals_title') }}</h2>
+            <p class="text-muted mt-2 mb-0">{{ __('site.home.portals_text') }}</p>
+        </div>
+        <div class="row g-3 justify-content-center">
+            @foreach ([
+                ['icon' => '&#127891;', 'title' => __('site.home.portal_students'), 'text' => __('site.home.portal_students_text')],
+                ['icon' => '&#128104;&#8205;&#127891;', 'title' => __('site.home.portal_guardians'), 'text' => __('site.home.portal_guardians_text')],
+                ['icon' => '&#128188;', 'title' => __('site.home.portal_staff'), 'text' => __('site.home.portal_staff_text')],
+                ['icon' => '&#128081;', 'title' => __('site.home.portal_admin'), 'text' => __('site.home.portal_admin_text')],
+            ] as $portal)
+                <div class="col-6 col-lg-3">
+                    <a href="{{ route('public.access') }}" class="text-decoration-none">
+                        <div class="site-card h-100">
+                            <div class="card-body text-center py-3">
+                                <span class="admission-icon mb-2" style="width:44px;height:44px;font-size:1.1rem" aria-hidden="true">{!! $portal['icon'] !!}</span>
+                                <div class="fw-bold" style="color:var(--site-navy)">{{ $portal['title'] }}</div>
+                                <div class="small text-muted">{{ $portal['text'] }}</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+{{-- Open admission sessions --}}
+@if (isset($admissionSessions) && $admissionSessions->isNotEmpty())
+<section class="site-section" style="padding-top:0">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.admissions') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.sessions_title') }}</h2>
+        </div>
+        <div class="row g-3 justify-content-center">
+            @foreach ($admissionSessions as $session)
+                <div class="col-md-4">
+                    <div class="site-card h-100 border-start border-4" style="border-color:var(--site-gold)!important">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <h6 class="site-card-title mb-0">{{ $session->name }}</h6>
+                                <span class="badge bg-success-subtle text-success">{{ __('site.home.session_open') }}</span>
+                            </div>
+                            <div class="small text-muted mb-1">
+                                @if ($session->campus){{ $bn && $session->campus->name_bn ? $session->campus->name_bn : $session->campus->name_en }}@endif
+                                @if ($session->academicYear) · {{ $session->academicYear->name }}@endif
+                            </div>
+                            <div class="small text-muted mb-3">
+                                {{ __('site.home.session_ends') }}: <strong>{{ $session->closes_on?->format('d M Y') }}</strong>
+                            </div>
+                            <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-teal btn-sm">{{ __('site.common.apply_now') }}</a>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 {{-- Stats --}}
 <section class="site-stats">
     <div class="container">
         <div class="row">
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['campuses'] }}">{{ $stats['campuses'] }}</div><div class="lbl">{{ __('site.home.stats_campuses') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['programs'] }}">{{ $stats['programs'] }}</div><div class="lbl">{{ __('site.home.stats_programs') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['subjects'] }}">{{ $stats['subjects'] }}</div><div class="lbl">{{ __('site.home.stats_subjects') }}</div></div></div>
-            <div class="col-6 col-md-3"><div class="site-stat"><div class="num" data-count="{{ $stats['levels'] }}">{{ $stats['levels'] }}</div><div class="lbl">{{ __('site.home.stats_levels') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['campuses'] }}">{{ $stats['campuses'] }}</div><div class="lbl">{{ __('site.home.stats_campuses') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['programs'] }}">{{ $stats['programs'] }}</div><div class="lbl">{{ __('site.home.stats_programs') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['subjects'] }}">{{ $stats['subjects'] }}</div><div class="lbl">{{ __('site.home.stats_subjects') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['students'] }}">{{ $stats['students'] }}</div><div class="lbl">{{ __('site.home.stats_students') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['employees'] }}">{{ $stats['employees'] }}</div><div class="lbl">{{ __('site.home.stats_employees') }}</div></div></div>
+            <div class="col-6 col-md-4 col-lg-2"><div class="site-stat"><div class="num" data-count="{{ $stats['levels'] }}">{{ $stats['levels'] }}</div><div class="lbl">{{ __('site.home.stats_levels') }}</div></div></div>
         </div>
     </div>
 </section>
@@ -159,7 +255,10 @@
                 @if ($institution?->eiin)
                     <p class="text-muted small">EIIN: <strong>{{ $institution->eiin }}</strong></p>
                 @endif
-                <a href="{{ route('public.about') }}" class="btn btn-outline-success">{{ __('site.common.learn_more') }}</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ route('public.about') }}" class="btn btn-outline-success">{{ __('site.common.learn_more') }}</a>
+                    <a href="{{ route('public.campuses.index') }}" class="btn btn-outline-success">{{ __('site.common.view_all_campuses') }}</a>
+                </div>
             </div>
             <div class="col-lg-6">
                 <div class="row g-3">
@@ -223,6 +322,49 @@
         </div>
     </div>
 </section>
+
+{{-- Campuses --}}
+@if ($campuses->isNotEmpty())
+<section class="site-section">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.campuses') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.campuses_title') }}</h2>
+        </div>
+        <div class="row g-4">
+            @foreach ($campuses as $campus)
+                <div class="col-md-6 col-lg-4">
+                    <a href="{{ route('public.campuses.show', $campus) }}" class="text-decoration-none">
+                        <div class="site-card h-100 overflow-hidden">
+                            @if ($campus->coverImage)
+                                <img src="{{ route('public.media.show', $campus->coverImage) }}" alt="{{ $bn && $campus->coverImage->alt_bn ? $campus->coverImage->alt_bn : $campus->coverImage->alt_en }}" loading="lazy" style="height:160px;width:100%;object-fit:cover">
+                            @else
+                                <div style="height:160px;background:linear-gradient(120deg,var(--site-navy),var(--site-teal-dark));display:flex;align-items:center;justify-content:center;color:var(--site-gold);font-size:2rem" aria-hidden="true">{{ mb_substr($bn && $campus->name_bn ? $campus->name_bn : $campus->name_en, 0, 1) }}</div>
+                            @endif
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <h6 class="site-card-title mb-0">{{ $bn && $campus->name_bn ? $campus->name_bn : $campus->name_en }}</h6>
+                                    <span class="type-badge bg-success-subtle text-success">{{ ucfirst($campus->type) }}</span>
+                                </div>
+                                @if (!$bn && $campus->name_bn)<div class="small text-muted">{{ $campus->name_bn }}</div>@endif
+                                <div class="small text-muted mt-2">
+                                    {{ $campus->programs_count }} {{ __('site.common.program_count') }}
+                                    @if ($campus->address) · {{ \Illuminate\Support\Str::limit($campus->address, 40) }}@endif
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+        @if ($campuses->count() > 3)
+            <div class="text-center mt-4">
+                <a href="{{ route('public.campuses.index') }}" class="btn btn-outline-success">{{ __('site.common.view_all_campuses') }}</a>
+            </div>
+        @endif
+    </div>
+</section>
+@endif
 
 {{-- Admissions strip --}}
 <section class="site-section">
@@ -343,6 +485,30 @@
         </div>
     </div>
 </section>
+
+{{-- Gallery strip --}}
+@if (isset($galleryItems) && $galleryItems->isNotEmpty())
+<section class="site-section">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.gallery') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.gallery_title') }}</h2>
+        </div>
+        <div class="row g-2">
+            @foreach ($galleryItems->take(6) as $item)
+                <div class="col-6 col-md-4 col-lg-2">
+                    <a href="{{ route('public.gallery.show', $item->gallery) }}" class="d-block overflow-hidden rounded" style="height:140px">
+                        <img src="{{ route('public.media.show', $item->media) }}" alt="{{ $bn && $item->caption_bn ? $item->caption_bn : $item->caption_en }}" loading="lazy" style="width:100%;height:100%;object-fit:cover">
+                    </a>
+                </div>
+            @endforeach
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ route('public.gallery.index') }}" class="btn btn-outline-success">{{ __('site.home.view_gallery') }}</a>
+        </div>
+    </div>
+</section>
+@endif
 
 {{-- Testimonials --}}
 @if (isset($testimonials) && $testimonials->isNotEmpty())

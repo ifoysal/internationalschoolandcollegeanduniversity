@@ -50,47 +50,41 @@
                     {{ $institution?->name_bn }}
                 </div>
             </div>
-            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
         </div>
         <div class="offcanvas-body erp-sidebar-body p-0">
             <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
                 @foreach ($navGroups as $group)
-                    @php $groupActive = collect($group['items'])->contains(fn ($i) => $i['active']); @endphp
                     <div class="erp-nav-group">
                         @if ($group['key'])
-                            <button type="button"
-                                    class="erp-nav-group-title erp-nav-group-toggle {{ $groupActive ? '' : 'collapsed' }}"
-                                    data-bs-toggle="collapse" data-bs-target="#erpNavGroup{{ $loop->index }}"
-                                    aria-expanded="{{ $groupActive ? 'true' : 'false' }}">
+                            <div class="erp-nav-group-title">
+                                <span class="erp-nav-group-dot" aria-hidden="true"></span>
                                 <span>{{ __($group['key']) }}</span>
-                                <i class="bi bi-chevron-down erp-nav-chevron" aria-hidden="true"></i>
-                            </button>
+                            </div>
                         @endif
-                        <div class="{{ $group['key'] ? 'collapse' : '' }} {{ $groupActive ? 'show' : '' }}" id="erpNavGroup{{ $loop->index }}">
-                            <ul class="nav flex-column">
-                                @foreach ($group['items'] as $item)
-                                    <li class="nav-item">
-                                        <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
-                                           href="{{ route($item['route']) }}">
-                                            @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
-                                            <span>{{ $item['label'] }}</span>
-                                        </a>
-                                        @if (! empty($item['children']))
-                                            <ul class="nav flex-column erp-nav-sub">
-                                                @foreach ($item['children'] as $child)
-                                                    <li class="nav-item">
-                                                        <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
-                                                           href="{{ route($child['route']) }}">
-                                                            <span>{{ $child['label'] }}</span>
-                                                        </a>
-                                                    </li>
-                                                @endforeach
-                                            </ul>
-                                        @endif
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
+                        <ul class="nav flex-column">
+                            @foreach ($group['items'] as $item)
+                                <li class="nav-item">
+                                    <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
+                                       href="{{ route($item['route']) }}">
+                                        @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
+                                        <span>{{ $item['label'] }}</span>
+                                    </a>
+                                    @if (! empty($item['children']))
+                                        <ul class="nav flex-column erp-nav-sub">
+                                            @foreach ($item['children'] as $child)
+                                                <li class="nav-item">
+                                                    <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
+                                                       href="{{ route($child['route']) }}">
+                                                        <span>{{ $child['label'] }}</span>
+                                                    </a>
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
                 @endforeach
             </nav>

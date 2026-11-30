@@ -11,6 +11,8 @@ use App\Models\Institution;
 use App\Models\Program;
 use App\Models\Subject;
 use App\Models\AcademicCalendarEvent;
+use App\Models\Student;
+use App\Models\Employee;
 use App\Http\Requests\Public\ContactMessageRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
@@ -20,7 +22,7 @@ class SiteController extends Controller
     public function home(): View
     {
         $institution = Institution::first();
-        $campuses = Campus::where('status', 'active')->withCount('programs')->get();
+        $campuses = Campus::where('status', 'active')->with('coverImage')->withCount('programs')->get();
         $homeBanners = \App\Models\CmsBanner::with(['desktopImage', 'mobileImage'])
             ->whereIn('placement', ['home_top', 'home_hero'])
             ->where('is_visible', true)
@@ -36,7 +38,20 @@ class SiteController extends Controller
                 'programs' => Program::where('status', 'active')->count(),
                 'subjects' => Subject::where('status', 'active')->count(),
                 'levels' => EducationLevel::count(),
+                'students' => Student::where('status', 'active')->count(),
+                'employees' => Employee::where('status', 'active')->count(),
             ],
+            'admissionSessions' => \App\Models\AdmissionSession::where('status', 'open')
+                ->where('closes_on', '>=', now()->toDateString())
+                ->with(['campus', 'academicYear'])
+                ->orderBy('closes_on')
+                ->limit(3)
+                ->get(),
+            'galleryItems' => \App\Models\CmsGalleryItem::with(['media', 'gallery'])
+                ->whereHas('media', fn ($q) => $q->where('visibility', 'public'))
+                ->orderBy('created_at', 'desc')
+                ->limit(8)
+                ->get(),
             'announcements' => Announcement::published()
                 ->whereNull('campus_id')
                 ->latest('published_at')

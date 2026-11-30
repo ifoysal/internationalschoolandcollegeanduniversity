@@ -16,8 +16,8 @@
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
 | 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules, refunds workflow, cash/bank registers + reconciliation done; expense categories admin, online gateways pending |
 | 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
-| 9 | Library, transport, hostel, inventory | 🟡 Library + transport + hostel modules done (catalog/circulation/fines, vehicles/drivers/routes/stops/allocations, hostels/buildings/rooms/beds/allocations/visitors/attendance/complaints); inventory pending |
-| 10 | Communication, documents, notifications | ⬜ Not started |
+| 9 | Library, transport, hostel, inventory | ✅ All four modules done: library (catalog/circulation/fines), transport (vehicles/drivers/routes/stops/allocations), hostel (buildings/rooms/beds/allocations/visitors/attendance/complaints), inventory (items/stock ledger, assets, suppliers, PR→PO→GRN procurement) |
+| 10 | Communication, documents, notifications | 🟡 Notices+recipients, notification templates/logs, issued documents w/ verify, internal messaging inbox done; SMS/email/push adapters + events pending |
 | 11 | Reports & analytics | ⬜ Not started |
 | 12 | Security, UAT, deployment | ⬜ Not started |
 
@@ -357,6 +357,46 @@
   log+checkout, per-date attendance grid over active allocations,
   complaint lifecycle open→in_progress→resolved/closed).
   Inventory sub-module still pending. **237/237 tests pass.**
+- Phase 9 inventory module: migration `000187_create_inventory_tables`
+  (16 tables — asset_categories self-nesting, assets w/ unique asset_no
+  + price/warranty/condition, asset_assignments staff-or-student,
+  asset_maintenance log, suppliers, purchase_requests w/ JSON lines +
+  approve/reject, purchase_orders w/ unique po_no + items, goods_receipts
+  w/ JSON lines, inventory_items w/ unique item_no + min_stock +
+  unit_cost_poisha, inventory_stocks per item/campus/location,
+  stock_movements signed ledger, stock_issues + stock_returns,
+  stock_adjustments); 15 models + `StockService` (stock row +
+  movement written atomically); permissions `inventory.view/manage/
+  purchase`; admin UI: `/admin/inventory-items` (catalog + stock levels
+  + low-stock alerts + inline adjust/issue/return actions + open-issue
+  returns), `/admin/assets` (CRUD + categories manager + per-asset
+  assignment/return + maintenance log), `/admin/suppliers`,
+  `/admin/purchase-requests` (multi-line PR + approve/reject),
+  `/admin/purchase-orders` (draft→sent→partial/received lifecycle,
+  dynamic line items, receive posts goods receipt + stock-in movements
+  for linked inventory items), `/admin/goods-receipts`. All
+  audit-logged; money via `Money` poisha helpers. **248/248 tests pass.**
+
+- Phase 10 communication slice (parallel session + this session):
+  notices lifecycle (draft→published→archived) with audience fanout
+  into `notice_recipients` + read tracking; notification templates
+  (channel/locale-keyed subject+body, status) and `notification_logs`
+  delivery log (channel/recipient/status/error/sent_at — covers
+  in-app/SMS/email/push channels in one table, so separate
+  `sms_logs`/`email_logs`/`push_subscriptions` tables were not added);
+  issued documents with templates, issue/verify/revoke and public
+  token-verify route `/verify-document/{token}`; CMS document library.
+  **Internal messaging** (`message_threads`/`messages`/
+  `message_participants` schema existed unused — now wired):
+  `MessagingController` + `/admin/inbox` (thread list w/ unread
+  badges, new-thread composer, thread view, reply; participant-only
+  authorization, cross-institution 404); permissions
+  `messaging.view`/`messaging.send`; new "Communication" nav group
+  (internal messages + notices + notifications links); EN+BN
+  `portal.messaging.*` strings. Tests: `AdminCommunicationTest` +
+  `AdminMessagingTest` (6 tests). **258/258 tests pass.**
+  Remaining Phase 10 gaps: SMS/email/push provider adapters behind
+  `notification_logs` channels, `events`/`event_registrations`.
 
 ## Known limitations / next tasks
 

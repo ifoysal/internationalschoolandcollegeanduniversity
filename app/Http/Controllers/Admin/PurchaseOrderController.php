@@ -40,7 +40,10 @@ class PurchaseOrderController extends Controller
 
     public function create(): View
     {
-        return view('admin.purchase-orders.form', $this->formData(null));
+        $data = $this->formData(null);
+        $data['selectedRequestId'] = request('pr');
+
+        return view('admin.purchase-orders.form', $data);
     }
 
     public function store(Request $request): RedirectResponse
@@ -245,6 +248,7 @@ class PurchaseOrderController extends Controller
             'campuses' => Campus::where('status', 'active')->orderBy('name_en')->get(['id', 'name_en']),
             'items' => InventoryItem::where('status', 'active')->orderBy('item_no')->get(['id', 'item_no', 'name_en', 'unit']),
             'approvedRequests' => PurchaseRequest::where('status', 'approved')->latest()->get(),
+            'selectedRequestId' => null,
         ];
     }
 

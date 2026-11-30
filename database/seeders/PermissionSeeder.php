@@ -132,6 +132,17 @@ class PermissionSeeder extends Seeder
         ['hostel.manage', 'hostel', 'Manage hostels, buildings, rooms and beds'],
         ['hostel.allocate', 'hostel', 'Allocate students to hostel beds'],
         ['hostel.services', 'hostel', 'Manage hostel visitors, attendance and complaints'],
+        // Communication & documents (Phase 10)
+        ['notices.view', 'communication', 'View internal notices and messages'],
+        ['notices.manage', 'communication', 'Create, publish and manage notices'],
+        ['notifications.view', 'communication', 'View notification templates and logs'],
+        ['notifications.manage', 'communication', 'Manage notification templates'],
+        ['documents.view', 'documents', 'View issued documents'],
+        ['documents.manage', 'documents', 'Issue, revoke and manage documents and templates'],
+        ['messaging.view', 'communication', 'View internal message threads'],
+        ['messaging.send', 'communication', 'Start threads and reply to internal messages'],
+        ['events.view', 'communication', 'View internal events and registrations'],
+        ['events.manage', 'communication', 'Create, publish and manage internal events and registrations'],
         // Inventory (Phase 9)
         ['inventory.view', 'inventory', 'View inventory items, stock, assets and purchases'],
         ['inventory.manage', 'inventory', 'Manage inventory items, stock movements, suppliers and assets'],

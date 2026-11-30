@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AssetMaintenance extends UlidModel
 {
+    protected $table = 'asset_maintenance';
+
     protected $guarded = [];
 
     protected $casts = [

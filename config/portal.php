@@ -233,6 +233,11 @@ return [
                     ['label' => 'portal.nav.galleries', 'route' => 'admin.galleries.index', 'permission' => 'website.manage', 'icon' => 'images', 'match' => 'admin.galleries.*'],
                     ['label' => 'portal.nav.visit_requests', 'route' => 'admin.visit-requests.index', 'permission' => 'website.visits.manage', 'icon' => 'calendar2-check', 'match' => 'admin.visit-requests.*'],
                 ]],
+                ['key' => 'portal.nav.communication', 'items' => [
+                    ['label' => 'portal.nav.internal_messages', 'route' => 'admin.inbox.index', 'permission' => 'messaging.view', 'icon' => 'chat-dots', 'match' => 'admin.inbox.*'],
+                    ['label' => 'portal.nav.notices', 'route' => 'admin.notices.index', 'permission' => 'notices.view', 'icon' => 'megaphone', 'match' => 'admin.notices.*'],
+                    ['label' => 'portal.nav.notifications', 'route' => 'admin.notifications.index', 'permission' => 'notifications.view', 'icon' => 'bell', 'match' => 'admin.notifications.*'],
+                ]],
             ],
         ],
 
