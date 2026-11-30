@@ -224,6 +224,86 @@ class AdminAcademicTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_grading_scale_version_rules_sync(): void
+    {
+        $admin = $this->userWithPermissions(['curricula.manage']);
+
+        $this->actingAs($admin)->post('/admin/grading-scales', [
+            'name' => 'NCTB 5-point',
+        ])->assertRedirect(route('admin.grading-scales.index'));
+        $scale = \App\Models\GradingScale::firstOrFail();
+
+        $this->actingAs($admin)->post("/admin/grading-scales/{$scale->id}/versions", [
+            'version' => '2026', 'effective_from' => '2026-01-01',
+            'rules' => [
+                ['min_percent' => 80, 'max_percent' => 100, 'letter' => 'A+', 'grade_point' => 5.00],
+                ['min_percent' => 0, 'max_percent' => 32, 'letter' => 'F'],
+            ],
+        ])->assertRedirect(route('admin.grading-scales.show', $scale));
+
+        $version = $scale->versions()->firstOrFail();
+        $this->assertSame(2, $version->rules()->count());
+
+        // Overlapping/invalid rule rejected: max < min.
+        $this->actingAs($admin)->put("/admin/grading-scales/{$scale->id}/versions/{$version->id}", [
+            'version' => '2026',
+            'rules' => [
+                ['min_percent' => 50, 'max_percent' => 40, 'letter' => 'X'],
+            ],
+        ])->assertSessionHasErrors();
+    }
+
+    public function test_assessment_scheme_components_sync(): void
+    {
+        $admin = $this->userWithPermissions(['curricula.manage']);
+        $curriculum = \App\Models\Curriculum::create(['code' => 'c2', 'name_en' => 'C2']);
+        $version = \App\Models\CurriculumVersion::create(['curriculum_id' => $curriculum->id, 'version' => '1']);
+
+        $this->actingAs($admin)->post('/admin/assessment-schemes', [
+            'curriculum_version_id' => $version->id, 'name' => 'Standard',
+            'components' => [
+                ['name' => 'Final exam', 'type' => 'exam', 'max_marks' => 100, 'pass_marks' => 33, 'weight' => 70],
+                ['name' => 'Class test', 'type' => 'quiz', 'max_marks' => 20, 'weight' => 30],
+            ],
+        ])->assertRedirect(route('admin.assessment-schemes.index'));
+
+        $scheme = \App\Models\AssessmentScheme::firstOrFail();
+        $this->assertSame(2, $scheme->components()->count());
+        $this->assertDatabaseHas('assessment_components', ['name' => 'Final exam', 'type' => 'exam']);
+    }
+
+    public function test_promotion_and_graduation_policy_store(): void
+    {
+        $manager = $this->userWithPermissions(['programs.manage'], $this->campusA->id);
+        $level = \App\Models\EducationLevel::create(['code' => 'deg', 'name_en' => 'Degree', 'category' => 'higher']);
+        $program = \App\Models\Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'BBA', 'name_en' => 'BBA', 'status' => 'active',
+        ]);
+
+        $this->actingAs($manager)->post('/admin/policies/promotion', [
+            'program_id' => $program->id, 'name' => 'Std promotion',
+            'min_attendance_pct' => 75, 'min_gpa' => 2.00,
+        ])->assertRedirect(route('admin.policies.index'));
+
+        $this->actingAs($manager)->post('/admin/policies/graduation', [
+            'program_id' => $program->id, 'name' => 'Degree req',
+            'min_cgpa' => 2.50, 'min_credits' => 120,
+        ])->assertRedirect(route('admin.policies.index'));
+
+        $this->assertDatabaseHas('promotion_policies', ['program_id' => $program->id, 'name' => 'Std promotion']);
+        $this->assertDatabaseHas('graduation_policies', ['program_id' => $program->id, 'min_cgpa' => 2.50]);
+
+        // Program in out-of-scope campus rejected.
+        $programB = \App\Models\Program::create([
+            'campus_id' => $this->campusB->id, 'education_level_id' => $level->id,
+            'code' => 'BBA2', 'name_en' => 'BBA2', 'status' => 'active',
+        ]);
+        $this->actingAs($manager)->post('/admin/policies/promotion', [
+            'program_id' => $programB->id, 'name' => 'X',
+        ])->assertForbidden();
+    }
+
     public function test_department_rejects_faculty_from_other_campus(): void
     {
         $facultyB = Faculty::create(['campus_id' => $this->campusB->id, 'code' => 'F', 'name_en' => 'F']);

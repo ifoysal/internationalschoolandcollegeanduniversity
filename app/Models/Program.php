@@ -36,4 +36,14 @@ class Program extends UlidModel
     {
         return $this->belongsTo(CurriculumVersion::class);
     }
+
+    public function promotionPolicies(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PromotionPolicy::class);
+    }
+
+    public function graduationPolicies(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GraduationPolicy::class);
+    }
 }

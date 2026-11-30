@@ -12,4 +12,14 @@ class GradingScaleVersion extends UlidModel
     {
         return ['effective_from' => 'date', 'effective_to' => 'date'];
     }
+
+    public function scale(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(GradingScale::class, "grading_scale_id");
+    }
+
+    public function rules(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GradingScaleRule::class, "version_id");
+    }
 }

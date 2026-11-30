@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Http\Controllers\Public;
+
+use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\Campus;
+use App\Models\ContactMessage;
+use App\Models\EducationLevel;
+use App\Models\Institution;
+use App\Models\Program;
+use App\Models\Subject;
+use App\Models\AcademicCalendarEvent;
+use App\Http\Requests\Public\ContactMessageRequest;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+
+class SiteController extends Controller
+{
+    public function home(): View
+    {
+        $institution = Institution::first();
+
+        return view('public.home', [
+            'institution' => $institution,
+            'campuses' => Campus::where('status', 'active')->withCount('programs')->get(),
+            'stats' => [
+                'campuses' => Campus::where('status', 'active')->count(),
+                'programs' => Program::where('status', 'active')->count(),
+                'subjects' => Subject::where('status', 'active')->count(),
+                'levels' => EducationLevel::count(),
+            ],
+            'announcements' => Announcement::published()
+                ->whereNull('campus_id')
+                ->latest('published_at')
+                ->limit(5)
+                ->get(),
+            'events' => AcademicCalendarEvent::where('starts_on', '>=', now()->startOfMonth())
+                ->orderBy('starts_on')
+                ->limit(6)
+                ->get(),
+            'programs' => Program::where('status', 'active')
+                ->with('educationLevel')
+                ->orderBy('name_en')
+                ->limit(8)
+                ->get(),
+        ]);
+    }
+
+    public function about(): View
+    {
+        $institution = Institution::first();
+
+        return view('public.about', [
+            'institution' => $institution,
+            'campuses' => Campus::where('status', 'active')->get(),
+            'levels' => EducationLevel::orderBy('code')->get(),
+        ]);
+    }
+
+    public function contact(): View
+    {
+        return view('public.contact', [
+            'institution' => Institution::first(),
+            'campuses' => Campus::where('status', 'active')->get(),
+        ]);
+    }
+
+    public function contactStore(ContactMessageRequest $request): RedirectResponse
+    {
+        $institution = Institution::first();
+
+        ContactMessage::create($request->validated() + [
+            'institution_id' => $institution?->id,
+        ]);
+
+        return redirect()->route('public.contact')
+            ->with('status', 'Thank you! Your message has been received. We will get back to you soon.');
+    }
+}

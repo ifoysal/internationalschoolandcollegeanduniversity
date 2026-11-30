@@ -12,4 +12,14 @@ class GradingScale extends UlidModel
     {
         return [];
     }
+
+    public function versions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(GradingScaleVersion::class);
+    }
+
+    public function curriculumVersion(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(CurriculumVersion::class);
+    }
 }

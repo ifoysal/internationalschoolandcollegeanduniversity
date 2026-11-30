@@ -51,6 +51,11 @@ class PermissionSeeder extends Seeder
         ['curricula.view', 'academic', 'View curricula and grading scales'],
         ['curricula.manage', 'academic', 'Manage curricula, versions, grading scales'],
         ['academic.report', 'academic', 'View academic reports'],
+        // Public website & CMS (Phase 2)
+        ['announcements.view', 'website', 'View announcements'],
+        ['announcements.manage', 'website', 'Manage announcements'],
+        ['messages.view', 'website', 'View contact messages'],
+        ['messages.manage', 'website', 'Manage contact messages'],
     ];
 
     public function run(): void

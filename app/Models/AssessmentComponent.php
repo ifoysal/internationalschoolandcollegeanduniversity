@@ -12,4 +12,9 @@ class AssessmentComponent extends UlidModel
     {
         return ['max_marks' => 'decimal:2', 'pass_marks' => 'decimal:2', 'weight' => 'decimal:2'];
     }
+
+    public function scheme(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AssessmentScheme::class, "scheme_id");
+    }
 }

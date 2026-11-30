@@ -12,4 +12,9 @@ class GradingScaleRule extends UlidModel
     {
         return ['min_percent' => 'decimal:2', 'max_percent' => 'decimal:2', 'grade_point' => 'decimal:2'];
     }
+
+    public function version(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(GradingScaleVersion::class, "version_id");
+    }
 }

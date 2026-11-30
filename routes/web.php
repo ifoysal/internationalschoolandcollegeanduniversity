@@ -1,11 +1,16 @@
 <?php
 
 use App\Http\Controllers\Admin\AcademicYearController;
+use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\AssessmentSchemeController;
 use App\Http\Controllers\Admin\BuildingController;
 use App\Http\Controllers\Admin\CampusController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\FacultyController;
+use App\Http\Controllers\Admin\GradingScaleController;
+use App\Http\Controllers\Admin\MessageController;
+use App\Http\Controllers\Admin\PolicyController;
 use App\Http\Controllers\Admin\ProgramController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
@@ -16,11 +21,24 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Public\AnnouncementController as PublicAnnouncementController;
+use App\Http\Controllers\Public\CampusController as PublicCampusController;
+use App\Http\Controllers\Public\ProgramController as PublicProgramController;
+use App\Http\Controllers\Public\SiteController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// ---------- Public website (no auth required) ----------
+Route::get('/', [SiteController::class, 'home'])->name('public.home');
+Route::get('/about', [SiteController::class, 'about'])->name('public.about');
+Route::get('/programs', [PublicProgramController::class, 'index'])->name('public.programs.index');
+Route::get('/programs/{program}', [PublicProgramController::class, 'show'])->name('public.programs.show');
+Route::get('/campuses', [PublicCampusController::class, 'index'])->name('public.campuses.index');
+Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('public.announcements.index');
+Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('public.announcements.show');
+Route::get('/contact', [SiteController::class, 'contact'])->name('public.contact');
+Route::post('/contact', [SiteController::class, 'contactStore'])
+    ->middleware('throttle:10,1')
+    ->name('public.contact.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])
@@ -161,6 +179,36 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::delete('/curricula/{version}/subjects/{mapping}', [CurriculumController::class, 'destroySubject'])->name('curricula.subjects.destroy');
         });
 
+        Route::middleware('permission:curricula.manage')->group(function () {
+            Route::get('/grading-scales/create', [GradingScaleController::class, 'create'])->name('grading-scales.create');
+            Route::get('/grading-scales/{scale}/edit', [GradingScaleController::class, 'edit'])->name('grading-scales.edit');
+        });
+
+        Route::middleware('permission:curricula.view')->group(function () {
+            Route::get('/grading-scales', [GradingScaleController::class, 'index'])->name('grading-scales.index');
+            Route::get('/grading-scales/{scale}', [GradingScaleController::class, 'show'])->name('grading-scales.show');
+            Route::get('/grading-scales/{scale}/versions/{version}/edit', [GradingScaleController::class, 'editVersion'])->name('grading-scales.versions.edit');
+            Route::get('/assessment-schemes', [AssessmentSchemeController::class, 'index'])->name('assessment-schemes.index');
+            Route::get('/assessment-schemes/create', [AssessmentSchemeController::class, 'create'])->name('assessment-schemes.create');
+            Route::get('/assessment-schemes/{scheme}/edit', [AssessmentSchemeController::class, 'edit'])->name('assessment-schemes.edit');
+        });
+        Route::middleware('permission:curricula.manage')->group(function () {
+            Route::post('/grading-scales', [GradingScaleController::class, 'store'])->name('grading-scales.store');
+            Route::put('/grading-scales/{scale}', [GradingScaleController::class, 'update'])->name('grading-scales.update');
+            Route::post('/grading-scales/{scale}/versions', [GradingScaleController::class, 'storeVersion'])->name('grading-scales.versions.store');
+            Route::put('/grading-scales/{scale}/versions/{version}', [GradingScaleController::class, 'updateVersion'])->name('grading-scales.versions.update');
+            Route::post('/assessment-schemes', [AssessmentSchemeController::class, 'store'])->name('assessment-schemes.store');
+            Route::put('/assessment-schemes/{scheme}', [AssessmentSchemeController::class, 'update'])->name('assessment-schemes.update');
+        });
+
+        Route::middleware('permission:programs.view')->group(function () {
+            Route::get('/policies', [PolicyController::class, 'index'])->name('policies.index');
+            Route::get('/policies/{kind}/create', [PolicyController::class, 'create'])->name('policies.create');
+        });
+        Route::middleware('permission:programs.manage')->group(function () {
+            Route::post('/policies/{kind}', [PolicyController::class, 'store'])->name('policies.store');
+        });
+
         Route::middleware('permission:subjects.view')->group(function () {
             Route::get('/subjects', [SubjectController::class, 'index'])->name('subjects.index');
         });
@@ -169,6 +217,25 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             Route::post('/subjects', [SubjectController::class, 'store'])->name('subjects.store');
             Route::get('/subjects/{subject}/edit', [SubjectController::class, 'edit'])->name('subjects.edit');
             Route::put('/subjects/{subject}', [SubjectController::class, 'update'])->name('subjects.update');
+        });
+
+        // Website CMS: announcements & contact messages.
+        Route::middleware('permission:announcements.view')->group(function () {
+            Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+        });
+        Route::middleware('permission:announcements.manage')->group(function () {
+            Route::get('/announcements/create', [AnnouncementController::class, 'create'])->name('announcements.create');
+            Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
+            Route::get('/announcements/{announcement}/edit', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+            Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
+            Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+        });
+
+        Route::middleware('permission:messages.view')->group(function () {
+            Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+        });
+        Route::middleware('permission:messages.manage')->group(function () {
+            Route::put('/messages/{message}', [MessageController::class, 'update'])->name('messages.update');
         });
     });
 });

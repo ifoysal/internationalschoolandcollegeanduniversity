@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
-| 2 | Public website & CMS | ⬜ Not started |
+| 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | 🟡 Schema + models + seeders done; admin CRUD for years/faculties/departments/programs/classes/sections/subjects/shifts done; curriculum subject mapping done; assessment schemes, grading scales, promotion policies UI pending |
 | 4 | Admission & SIS | ⬜ Not started |
 | 5 | Teacher & parent portals | ⬜ Not started |
