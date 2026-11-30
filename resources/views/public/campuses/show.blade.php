@@ -1,6 +1,9 @@
 @extends('layouts.public')
 
 @section('title', $campus->name_en.' — '.($institution?->name_en ?? config('app.name')))
+@if ($campus->coverImage)
+@section('og_image', route('public.media.show', $campus->coverImage))
+@endif
 
 @push('jsonld')
 <script type="application/ld+json">{!! json_encode([
@@ -15,6 +18,13 @@
     'telephone' => $campus->phone,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
+
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => __('site.detail.campuses'), 'url' => route('public.campuses.index')],
+    ['name' => $campus->name_en],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
 
 @section('content')
 @php $coverUrl = $campus->coverImage ? route('public.media.show', $campus->coverImage) : null; @endphp

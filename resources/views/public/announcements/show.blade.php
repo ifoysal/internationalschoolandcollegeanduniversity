@@ -19,6 +19,14 @@
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
+@section('og_type', 'article')
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => __('site.detail.notices'), 'url' => route('public.announcements.index')],
+    ['name' => $title],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
+
 @section('content')
 <section class="site-page-hero">
     <div class="container">

@@ -4,6 +4,16 @@
 @if ($seoDesc)
 @section('meta_description', $seoDesc)
 @endif
+@if ($page->coverImage)
+@section('og_image', route('public.media.show', $page->coverImage))
+@endif
+
+@section('og_type', 'article')
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => $title],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
 
 @section('content')
 <section class="site-page-hero">

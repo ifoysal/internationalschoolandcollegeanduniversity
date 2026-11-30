@@ -198,7 +198,7 @@ class RoleSeeder extends Seeder
             'permissions' => [
                 'campus.view', 'users.view', 'students.view', 'files.view', 'files.upload',
                 'fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
-                'payments.view', 'payments.manage',
+                'payments.view', 'payments.manage', 'accounts.view',
             ],
         ],
         'accountant' => [
@@ -207,7 +207,7 @@ class RoleSeeder extends Seeder
             'permissions' => [
                 'campus.view', 'students.view', 'files.view', 'files.upload',
                 'fees.view', 'invoices.view', 'invoices.manage',
-                'payments.view', 'payments.manage',
+                'payments.view', 'payments.manage', 'accounts.view',
             ],
         ],
         'cashier' => [
@@ -225,6 +225,7 @@ class RoleSeeder extends Seeder
                 'campus.view', 'audit.view', 'students.view', 'files.view', 'files.upload',
                 'fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
                 'payments.view', 'payments.manage', 'payments.refund',
+                'accounts.view', 'accounts.manage',
             ],
         ],
         'hr_manager' => [
@@ -233,6 +234,7 @@ class RoleSeeder extends Seeder
             'permissions' => [
                 'campus.view', 'users.view', 'employees.view', 'employees.manage',
                 'leave.view', 'leave.manage', 'leave.approve', 'attendance.view',
+                'payroll.view', 'payroll.manage',
                 'files.view', 'files.upload',
             ],
         ],
@@ -241,7 +243,7 @@ class RoleSeeder extends Seeder
             'name_bn' => 'মানবসম্পদ কর্মকর্তা',
             'permissions' => [
                 'campus.view', 'employees.view', 'leave.view',
-                'attendance.view', 'files.view', 'files.upload',
+                'attendance.view', 'payroll.view', 'files.view', 'files.upload',
             ],
         ],
         'payroll_officer' => [
@@ -249,6 +251,7 @@ class RoleSeeder extends Seeder
             'name_bn' => 'বেতন কর্মকর্তা',
             'permissions' => [
                 'campus.view', 'employees.view', 'leave.view',
+                'payroll.view', 'payroll.manage',
                 'files.view', 'files.upload',
             ],
         ],

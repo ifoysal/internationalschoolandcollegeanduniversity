@@ -16,6 +16,13 @@
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => __('site.detail.programs'), 'url' => route('public.programs.index')],
+    ['name' => $program->name_en],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
+
 @section('content')
 <section class="site-page-hero">
     <div class="container">

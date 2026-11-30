@@ -2,6 +2,16 @@
 
 @section('title', ($gallery->title_bn && app()->getLocale() === 'bn' ? $gallery->title_bn : $gallery->title_en).' — '.($institution?->name_en ?? config('app.name')))
 @section('meta_description', Str::limit(strip_tags($gallery->description_en ?? ''), 155))
+@if ($gallery->coverImage)
+@section('og_image', route('public.media.show', $gallery->coverImage))
+@endif
+
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => __('site.detail.gallery'), 'url' => route('public.gallery.index')],
+    ['name' => app()->getLocale() === 'bn' && $gallery->title_bn ? $gallery->title_bn : $gallery->title_en],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
 
 @section('content')
 <section class="site-page-hero">

@@ -287,6 +287,110 @@ class AdminFinanceTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_journals_and_reports_render(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage',
+                'payments.view', 'payments.manage', 'accounts.view'],
+            $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-RPT');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id,
+            'method_id' => PaymentMethod::where('key', 'cash')->firstOrFail()->id,
+            'amount' => '1200.00',
+        ]);
+
+        $this->actingAs($admin)->get('/admin/journals')->assertOk();
+        $entry = JournalEntry::firstOrFail();
+        $this->actingAs($admin)->get("/admin/journals/{$entry->id}")->assertOk();
+        $this->actingAs($admin)->get('/admin/reports/trial-balance')->assertOk();
+        $this->actingAs($admin)->get('/admin/reports/ledger?account=1000')->assertOk();
+        $this->actingAs($admin)->get('/admin/reports/cashbook')->assertOk();
+
+        // Trial balance totals balance.
+        $response = $this->actingAs($admin)->get('/admin/reports/trial-balance');
+        $response->assertSee('Balanced');
+    }
+
+    public function test_reports_require_accounts_permission(): void
+    {
+        $finance = $this->userWithPermissions(['fees.view', 'invoices.view', 'payments.view'], $this->campusA->id);
+
+        $this->actingAs($finance)->get('/admin/journals')->assertForbidden();
+        $this->actingAs($finance)->get('/admin/reports/trial-balance')->assertForbidden();
+    }
+
+    public function test_payroll_run_calculate_approve_pay(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['payroll.view', 'payroll.manage', 'accounts.view'], $this->campusA->id
+        );
+        $this->seed(FinanceSeeder::class);
+
+        // Employee with salary structure + assignment covering the period.
+        $employee = \App\Models\Employee::create([
+            'campus_id' => $this->campusA->id, 'employee_no' => 'E-1', 'status' => 'active',
+        ]);
+        $structure = \App\Models\SalaryStructure::create([
+            'campus_id' => $this->campusA->id, 'code' => 'SS1', 'name_en' => 'Standard', 'status' => 'active',
+        ]);
+        $structure->components()->create([
+            'code' => 'HOUSE', 'name_en' => 'House Rent', 'type' => 'earning',
+            'calc_method' => 'percent_of_basic', 'percent_bp' => 5000, 'is_taxable' => true,
+        ]);
+        $structure->components()->create([
+            'code' => 'TAX', 'name_en' => 'Tax', 'type' => 'deduction',
+            'calc_method' => 'fixed', 'amount_poisha' => 10000, 'is_taxable' => true,
+        ]);
+        \App\Models\EmployeeSalaryAssignment::create([
+            'employee_id' => $employee->id, 'structure_id' => $structure->id,
+            'base_poisha' => 300000, 'effective_from' => '2026-01-01',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/payroll/periods', [
+            'name' => '2026-01', 'kind' => 'monthly', 'starts_on' => '2026-01-01', 'ends_on' => '2026-01-31',
+        ])->assertRedirect(route('admin.payroll.index'));
+        $period = \App\Models\PayrollPeriod::firstOrFail();
+
+        $this->actingAs($admin)->post("/admin/payroll/periods/{$period->id}/generate", [
+            'campus_id' => $this->campusA->id,
+        ])->assertRedirect();
+
+        $run = \App\Models\PayrollRun::firstOrFail();
+        $this->assertSame('draft', $run->status);
+        $item = $run->items()->with('components')->firstOrFail();
+        // gross = 3000 basic + 1500 house rent (50% of basic) = 4500 BDT
+        $this->assertSame(450000, (int) $item->gross_poisha);
+        $this->assertSame(10000, (int) $item->deduction_poisha);
+        $this->assertSame(440000, (int) $item->net_poisha);
+
+        $this->actingAs($admin)->get("/admin/payroll/{$run->id}")->assertOk();
+        $this->actingAs($admin)->post("/admin/payroll/{$run->id}/approve")->assertRedirect();
+        $this->assertSame('approved', $run->fresh()->status);
+
+        $method = PaymentMethod::where('key', 'bank_transfer')->firstOrFail();
+        $this->actingAs($admin)->post("/admin/payroll/{$run->id}/pay", [
+            'method_id' => $method->id, 'paid_on' => '2026-02-05',
+        ])->assertRedirect();
+
+        $this->assertSame('paid', $run->fresh()->status);
+        $this->assertSame('paid', $item->fresh()->status);
+        $this->assertDatabaseHas('salary_payments', ['payroll_item_id' => $item->id]);
+        $this->assertDatabaseHas('journal_entries', ['source_type' => 'payroll_run', 'source_id' => $run->id]);
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

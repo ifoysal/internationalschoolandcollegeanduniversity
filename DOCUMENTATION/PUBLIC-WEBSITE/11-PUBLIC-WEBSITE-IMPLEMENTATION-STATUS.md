@@ -252,3 +252,15 @@ list is the migration plan, not current schema.
   `siteCampus` once per render (was up to 3 duplicate queries);
   homepage reuses the campuses collection for stats and fetches
   home_top + home_hero banners in one query. Warm homepage hit: ~18 queries.
+- **CMS menu coverage completed** — `footer` and `mobile` menu locations
+  now actually render: footer quick-links column uses the CMS footer
+  menu when present (static fallback kept); mobile offcanvas uses the
+  `mobile` menu, falling back to header nav.
+- **Per-page og:image** — detail views emit `og:image`/`twitter:image`
+  from their cover image (CMS pages, events, galleries, campuses) via a
+  new `og_image` section; layout falls back to the institution logo.
+  `og:type` is now section-overridable (`article` on announcements/pages).
+- **SEO correctness** — removed invalid `hreflang` alternates (locale is
+  session-based; `/locale/{locale}` is a redirect, not a crawlable URL).
+- **BreadcrumbList JSON-LD** — shared `public.partials.breadcrumb-jsonld`
+  on program/campus/announcement/page/event/gallery detail pages.

@@ -8,4 +8,6 @@ class PayrollItemComponent extends UlidModel
 
     protected $guarded = [];
 
+    public function component(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(SalaryComponent::class, 'component_id'); }
+
 }

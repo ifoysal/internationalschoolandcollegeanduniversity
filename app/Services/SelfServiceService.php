@@ -214,6 +214,18 @@ class SelfServiceService
             ->orderBy('code')
             ->get(['id', 'code', 'name_en']);
 
-        return ['employee' => $employee, 'assignments' => $assignments, 'leaveTypes' => $leaveTypes];
+        $payslips = \App\Models\PayrollItem::query()
+            ->where('employee_id', $employee->id)
+            ->whereIn('status', ['approved', 'paid'])
+            ->with([
+                'run.period:id,name',
+                'components.component:id,name_en',
+                'salaryPayments.method:id,name_en',
+            ])
+            ->latest()
+            ->limit(12)
+            ->get();
+
+        return ['employee' => $employee, 'assignments' => $assignments, 'leaveTypes' => $leaveTypes, 'payslips' => $payslips];
     }
 }

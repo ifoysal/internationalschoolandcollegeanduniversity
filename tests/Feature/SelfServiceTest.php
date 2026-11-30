@@ -424,6 +424,62 @@ class SelfServiceTest extends TestCase
         $response->assertDontSee('RCP-PENDING');
     }
 
+    public function test_employee_sees_approved_payslips(): void
+    {
+        $user = $this->makeUser('staff');
+        $employee = Employee::create([
+            'user_id' => $user->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-P1', 'status' => 'active',
+        ]);
+
+        $period = \App\Models\PayrollPeriod::create([
+            'institution_id' => $this->institution->id, 'name' => 'March 2026',
+            'kind' => 'monthly', 'starts_on' => '2026-03-01', 'ends_on' => '2026-03-31',
+            'status' => 'closed',
+        ]);
+        $run = \App\Models\PayrollRun::create([
+            'period_id' => $period->id, 'campus_id' => $this->campus->id,
+            'status' => 'approved',
+        ]);
+        $item = \App\Models\PayrollItem::create([
+            'run_id' => $run->id, 'employee_id' => $employee->id,
+            'gross_poisha' => 5000000, 'deduction_poisha' => 500000, 'net_poisha' => 4500000,
+            'status' => 'paid',
+        ]);
+        // A 'calculated' (unapproved) item for another employee must stay hidden.
+        $other = Employee::create([
+            'user_id' => $this->makeUser('staff')->id, 'campus_id' => $this->campus->id,
+            'employee_no' => 'EMP-P2', 'status' => 'active',
+        ]);
+        \App\Models\PayrollItem::create([
+            'run_id' => $run->id, 'employee_id' => $other->id,
+            'gross_poisha' => 100, 'deduction_poisha' => 0, 'net_poisha' => 100,
+            'status' => 'calculated',
+        ]);
+        $structure = \App\Models\SalaryStructure::create([
+            'campus_id' => $this->campus->id, 'code' => 'STD', 'name_en' => 'Standard',
+        ]);
+        $component = \App\Models\SalaryComponent::create([
+            'structure_id' => $structure->id, 'code' => 'BASIC', 'name_en' => 'Basic',
+            'type' => 'earning', 'calc_method' => 'fixed', 'amount_poisha' => 5000000,
+        ]);
+        \App\Models\PayrollItemComponent::create([
+            'payroll_item_id' => $item->id, 'component_id' => $component->id,
+            'component_type' => 'earning', 'amount_poisha' => 5000000,
+        ]);
+        \App\Models\SalaryPayment::create([
+            'payroll_item_id' => $item->id, 'paid_on' => '2026-04-05', 'reference' => 'BNK-1',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('March 2026');
+        $response->assertSee('৳45,000.00');
+        $response->assertSee('Basic');
+        $response->assertSee('2026-04-05');
+        $response->assertDontSee('৳1.00');
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');

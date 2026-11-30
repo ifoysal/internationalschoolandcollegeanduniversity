@@ -86,6 +86,7 @@ return [
         'cashier' => 'admin.dashboard',
         'hr_manager' => 'admin.dashboard',
         'hr_officer' => 'admin.dashboard',
+        'payroll_officer' => 'admin.dashboard',
         'teacher' => 'self.dashboard',
         'student' => 'self.dashboard',
         'parent' => 'self.dashboard',
@@ -109,7 +110,7 @@ return [
                 'accounts_admin', 'principal', 'vice_principal', 'vice_chancellor',
                 'director', 'hod', 'academic_admin', 'admission_officer',
                 'admission_manager', 'exam_controller', 'exam_officer', 'result_processor',
-                'finance_controller', 'accountant', 'cashier', 'hr_manager', 'hr_officer',
+                'finance_controller', 'accountant', 'cashier', 'hr_manager', 'hr_officer', 'payroll_officer',
             ],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
@@ -169,6 +170,12 @@ return [
                     ['label' => 'portal.nav.fee_assignments', 'route' => 'admin.fee-assignments.index', 'permission' => 'fees.view', 'icon' => 'person-check', 'match' => 'admin.fee-assignments.*'],
                     ['label' => 'portal.nav.invoices', 'route' => 'admin.invoices.index', 'permission' => 'invoices.view', 'icon' => 'receipt', 'match' => 'admin.invoices.*'],
                     ['label' => 'portal.nav.payments', 'route' => 'admin.payments.index', 'permission' => 'payments.view', 'icon' => 'cash-coin', 'match' => 'admin.payments.*'],
+                    ['label' => 'portal.nav.journals', 'route' => 'admin.journals.index', 'permission' => 'accounts.view', 'icon' => 'journal-text', 'match' => 'admin.journals.*', 'children' => [
+                        ['label' => 'portal.nav.trial_balance', 'route' => 'admin.reports.trial-balance', 'permission' => 'accounts.view', 'match' => 'admin.reports.trial-balance'],
+                        ['label' => 'portal.nav.ledger', 'route' => 'admin.reports.ledger', 'permission' => 'accounts.view', 'match' => 'admin.reports.ledger'],
+                        ['label' => 'portal.nav.cashbook', 'route' => 'admin.reports.cashbook', 'permission' => 'accounts.view', 'match' => 'admin.reports.cashbook'],
+                    ]],
+                    ['label' => 'portal.nav.payroll', 'route' => 'admin.payroll.index', 'permission' => 'payroll.view', 'icon' => 'wallet2', 'match' => 'admin.payroll.*'],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
                     ['label' => 'portal.nav.announcements', 'route' => 'admin.announcements.index', 'permission' => 'announcements.view', 'icon' => 'megaphone', 'match' => 'admin.announcements.*'],

@@ -42,4 +42,5 @@ class Employee extends UlidModel
     {
         return $this->hasMany(TeacherAssignment::class);
     }
+    public function salaryAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeSalaryAssignment::class); }
 }

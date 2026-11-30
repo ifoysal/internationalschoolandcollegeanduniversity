@@ -2,6 +2,9 @@
 
 @section('title', (app()->getLocale() === 'bn' && $event->title_bn ? $event->title_bn : $event->title_en).' — '.($institution?->name_en ?? config('app.name')))
 @section('meta_description', Str::limit(strip_tags($event->description_en ?? ''), 155))
+@if ($event->coverImage)
+@section('og_image', route('public.media.show', $event->coverImage))
+@endif
 
 @push('jsonld')
 <script type="application/ld+json">{!! json_encode(array_filter([
@@ -22,6 +25,13 @@
     'organizer' => ['@type' => 'Organization', 'name' => $institution?->name_en ?? config('app.name'), 'url' => url('/')],
 ], fn ($v) => $v !== null), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
+
+@php $crumbs = [
+    ['name' => __('site.detail.home'), 'url' => route('public.home')],
+    ['name' => __('site.detail.events'), 'url' => route('public.events.index')],
+    ['name' => app()->getLocale() === 'bn' && $event->title_bn ? $event->title_bn : $event->title_en],
+]; @endphp
+@include('public.partials.breadcrumb-jsonld')
 
 @section('content')
 <section class="site-page-hero">

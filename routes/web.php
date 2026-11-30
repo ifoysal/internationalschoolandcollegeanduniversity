@@ -18,8 +18,11 @@ use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\FeeAssignmentController;
 use App\Http\Controllers\Admin\FeeStructureController;
 use App\Http\Controllers\Admin\FeeTypeController;
+use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\JournalController;
 use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
@@ -532,6 +535,24 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         });
         Route::middleware('permission:payments.view')->group(function () {
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        });
+        Route::middleware('permission:accounts.view')->group(function () {
+            Route::get('/journals', [JournalController::class, 'index'])->name('journals.index');
+            Route::get('/journals/{journalEntry}', [JournalController::class, 'show'])->name('journals.show');
+            Route::get('/reports/trial-balance', [FinanceReportController::class, 'trialBalance'])->name('reports.trial-balance');
+            Route::get('/reports/ledger', [FinanceReportController::class, 'ledger'])->name('reports.ledger');
+            Route::get('/reports/cashbook', [FinanceReportController::class, 'cashbook'])->name('reports.cashbook');
+        });
+        Route::middleware('permission:payroll.view')->group(function () {
+            Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+            Route::get('/payroll/{payrollRun}', [PayrollController::class, 'show'])->name('payroll.show');
+        });
+        Route::middleware('permission:payroll.manage')->group(function () {
+            Route::post('/payroll/periods', [PayrollController::class, 'storePeriod'])->name('payroll.periods.store');
+            Route::post('/payroll/periods/{payrollPeriod}/generate', [PayrollController::class, 'generate'])->name('payroll.generate');
+            Route::post('/payroll/{payrollRun}/recalculate', [PayrollController::class, 'recalculate'])->name('payroll.recalculate');
+            Route::post('/payroll/{payrollRun}/approve', [PayrollController::class, 'approve'])->name('payroll.approve');
+            Route::post('/payroll/{payrollRun}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
         });
 
         // Examinations & results (Phase 5). Manage routes register first so

@@ -160,6 +160,32 @@ class AdminCmsTest extends TestCase
         $this->get('/')->assertOk()->assertSee('ভিশন ২০৩০');
     }
 
+    public function test_footer_and_mobile_menus_render_in_layout(): void
+    {
+        $footer = CmsMenu::create([
+            'institution_id' => $this->institution->id,
+            'location' => 'footer', 'name' => 'Footer', 'is_active' => true,
+        ]);
+        CmsMenuItem::create([
+            'menu_id' => $footer->id, 'label_en' => 'Alumni Portal',
+            'link_type' => 'url', 'url' => 'https://example.com/alumni',
+            'is_visible' => true, 'sort_order' => 0,
+        ]);
+        $mobile = CmsMenu::create([
+            'institution_id' => $this->institution->id,
+            'location' => 'mobile', 'name' => 'Mobile', 'is_active' => true,
+        ]);
+        CmsMenuItem::create([
+            'menu_id' => $mobile->id, 'label_en' => 'Mobile Only Link',
+            'link_type' => 'route', 'route_name' => 'public.faqs',
+            'is_visible' => true, 'sort_order' => 0,
+        ]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('Alumni Portal')
+            ->assertSee('Mobile Only Link');
+    }
+
     public function test_menu_item_validation(): void
     {
         $admin = $this->admin();

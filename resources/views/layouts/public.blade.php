@@ -8,20 +8,18 @@
         <meta name="description" content="@yield('meta_description')">
     @endif
     <link rel="canonical" href="@yield('canonical', url()->current())">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:title" content="@yield('title', ($siteName ?? config('app.name')))">
     @hasSection('meta_description')
         <meta property="og:description" content="@yield('meta_description')">
     @endif
     <meta property="og:url" content="{{ url()->current() }}">
-    @php $ogImage = ($institution ?? $siteInstitution)?->logo_url; @endphp
+    @php $ogImage = $__env->yieldContent('og_image') ?: (($institution ?? $siteInstitution)?->logo_url); @endphp
     @if ($ogImage)
         <meta property="og:image" content="{{ $ogImage }}">
         <meta name="twitter:image" content="{{ $ogImage }}">
     @endif
     <meta name="twitter:card" content="summary">
-    <link rel="alternate" hreflang="en" href="{{ url()->current() }}">
-    <link rel="alternate" hreflang="bn" href="{{ route('locale.switch', 'bn') }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     @stack('jsonld')
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
@@ -42,6 +40,9 @@
         $utilityItems = \App\Support\PublicNavigation::utility();
         $cmsNav = \App\Services\PublicMenu::forLocation('header');
         $cmsUtility = \App\Services\PublicMenu::forLocation('utility');
+        $cmsMobile = \App\Services\PublicMenu::forLocation('mobile');
+        $cmsFooter = \App\Services\PublicMenu::forLocation('footer');
+        $mobileNav = $cmsMobile ?? $cmsNav;
     @endphp
 
     {{-- Announcement ticker --}}
@@ -133,8 +134,8 @@
                 </div>
                 <div class="offcanvas-body">
                     <ul class="navbar-nav">
-                        @if ($cmsNav)
-                            @foreach ($cmsNav as $item)
+                        @if ($mobileNav)
+                            @foreach ($mobileNav as $item)
                                 <li class="nav-item">
                                     <a class="nav-link" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
                                     @if ($item['children']->isNotEmpty())
@@ -205,9 +206,18 @@
                 <div class="col-lg-2 col-md-6">
                     <h6 class="fw-bold mb-3">{{ __('site.footer.quick_links') }}</h6>
                     <ul class="list-unstyled small footer-links">
-                        @foreach (\App\Support\PublicNavigation::footerLinks() as $link)
-                            <li><a href="{{ route($link['route']) }}">{{ __("site.{$link['key']}") }}</a></li>
-                        @endforeach
+                        @if ($cmsFooter)
+                            @foreach ($cmsFooter as $item)
+                                <li><a href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a></li>
+                                @foreach ($item['children'] as $child)
+                                    <li class="ps-3"><a href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                @endforeach
+                            @endforeach
+                        @else
+                            @foreach (\App\Support\PublicNavigation::footerLinks() as $link)
+                                <li><a href="{{ route($link['route']) }}">{{ __("site.{$link['key']}") }}</a></li>
+                            @endforeach
+                        @endif
                     </ul>
                 </div>
                 <div class="col-lg-3 col-md-6">
