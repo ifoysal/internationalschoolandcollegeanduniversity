@@ -310,7 +310,7 @@ class StudentController extends Controller
             'user_id' => ['nullable', 'string', 'exists:users,id'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:190'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', \App\Support\Settings::passwordRule($student->institution_id)],
             'full_name_en' => ['nullable', 'string', 'max:190'],
         ]);
 
@@ -340,7 +340,7 @@ class StudentController extends Controller
             'user_id' => ['nullable', 'string', 'exists:users,id'],
             'phone' => ['nullable', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:190'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', \App\Support\Settings::passwordRule($student->institution_id)],
             'full_name_en' => ['nullable', 'string', 'max:190'],
         ]);
 

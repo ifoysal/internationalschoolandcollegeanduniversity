@@ -52,6 +52,9 @@
                     <div class="fw-semibold">
                         @if ($card['attendance_pct'] !== null)
                             {{ $card['attendance_pct'] }}% <span class="text-muted small">({{ $card['attendance_total'] }})</span>
+                            @if ($card['attendance_below_min'] ?? false)
+                                <span class="badge bg-danger-subtle text-danger border">{{ __('portal.self.below_min_attendance') }}</span>
+                            @endif
                         @else
                             —
                         @endif

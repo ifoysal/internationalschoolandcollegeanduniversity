@@ -90,8 +90,8 @@
                         @if(in_array($invoice->status, ['issued', 'partial']) && $invoice->due_date && now()->gt($invoice->due_date))
                             <form method="POST" action="{{ route('admin.invoices.late-fee', $invoice) }}" class="d-flex gap-1">
                                 @csrf
-                                <input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm" placeholder="৳" style="width:100px" required>
-                                <button class="btn btn-sm btn-outline-warning">Add late fee</button>
+                                <input type="number" step="0.01" min="0.01" name="amount" class="form-control form-control-sm" placeholder="৳ (blank = auto)" style="width:130px">
+                                <button class="btn btn-sm btn-outline-warning" title="Leave blank to use the configured late fee %">Add late fee</button>
                             </form>
                         @endif
                     </div>

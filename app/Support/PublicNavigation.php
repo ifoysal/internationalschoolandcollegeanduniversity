@@ -41,6 +41,7 @@ class PublicNavigation
     {
         return [
             ['key' => 'utility.request_info', 'route' => 'public.admissions.inquire'],
+            ['key' => 'utility.portals', 'route' => 'public.access'],
             ['key' => 'utility.staff_login', 'route' => 'login'],
         ];
     }

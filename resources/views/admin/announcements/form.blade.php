@@ -57,6 +57,16 @@
                             </select>
                         </div>
                         <div class="col-md-6">
+                            <label class="form-label">Cover image</label>
+                            <select class="form-select" name="cover_image_id">
+                                <option value="">— None —</option>
+                                @foreach ($media as $m)
+                                    <option value="{{ $m->id }}" @selected(old('cover_image_id', $announcement?->cover_image_id) === $m->id)>{{ $m->original_name ?? $m->path }}</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text">Shown as a thumbnail on the public site.</div>
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label">Title (English) *</label>
                             <input type="text" class="form-control" name="title" value="{{ old('title', $announcement?->title) }}" required maxlength="191">
                         </div>

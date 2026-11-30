@@ -217,6 +217,7 @@ return [
                     ['label' => 'portal.nav.income', 'route' => 'admin.income.index', 'permission' => 'accounts.view', 'icon' => 'graph-up-arrow', 'match' => 'admin.income.*'],
                 ]],
                 ['key' => 'portal.nav.reports', 'items' => [
+                    ['label' => 'portal.nav.analytics', 'route' => 'admin.analytics.index', 'permission' => 'reports.view', 'icon' => 'graph-up', 'match' => 'admin.analytics.*'],
                     ['label' => 'portal.nav.reports_catalog', 'route' => 'admin.reports.index', 'permission' => 'reports.view', 'icon' => 'bar-chart', 'match' => 'admin.reports.*'],
                 ]],
                 ['key' => 'portal.nav.website', 'items' => [
@@ -244,6 +245,7 @@ return [
                 ]],
                 ['key' => 'portal.nav.system', 'items' => [
                     ['label' => 'portal.nav.settings', 'route' => 'admin.settings.index', 'permission' => 'institution.manage', 'icon' => 'gear', 'match' => 'admin.settings.*'],
+                    ['label' => 'portal.nav.webhooks', 'route' => 'admin.webhooks.index', 'permission' => 'integrations.manage', 'icon' => 'broadcast', 'match' => 'admin.webhooks.*'],
                 ]],
             ],
         ],

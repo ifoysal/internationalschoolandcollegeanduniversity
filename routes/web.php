@@ -53,6 +53,9 @@ use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\DriverController;
+use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\FileDownloadController;
+use App\Http\Controllers\Admin\WebhookEndpointController;
 use App\Http\Controllers\Admin\InternalEventController;
 use App\Http\Controllers\Admin\MessagingController;
 use App\Http\Controllers\Admin\NoticeController;
@@ -181,6 +184,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
     // Self-service portal (student / parent / teacher / staff).
     Route::get('/me', [\App\Http\Controllers\SelfService\MeController::class, 'dashboard'])
         ->name('self.dashboard');
+    Route::post('/me/notices/read', [\App\Http\Controllers\SelfService\MeController::class, 'markNoticesRead'])
+        ->name('self.notices.read');
     Route::post('/me/leave', [\App\Http\Controllers\SelfService\MeController::class, 'applyLeave'])
         ->middleware('permission:leave.apply')
         ->name('self.leave.store');
@@ -371,6 +376,7 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/students', [StudentController::class, 'index'])->name('students.index');
             Route::get('/students/{student}', [StudentController::class, 'show'])->name('students.show');
             Route::get('/enrollments', [EnrollmentController::class, 'index'])->name('enrollments.index');
+            Route::get('/student-documents/{document}/download', [FileDownloadController::class, 'studentDocument'])->name('student-documents.download');
         });
         Route::middleware('permission:enrollments.manage')->group(function () {
             Route::get('/enrollments/create', [EnrollmentController::class, 'create'])->name('enrollments.create');
@@ -437,6 +443,7 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         });
         Route::middleware('permission:employees.view')->group(function () {
             Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+            Route::get('/employee-documents/{document}/download', [FileDownloadController::class, 'employeeDocument'])->name('employee-documents.download');
         });
 
         Route::middleware('permission:teaching.manage')->group(function () {
@@ -861,6 +868,17 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/issued-documents/templates', [DocumentController::class, 'storeTemplate'])->name('issued-documents.templates.store');
             Route::post('/issued-documents', [DocumentController::class, 'store'])->name('issued-documents.store');
             Route::post('/issued-documents/{issuedDocument}/revoke', [DocumentController::class, 'revoke'])->name('issued-documents.revoke');
+        });
+        Route::middleware('permission:integrations.manage')->group(function () {
+            Route::get('/webhooks', [WebhookEndpointController::class, 'index'])->name('webhooks.index');
+            Route::get('/webhooks/create', [WebhookEndpointController::class, 'create'])->name('webhooks.create');
+            Route::post('/webhooks', [WebhookEndpointController::class, 'store'])->name('webhooks.store');
+            Route::get('/webhooks/{endpoint}/edit', [WebhookEndpointController::class, 'edit'])->name('webhooks.edit');
+            Route::put('/webhooks/{endpoint}', [WebhookEndpointController::class, 'update'])->name('webhooks.update');
+            Route::delete('/webhooks/{endpoint}', [WebhookEndpointController::class, 'destroy'])->name('webhooks.destroy');
+        });
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
         });
         Route::middleware('permission:reports.view')->group(function () {
             Route::get('/reports/catalog', [ReportController::class, 'index'])->name('reports.index');

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ActivityLog;
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -21,7 +22,7 @@ class Audit
         ?string $campusId = null,
         ?string $reason = null,
     ): AuditLog {
-        return AuditLog::create([
+        $log = AuditLog::create([
             'actor_id' => Auth::id(),
             'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
@@ -33,5 +34,17 @@ class Audit
             'request_id' => request()->headers->get('X-Request-Id') ?? (string) Str::uuid(),
             'ip' => request()->ip(),
         ]);
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'action' => $action,
+            'subject_type' => $subject?->getMorphClass(),
+            'subject_id' => $subject?->getKey(),
+            'description' => $reason,
+            'ip' => request()->ip(),
+            'user_agent' => substr((string) request()->userAgent(), 0, 1000),
+        ]);
+
+        return $log;
     }
 }

@@ -11,7 +11,7 @@ class Announcement extends UlidModel
     use \App\Models\Concerns\HasSlug;
 
     protected $fillable = [
-        'institution_id', 'campus_id', 'academic_year_id', 'type',
+        'institution_id', 'campus_id', 'academic_year_id', 'cover_image_id', 'type',
         'slug', 'title', 'title_bn', 'body', 'body_bn', 'status',
         'published_at', 'created_by'];
 
@@ -33,6 +33,11 @@ class Announcement extends UlidModel
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function coverImage(): BelongsTo
+    {
+        return $this->belongsTo(CmsMedia::class, 'cover_image_id');
     }
 
     public function scopePublished($query)

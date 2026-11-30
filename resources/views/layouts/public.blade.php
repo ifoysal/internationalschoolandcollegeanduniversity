@@ -64,7 +64,7 @@
                 @if ($siteNameBn)<span class="me-2 bn-text">{{ $siteNameBn }}</span>@endif
                 <span>{{ $siteName }}</span>
                 @if ($sitePhone)
-                    <span class="d-none d-md-inline ms-3">&#9742; {{ $sitePhone }}</span>
+                    <a href="tel:{{ preg_replace('/\s+/', '', $sitePhone) }}" class="utility-link d-none d-md-inline ms-3">&#9742; {{ $sitePhone }}</a>
                 @endif
             </div>
             <div class="site-utility-right d-flex align-items-center gap-3">
@@ -88,42 +88,73 @@
     <nav class="navbar navbar-expand-lg site-navbar sticky-top" aria-label="{{ __('site.nav.home') }}">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('public.home') }}">
-                <span class="site-logo" aria-hidden="true">{{ mb_substr($siteName, 0, 1) }}</span>
+                @if ($siteInstitution?->logo_url)
+                    <img src="{{ $siteInstitution->logo_url }}" alt="{{ $siteName }}" class="site-logo-img">
+                @else
+                    <span class="site-logo" aria-hidden="true">{{ mb_substr($siteName, 0, 1) }}</span>
+                @endif
                 <span class="ms-2">
                     <span class="d-block fw-bold lh-1">{{ $siteName }}</span>
                     @if ($siteNameBn)<small class="brand-sub">{{ $siteNameBn }}</small>@endif
                 </span>
             </a>
             @if ($cmsNav)
-                <div class="d-none d-lg-block">
-                    <ul class="navbar-nav">
+                <div class="d-none d-lg-block ms-lg-auto">
+                    <ul class="navbar-nav align-items-lg-center">
                         @foreach ($cmsNav as $item)
+                            @php
+                                $itemPath = $item['url'] ? parse_url($item['url'], PHP_URL_PATH) : null;
+                                $itemActive = $itemPath && $itemPath !== '/' && request()->is(ltrim($itemPath, '/'));
+                            @endphp
                             <li class="nav-item {{ $item['children']->isNotEmpty() ? 'dropdown' : '' }}">
-                                <a class="nav-link" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
                                 @if ($item['children']->isNotEmpty())
+                                    <a class="nav-link dropdown-toggle {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" role="button" data-bs-toggle="dropdown" aria-expanded="false" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
                                     <ul class="dropdown-menu">
+                                        @if ($item['url'] && $item['url'] !== '#')
+                                            <li><a class="dropdown-item {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                        @endif
                                         @foreach ($item['children'] as $child)
-                                            <li><a class="dropdown-item" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                            @php $childPath = $child['url'] ? parse_url($child['url'], PHP_URL_PATH) : null; @endphp
+                                            <li><a class="dropdown-item {{ $childPath && request()->is(ltrim($childPath, '/')) ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
                                         @endforeach
                                     </ul>
+                                @else
+                                    <a class="nav-link {{ $itemActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
                                 @endif
                             </li>
                         @endforeach
                     </ul>
                 </div>
             @else
-                <div class="d-none d-lg-block">
-                    <ul class="navbar-nav">
+                <div class="d-none d-lg-block ms-lg-auto">
+                    <ul class="navbar-nav align-items-lg-center">
                         @foreach ($navItems as $item)
                             @php
                                 $isActive = (array) ($item['match'] ?? $item['route']);
                                 $active = collect((array) $isActive)->contains(fn ($p) => request()->routeIs($p));
+                                $hasChildren = ! empty($item['children']);
                             @endphp
-                            <li class="nav-item"><a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a></li>
+                            <li class="nav-item {{ $hasChildren ? 'dropdown' : '' }}">
+                                @if ($hasChildren)
+                                    <a class="nav-link dropdown-toggle {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">{{ __("site.{$item['key']}") }}</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        @foreach ($item['children'] as $child)
+                                            @php $childActive = request()->routeIs($child['route']); @endphp
+                                            <li><a class="dropdown-item {{ $childActive ? 'active' : '' }}" href="{{ route($child['route']) }}">{{ __("site.{$child['key']}") }}</a></li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <a class="nav-link {{ $active ? 'active' : '' }}" href="{{ route($item['route']) }}">{{ __("site.{$item['key']}") }}</a>
+                                @endif
+                            </li>
                         @endforeach
                     </ul>
                 </div>
             @endif
+            <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm navbar-cta d-none d-lg-inline-flex">{{ __('site.utility.apply') }}</a>
             <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#siteNavOffcanvas" aria-controls="siteNavOffcanvas" aria-label="{{ __('site.nav.home') }} menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -136,12 +167,17 @@
                     <ul class="navbar-nav">
                         @if ($mobileNav)
                             @foreach ($mobileNav as $item)
+                                @php
+                                    $mPath = $item['url'] ? parse_url($item['url'], PHP_URL_PATH) : null;
+                                    $mActive = $mPath && $mPath !== '/' && request()->is(ltrim($mPath, '/'));
+                                @endphp
                                 <li class="nav-item">
-                                    <a class="nav-link" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
+                                    <a class="nav-link {{ $mActive ? 'active' : '' }}" href="{{ $item['url'] ?? '#' }}" @if($item['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $item['label'] }}</a>
                                     @if ($item['children']->isNotEmpty())
                                         <ul class="nav flex-column submenu">
                                             @foreach ($item['children'] as $child)
-                                                <li class="nav-item"><a class="nav-link small" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
+                                                @php $cPath = $child['url'] ? parse_url($child['url'], PHP_URL_PATH) : null; @endphp
+                                                <li class="nav-item"><a class="nav-link small {{ $cPath && request()->is(ltrim($cPath, '/')) ? 'active' : '' }}" href="{{ $child['url'] }}" @if($child['target'] === '_blank') target="_blank" rel="noopener" @endif>{{ $child['label'] }}</a></li>
                                             @endforeach
                                         </ul>
                                     @endif
@@ -168,9 +204,17 @@
                             @endforeach
                         @endif
                     </ul>
+                    @if ($sitePhone || $siteCampus?->address)
+                        <div class="offcanvas-contact">
+                            @if ($sitePhone)<div>&#9742; <a href="tel:{{ preg_replace('/\s+/', '', $sitePhone) }}">{{ $sitePhone }}</a></div>@endif
+                            @if ($siteCampus?->address)<div class="mt-1">{{ $siteCampus->address }}</div>@endif
+                        </div>
+                    @endif
                     <hr>
+                    <a href="{{ route('public.admissions.inquire') }}" class="btn btn-site-gold btn-sm w-100 mb-2">{{ __('site.utility.apply') }}</a>
+                    <a href="{{ route('public.access') }}" class="btn btn-outline-light btn-sm w-100 mb-2">{{ __('site.utility.portals') }}</a>
                     <a href="{{ route('locale.switch', $otherLocale) }}" class="btn btn-outline-light btn-sm w-100 mb-2" hreflang="{{ $otherLocale }}">{{ $otherLocaleLabel }}</a>
-                    <a href="{{ route('login') }}" class="btn btn-site-gold btn-sm w-100">{{ __('site.utility.staff_login') }}</a>
+                    <a href="{{ route('login') }}" class="btn btn-outline-light btn-sm w-100">{{ __('site.utility.staff_login') }}</a>
                 </div>
             </div>
         </div>

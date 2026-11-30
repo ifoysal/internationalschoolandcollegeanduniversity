@@ -9,6 +9,7 @@ use App\Models\EducationLevel;
 use App\Models\FeeStructure;
 use App\Models\FeeType;
 use App\Models\Institution;
+use App\Models\InstitutionSetting;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -497,6 +498,124 @@ class AdminFinanceTest extends TestCase
         $this->assertSame(130000, (int) $invoice->total_poisha);
         $this->assertSame(130000, (int) $invoice->balance_poisha);
         $this->assertSame(2, $invoice->items()->count());
+    }
+
+    public function test_finance_settings_drive_due_date_late_fee_and_receipt_prefix(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage', 'payments.view', 'payments.manage'],
+            $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-CFG');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        foreach ([
+            'finance_invoice_due_days' => '30',
+            'finance_late_fee_percent' => '10',
+            'finance_receipt_prefix' => 'RCV',
+        ] as $key => $value) {
+            InstitutionSetting::create([
+                'institution_id' => $this->institution->id, 'key' => $key, 'value' => $value,
+            ]);
+        }
+
+        // No due_date submitted → default from finance_invoice_due_days.
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->assertSame(now()->addDays(30)->toDateString(), $invoice->due_date?->toDateString());
+
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+        $invoice->update(['due_date' => now()->subDay()->toDateString()]);
+
+        // Blank amount → auto late fee = 10% of 120000 poisha balance.
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/late-fee", [])
+            ->assertRedirect(route('admin.invoices.show', $invoice));
+        $this->assertSame(132000, (int) $invoice->fresh()->total_poisha);
+
+        // Receipt numbers use the configured prefix.
+        $method = PaymentMethod::where('key', 'cash')->firstOrFail();
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id,
+            'payer_name' => 'Parent', 'amount' => '500.00',
+            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '500.00']],
+        ])->assertRedirect(route('admin.payments.index'));
+
+        $this->assertStringStartsWith('RCV-', Payment::firstOrFail()->receipt_no);
+    }
+
+    public function test_expense_auto_approves_below_threshold(): void
+    {
+        $admin = $this->userWithPermissions(['accounts.view', 'accounts.manage'], $this->campusA->id);
+
+        InstitutionSetting::create([
+            'institution_id' => $this->institution->id,
+            'key' => 'finance_expense_approval_threshold', 'value' => '100000', // ৳1,000
+        ]);
+
+        $this->actingAs($admin)->post('/admin/expenses', [
+            'campus_id' => $this->campusA->id, 'expense_date' => '2026-02-01',
+            'description' => 'Small expense', 'amount' => '500.00',
+        ])->assertRedirect();
+
+        $small = \App\Models\Expense::where('description', 'Small expense')->firstOrFail();
+        $this->assertSame('approved', $small->status);
+
+        $this->actingAs($admin)->post('/admin/expenses', [
+            'campus_id' => $this->campusA->id, 'expense_date' => '2026-02-01',
+            'description' => 'Large expense', 'amount' => '2000.00',
+        ])->assertRedirect();
+
+        $large = \App\Models\Expense::where('description', 'Large expense')->firstOrFail();
+        $this->assertSame('pending', $large->status);
+    }
+
+    public function test_partial_payments_can_be_disabled(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['fees.view', 'fees.manage', 'invoices.view', 'invoices.manage', 'payments.view', 'payments.manage'],
+            $this->campusA->id
+        );
+        $enrollment = $this->makeEnrollment($this->campusA->id, 'S-NOPART');
+        [$structure] = $this->makeActiveStructure($this->campusA->id);
+        $assignment = StudentFeeAssignment::create([
+            'enrollment_id' => $enrollment->id, 'structure_id' => $structure->id,
+            'effective_from' => '2026-01-01',
+        ]);
+
+        InstitutionSetting::create([
+            'institution_id' => $this->institution->id,
+            'key' => 'finance_allow_partial_payment', 'value' => '0',
+        ]);
+
+        $this->actingAs($admin)->post('/admin/invoices', [
+            'enrollment_id' => $enrollment->id, 'fee_assignment_id' => $assignment->id,
+        ]);
+        $invoice = Invoice::firstOrFail();
+        $this->actingAs($admin)->post("/admin/invoices/{$invoice->id}/issue");
+
+        $method = PaymentMethod::where('key', 'cash')->firstOrFail();
+        // ৳500 against a ৳1,200 invoice → partial → rejected.
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id,
+            'amount' => '500.00',
+            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '500.00']],
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Payment::count());
+
+        // Full settlement still works.
+        $this->actingAs($admin)->post('/admin/payments', [
+            'campus_id' => $this->campusA->id, 'method_id' => $method->id,
+            'amount' => '1200.00',
+            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '1200.00']],
+        ])->assertRedirect(route('admin.payments.index'));
+        $this->assertSame('paid', $invoice->fresh()->status);
     }
 
     public function test_salary_structure_and_employee_hr_records(): void

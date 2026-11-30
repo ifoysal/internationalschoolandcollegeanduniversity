@@ -48,6 +48,7 @@ class InternalEventController extends Controller
 
     public function show(Event $event)
     {
+        $this->authorizeInstitution($event);
         $event->load(['campus', 'creator.profile']);
         $registrations = $event->registrations()
             ->with('user.profile')
@@ -69,6 +70,7 @@ class InternalEventController extends Controller
 
     public function edit(Event $event)
     {
+        $this->authorizeInstitution($event);
         return view('admin.internal-events.form', [
             'event' => $event,
             'campuses' => Campus::where('institution_id', auth()->user()->institution_id)->where('status', 'active')->get(),
@@ -77,6 +79,7 @@ class InternalEventController extends Controller
 
     public function update(Request $request, Event $event)
     {
+        $this->authorizeInstitution($event);
         $old = $event->only(['title', 'status', 'starts_at', 'venue']);
         $event->update($this->validated($request));
         Audit::record('event.updated', $event, $old, $event->only(['title', 'status', 'starts_at', 'venue']), null, null);
@@ -86,15 +89,22 @@ class InternalEventController extends Controller
 
     public function publish(Event $event)
     {
+        $this->authorizeInstitution($event);
         abort_unless($event->status === 'draft', 422);
         $event->update(['status' => 'published']);
         Audit::record('event.published', $event, ['status' => 'draft'], ['status' => 'published'], null, null);
+        \App\Support\Webhook::dispatch($event->institution_id, 'event.published', [
+            'event_id' => $event->id,
+            'title' => $event->title,
+            'starts_at' => $event->starts_at?->toIso8601String(),
+        ]);
 
         return back()->with('success', __('portal.events.published'));
     }
 
     public function cancel(Request $request, Event $event)
     {
+        $this->authorizeInstitution($event);
         abort_unless(in_array($event->status, ['draft', 'published']), 422);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $old = $event->only(['status']);
@@ -106,6 +116,7 @@ class InternalEventController extends Controller
 
     public function storeRegistration(Request $request, Event $event)
     {
+        $this->authorizeInstitution($event);
         abort_unless($event->status === 'published', 422, __('portal.events.not_published'));
 
         $data = $request->validate(['user_id' => ['required', 'string', 'exists:users,id']]);
@@ -126,6 +137,7 @@ class InternalEventController extends Controller
 
     public function updateRegistration(Request $request, EventRegistration $registration)
     {
+        $this->authorizeInstitution($registration->event);
         $data = $request->validate(['status' => ['required', 'in:registered,cancelled,waitlisted']]);
         $old = $registration->only(['status']);
         $registration->update($data);
@@ -136,11 +148,17 @@ class InternalEventController extends Controller
 
     public function destroy(Event $event)
     {
+        $this->authorizeInstitution($event);
         abort_if($event->registrations()->exists(), 422, __('portal.events.has_registrations'));
         $event->delete();
         Audit::record('event.deleted', $event, $event->only(['title', 'status']), null, null, null);
 
         return redirect()->route('admin.internal-events.index')->with('success', __('portal.events.deleted'));
+    }
+
+    private function authorizeInstitution(Event $event): void
+    {
+        abort_unless($event->institution_id === auth()->user()->institution_id, 404);
     }
 
     private function validated(Request $request): array
@@ -158,6 +176,13 @@ class InternalEventController extends Controller
             'capacity' => ['nullable', 'integer', 'min:1'],
             'status' => ['required', 'in:draft,published'],
         ]);
+        if (! empty($data['campus_id'])) {
+            abort_unless(
+                \App\Models\Campus::where('id', $data['campus_id'])
+                    ->where('institution_id', $request->user()->institution_id)->exists(),
+                422
+            );
+        }
         $data['starts_at'] = \Carbon\Carbon::parse($data['starts_at']);
         $data['ends_at'] = isset($data['ends_at']) ? \Carbon\Carbon::parse($data['ends_at']) : null;
 

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\UserSession;
+use App\Support\Settings;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,17 @@ class EnsureSessionActive
 
         if ($user === null) {
             return $next($request);
+        }
+
+        // Idle timeout from institution security settings (0 = disabled).
+        $timeoutMinutes = Settings::int('security_session_timeout_minutes', 0, $user->institution_id);
+        if ($timeoutMinutes > 0) {
+            $lastActivity = $request->session()->get('last_activity_at');
+            if ($lastActivity !== null
+                && now()->getTimestamp() - (int) $lastActivity > $timeoutMinutes * 60) {
+                return $this->reject($request);
+            }
+            $request->session()->put('last_activity_at', now()->getTimestamp());
         }
 
         $token = $request->session()->get('auth.login_token');

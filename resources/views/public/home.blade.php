@@ -53,7 +53,8 @@
 @else
 {{-- Hero --}}
 @php
-    $heroImg = $heroBanner?->desktopImage;
+    $heroImg = $heroBanner?->desktopImage
+        ?? $campuses->first(fn ($c) => $c->coverImage?->visibility === 'public')?->coverImage;
     $heroImgUrl = $heroImg ? route('public.media.show', $heroImg) : null;
     $heroTitle = $heroBanner ? ($bn && $heroBanner->title_bn ? $heroBanner->title_bn : $heroBanner->title_en) : null;
     $heroSub = $heroBanner ? ($bn && $heroBanner->subtitle_bn ? $heroBanner->subtitle_bn : $heroBanner->subtitle_en) : null;
@@ -82,6 +83,14 @@
             <a href="{{ route('public.admissions.inquire') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.request_info') }}</a>
             <a href="{{ route('public.admissions.visit') }}" class="btn btn-outline-light btn-lg px-4">{{ __('site.common.book_visit') }}</a>
         </div>
+        @if (isset($curricula) && $curricula->isNotEmpty())
+            <div class="hero-chips mt-3">
+                <span class="hero-chips-label">{{ __('site.home.curricula_label') }}</span>
+                @foreach ($curricula as $curriculum)
+                    <span class="hero-chip">{{ $bn && $curriculum->name_bn ? $curriculum->name_bn : $curriculum->name_en }}</span>
+                @endforeach
+            </div>
+        @endif
 
         {{-- Program finder --}}
         <form method="GET" action="{{ route('public.programs.index') }}" class="hero-search mt-4" role="search">
@@ -194,6 +203,35 @@
     </div>
 </section>
 
+{{-- Why choose us --}}
+<section class="site-section" style="padding-top:0">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.home.why_eyebrow') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.why_title') }}</h2>
+        </div>
+        <div class="row g-3 justify-content-center">
+            @foreach ([
+                ['icon' => '&#127891;', 'title' => __('site.home.why_curricula'), 'text' => __('site.home.why_curricula_text'), 'stat' => $curricula->count().' '.__('site.home.why_curricula_unit')],
+                ['icon' => '&#128653;', 'title' => __('site.home.why_transport'), 'text' => __('site.home.why_transport_text'), 'stat' => ($facilityCounts['transport'] ?? 0).' '.__('site.home.facility_transport_unit')],
+                ['icon' => '&#127968;', 'title' => __('site.home.why_hostel'), 'text' => __('site.home.why_hostel_text'), 'stat' => ($facilityCounts['hostel'] ?? 0).' '.__('site.home.facility_hostel_unit')],
+                ['icon' => '&#128187;', 'title' => __('site.home.why_portals'), 'text' => __('site.home.why_portals_text'), 'stat' => null],
+            ] as $card)
+                <div class="col-6 col-lg-3">
+                    <div class="site-card h-100">
+                        <div class="card-body text-center py-3">
+                            <span class="admission-icon mb-2" style="width:44px;height:44px;font-size:1.1rem" aria-hidden="true">{!! $card['icon'] !!}</span>
+                            <div class="fw-bold" style="color:var(--site-navy)">{{ $card['title'] }}</div>
+                            @if ($card['stat'])<div class="small fw-semibold" style="color:var(--site-teal)">{{ $card['stat'] }}</div>@endif
+                            <div class="small text-muted">{{ $card['text'] }}</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+
 {{-- Study levels --}}
 @php
     $tierMap = [
@@ -237,6 +275,43 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- Facilities --}}
+@php
+    $facilityCards = collect([
+        ['key' => 'library', 'icon' => '&#128218;', 'count' => $facilityCounts['library'] ?? 0, 'unit' => __('site.home.facility_library_unit')],
+        ['key' => 'transport', 'icon' => '&#128653;', 'count' => $facilityCounts['transport'] ?? 0, 'unit' => __('site.home.facility_transport_unit')],
+        ['key' => 'hostel', 'icon' => '&#127968;', 'count' => $facilityCounts['hostel'] ?? 0, 'unit' => __('site.home.facility_hostel_unit')],
+    ])->filter(fn ($f) => $f['count'] > 0)->values();
+@endphp
+@if ($facilityCards->isNotEmpty())
+<section class="site-section">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.home.facilities_eyebrow') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.facilities_title') }}</h2>
+            <p class="text-muted mt-2 mb-0">{{ __('site.home.facilities_text') }}</p>
+        </div>
+        <div class="row g-3 justify-content-center">
+            @foreach ($facilityCards as $facility)
+                <div class="col-6 col-lg-4">
+                    <div class="site-card h-100">
+                        <div class="card-body text-center py-3">
+                            <span class="admission-icon mb-2" style="width:44px;height:44px;font-size:1.1rem" aria-hidden="true">{!! $facility['icon'] !!}</span>
+                            <div class="fw-bold" style="color:var(--site-navy)">{{ __("site.home.facility_{$facility['key']}") }}</div>
+                            <div class="h5 mb-1" style="color:var(--site-teal)">{{ $facility['count'] }} <small class="fs-6 text-muted">{{ $facility['unit'] }}</small></div>
+                            <div class="small text-muted">{{ __("site.home.facility_{$facility['key']}_text") }}</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ route('public.admissions.visit') }}" class="btn btn-outline-success">{{ __('site.common.book_visit') }}</a>
         </div>
     </div>
 </section>
@@ -443,7 +518,16 @@
                 <span class="section-eyebrow">{{ __('site.nav.news') }}</span>
                 <h2 class="site-heading">{{ __('site.home.notices_title') }}</h2>
                 @forelse ($announcements as $item)
+                    @php
+                        $typeIcons = ['notice' => '&#128226;', 'news' => '&#128240;', 'event' => '&#128197;', 'circular' => '&#128196;'];
+                        $cover = $item->coverImage;
+                    @endphp
                     <div class="notice-item">
+                        @if ($cover && $cover->visibility === 'public')
+                            <img src="{{ route('public.media.show', $cover) }}" alt="{{ $bn && $cover->alt_bn ? $cover->alt_bn : $cover->alt_en }}" class="notice-thumb" loading="lazy">
+                        @else
+                            <span class="notice-thumb notice-thumb-{{ $item->type }}" aria-hidden="true">{!! $typeIcons[$item->type] ?? '&#128196;' !!}</span>
+                        @endif
                         <div class="notice-date">
                             <div class="d">{{ $item->published_at?->format('d') }}</div>
                             <div class="m">{{ $item->published_at?->format('M Y') }}</div>
@@ -452,6 +536,9 @@
                             <a href="{{ route('public.announcements.show', $item) }}" class="site-card-title text-decoration-none">
                                 {{ $bn && $item->title_bn ? $item->title_bn : $item->title }}
                             </a>
+                            @if ($item->body)
+                                <div class="small text-muted mt-1">{{ \Illuminate\Support\Str::limit(strip_tags($item->body), 110) }}</div>
+                            @endif
                             <div class="mt-1">
                                 <span class="type-badge bg-success-subtle text-success">{{ __("site.types.".$item->type) }}</span>
                                 @if ($item->campus)<span class="text-muted small ms-2">{{ $bn && $item->campus->name_bn ? $item->campus->name_bn : $item->campus->name_en }}</span>@endif
@@ -466,8 +553,12 @@
             <div class="col-lg-5">
                 <h2 class="site-heading">{{ __('site.home.calendar_title') }}</h2>
                 @forelse ($events as $event)
-                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                        <div>
+                    <div class="d-flex gap-3 align-items-start py-2 border-bottom">
+                        <div class="notice-date text-center flex-shrink-0" style="min-width:52px">
+                            <div class="d">{{ $event->starts_on->format('d') }}</div>
+                            <div class="m">{{ $event->starts_on->format('M') }}</div>
+                        </div>
+                        <div class="flex-grow-1">
                             <div class="fw-semibold">{{ $event->title }}</div>
                             <div class="small text-muted">
                                 {{ $event->starts_on->format('d M Y') }}
@@ -485,6 +576,49 @@
         </div>
     </div>
 </section>
+
+{{-- Upcoming campus events --}}
+@if (isset($upcomingEvents) && $upcomingEvents->isNotEmpty())
+<section class="site-section">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-end mb-4">
+            <div>
+                <span class="section-eyebrow">{{ __('site.nav.events') }}</span>
+                <h2 class="site-heading mb-0">{{ __('site.home.upcoming_events_title') }}</h2>
+            </div>
+            <a href="{{ route('public.events.index') }}" class="btn btn-sm btn-outline-success">{{ __('site.common.view_all') }}</a>
+        </div>
+        <div class="row g-3">
+            @foreach ($upcomingEvents as $event)
+                <div class="col-md-6 col-lg-3">
+                    <a href="{{ route('public.events.show', $event) }}" class="text-decoration-none">
+                        <div class="site-card h-100">
+                            <div class="card-body">
+                                <div class="d-flex gap-3 align-items-start">
+                                    <div class="notice-date text-center flex-shrink-0" style="min-width:52px">
+                                        <div class="d">{{ $event->starts_at->format('d') }}</div>
+                                        <div class="m">{{ $event->starts_at->format('M') }}</div>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-semibold" style="color:var(--site-navy)">{{ $event->title_en }}</div>
+                                        <div class="small text-muted">
+                                            {{ $event->starts_at->format('h:i A') }}
+                                            @if ($event->venue_en) · {{ \Illuminate\Support\Str::limit($event->venue_en, 30) }}@endif
+                                        </div>
+                                        @if ($event->campus)
+                                            <div class="small" style="color:var(--site-teal)">{{ $bn && $event->campus->name_bn ? $event->campus->name_bn : $event->campus->name_en }}</div>
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 {{-- Gallery strip --}}
 @if (isset($galleryItems) && $galleryItems->isNotEmpty())

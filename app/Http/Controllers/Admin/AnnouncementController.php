@@ -30,6 +30,7 @@ class AnnouncementController extends Controller
             'announcement' => null,
             'campuses' => Campus::orderBy('name_en')->get(),
             'academicYears' => AcademicYear::orderByDesc('starts_on')->get(),
+            'media' => \App\Models\CmsMedia::where('kind', 'image')->latest()->limit(50)->get(),
         ]);
     }
 
@@ -53,6 +54,7 @@ class AnnouncementController extends Controller
             'announcement' => $announcement,
             'campuses' => Campus::orderBy('name_en')->get(),
             'academicYears' => AcademicYear::orderByDesc('starts_on')->get(),
+            'media' => \App\Models\CmsMedia::where('kind', 'image')->latest()->limit(50)->get(),
         ]);
     }
 

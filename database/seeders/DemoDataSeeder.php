@@ -31,6 +31,7 @@ use App\Models\FeeType;
 use App\Models\Guardian;
 use App\Models\Hostel;
 use App\Models\HostelAllocation;
+use App\Models\HostelAttendance;
 use App\Models\HostelBed;
 use App\Models\HostelBuilding;
 use App\Models\HostelComplaint;
@@ -201,7 +202,7 @@ class DemoDataSeeder extends Seeder
         foreach ($departments as $d) {
             Department::firstOrCreate(
                 ['campus_id' => $main->id, 'code' => $d['code']],
-                ['faculty_id' => $facultyIds[$d['faculty']]] + $d
+                ['faculty_id' => $facultyIds[$d['faculty']], 'name_en' => $d['name_en'], 'name_bn' => $d['name_bn']]
             );
         }
 
@@ -304,7 +305,7 @@ class DemoDataSeeder extends Seeder
             ['ACC', 'Accounting', 'হিসাববিজ্ঞান', 'Business'], ['FIN', 'Financial Accounting', 'ফিন্যান্সিয়াল অ্যাকাউন্টিং', 'Business'],
             ['MKT', 'Marketing', 'বিপণন', 'Business'], ['ECO', 'Economics', 'অর্থনীতি', 'Humanities'],
             ['GEO', 'Geography', 'ভূগোল', 'Humanities'], ['HIS', 'History', 'ইতিহাস', 'Humanities'],
-            ['ISL', 'Islamic Studies', 'ইসলাম শিক্ষা', 'Compulsory'], ['BNG', 'Bangladesh & Global Studies', 'বাংলাদেশ ও বিশ্বHovered notoriously Civilization', 'Humanities'],
+            ['ISL', 'Islamic Studies', 'ইসলাম শিক্ষা', 'Compulsory'], ['BNG', 'Bangladesh & Global Studies', 'বাংলাদেশ ও বিশ্বসভ্যতা', 'Humanities'],
             ['PHYED', 'Physical Education', 'শারীরিক শিক্ষা', 'Elective'], ['ART', 'Fine Arts', 'চারুকলা', 'Elective'],
             ['ARAB', 'Arabic', 'আরবি', 'Language'], ['FRN', 'French', 'ফরাসি', 'Language'],
             ['SPN', 'Spanish', 'স্প্যানিশ', 'Language'], ['GER', 'German', 'জার্মান', 'Language'],
@@ -369,7 +370,7 @@ class DemoDataSeeder extends Seeder
             $user = $mkUser($first, $lastName, $roleKey, $phone);
             UserCampusAssignment::firstOrCreate(
                 ['user_id' => $user->id, 'campus_id' => $main->id],
-                ['access_level' => 'staff']
+                ['access_level' => 'member']
             );
             $employee = Employee::firstOrCreate(
                 ['employee_no' => 'EMP-'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT)],
@@ -404,7 +405,7 @@ class DemoDataSeeder extends Seeder
             $lastName = $last[($i * 11 + 5) % count($last)];
             $phone = '019'.str_pad((string) (30000000 + $i * 17), 8, '0', STR_PAD_LEFT);
             $user = $mkUser($first, $lastName, 'student', $phone);
-            UserCampusAssignment::firstOrCreate(['user_id' => $user->id, 'campus_id' => $main->id], ['access_level' => 'student']);
+            UserCampusAssignment::firstOrCreate(['user_id' => $user->id, 'campus_id' => $main->id], ['access_level' => 'member']);
             $student = Student::firstOrCreate(
                 ['student_no' => 'STU-'.str_pad((string) ($i + 1), 5, '0', STR_PAD_LEFT)],
                 ['institution_id' => $this->institution->id, 'user_id' => $user->id, 'status' => 'active', 'admitted_on' => '2026-01-10']
@@ -427,7 +428,7 @@ class DemoDataSeeder extends Seeder
             if ($i % 5 !== 4) {
                 $gPhone = '016'.str_pad((string) (40000000 + $i * 19), 8, '0', STR_PAD_LEFT);
                 $guardianUser = $mkUser($gender === 'female' ? $male[$i % count($male)] : $female[$i % count($female)], $lastName, 'parent', $gPhone);
-                UserCampusAssignment::firstOrCreate(['user_id' => $guardianUser->id, 'campus_id' => $main->id], ['access_level' => 'guardian']);
+                UserCampusAssignment::firstOrCreate(['user_id' => $guardianUser->id, 'campus_id' => $main->id], ['access_level' => 'member']);
                 $guardian = Guardian::firstOrCreate(
                     ['phone' => $gPhone],
                     ['user_id' => $guardianUser->id, 'name' => $guardianUser->profile?->full_name_en ?? $first.' '.$lastName, 'phone' => $gPhone, 'occupation' => 'Business']
@@ -659,12 +660,43 @@ class DemoDataSeeder extends Seeder
         // Admission sessions (open)
         AdmissionSession::firstOrCreate(
             ['academic_year_id' => $this->year->id, 'campus_id' => $this->campuses[0]->id, 'name' => '2026 Admission — Main Campus'],
-            ['opens_on' => '2026-01-01', 'closes_on' => '2026-06-30', 'status' => 'open']
+            ['opens_on' => '2026-01-01', 'closes_on' => '2027-06-30', 'status' => 'open']
         );
         AdmissionSession::firstOrCreate(
             ['academic_year_id' => $this->year->id, 'campus_id' => $this->campuses[1]->id, 'name' => '2026 Admission — Gulshan Campus'],
-            ['opens_on' => '2026-01-15', 'closes_on' => '2026-05-31', 'status' => 'open']
+            ['opens_on' => '2026-01-15', 'closes_on' => '2027-05-31', 'status' => 'open']
         );
+
+        // Public campus events (upcoming, for /events page + homepage strip)
+        $eventDefs = [
+            ['Annual Sports Day', 'বার্ষিক ক্রীড়া দিবস', 'Inter-house athletics, football and cultural program.', 'Main Ground', 'sports', '+5 days', '+5 days 18:00'],
+            ['National Science Fair', 'জাতীয় বিজ্ঞান মেলা', 'Student projects and exhibitions from all programs.', 'Science Block', 'academic', '+12 days', '+12 days 16:00'],
+            ['Parent-Teacher Meeting', 'অভিভাবক-শিক্ষক সভা', 'Discuss student progress and upcoming exams.', 'Conference Hall', 'meeting', '+20 days', '+20 days 15:00'],
+            ['Pohela Boishakh Celebration', 'পহেলা বৈশাখ উদযাপন', 'Bengali New Year cultural program.', 'Auditorium', 'cultural', '+35 days', '+35 days 17:00'],
+            ['Career Guidance Workshop', 'ক্যারিয়ার নির্দেশনা কর্মশালা', 'University and career counseling for HSC & undergraduate students.', 'Seminar Room', 'workshop', '+45 days', '+45 days 14:00'],
+            ['Annual Cultural Fest', 'বার্ষিক সাংস্কৃতিক উৎসব', 'Music, drama and art performances by students.', 'Main Ground', 'cultural', '+60 days', '+60 days 18:00'],
+        ];
+        $adminId = User::where('institution_id', $this->institution->id)->value('id');
+        foreach ($eventDefs as [$en, $bn, $desc, $venue, $type, $start, $end]) {
+            \App\Models\CmsEvent::firstOrCreate(
+                ['title_en' => $en],
+                [
+                    'institution_id' => $this->institution->id,
+                    'campus_id' => $this->campuses[0]->id,
+                    'title_bn' => $bn,
+                    'description_en' => $desc,
+                    'description_bn' => $desc,
+                    'venue_en' => $venue,
+                    'venue_bn' => $venue,
+                    'event_type' => $type,
+                    'starts_at' => now()->modify($start),
+                    'ends_at' => now()->modify($end),
+                    'status' => 'published',
+                    'published_at' => now()->subDay(),
+                    'created_by' => $adminId,
+                ]
+            );
+        }
 
         // Internal notices
         $admin = User::where('institution_id', $this->institution->id)->whereHas('roles', fn ($q) => $q->where('key', 'super_admin'))->first()
@@ -673,7 +705,7 @@ class DemoDataSeeder extends Seeder
             ['Staff Meeting — Friday', 'all staff are required to attend the monthly staff meeting this friday at 3pm in the conference room.', 'all'],
             ['Fee Submission Deadline', 'fee submission deadline for this month is the 10th. please submit on time.', 'students'],
             ['Library Book Return Drive', 'kindly return all overdue library books by end of this week to avoid fines.', 'students'],
-            ['Exam Invigilation Roster', 'the invigilation roster for the upcoming exams has been published. check your assignment.', 'teachers'],
+            ['Exam Invigilation Roster', 'the invigilation roster for the upcoming exams has been published. check your assignment.', 'staff'],
             ['Holiday Notice — Eid', 'the institution will remain closed on eid holidays as per the academic calendar.', 'all'],
         ];
         foreach ($noticeDefs as [$title, $body, $audience]) {
@@ -686,16 +718,19 @@ class DemoDataSeeder extends Seeder
                     'created_by' => $admin?->id,
                 ]
             );
-            // Recipients: students get student-role users, teachers get teacher-role users, all gets both
-            $roleKeys = match ($audience) {
-                'students' => ['student'],
-                'teachers' => ['teacher'],
-                default => ['student', 'teacher', 'staff'],
+            // Recipients: students get student users, staff get employee users, all gets both
+            $studentUserIds = array_values(array_filter(array_map(fn ($s) => $s->user_id, $this->students)));
+            $staffUserIds = array_values(array_filter(array_map(fn ($e) => $e->user_id, $this->employees)));
+            $userIds = match ($audience) {
+                'students' => $studentUserIds,
+                'staff' => $staffUserIds,
+                default => array_merge(
+                    $studentUserIds,
+                    $staffUserIds,
+                    Guardian::whereNotNull('user_id')->limit(50)->pluck('user_id')->all(),
+                ),
             };
-            $users = User::where('institution_id', $this->institution->id)
-                ->whereHas('roles', fn ($q) => $q->whereIn('key', $roleKeys))
-                ->limit(50)->pluck('id');
-            foreach ($users as $userId) {
+            foreach (array_slice(array_unique($userIds), 0, 150) as $userId) {
                 \App\Models\NoticeRecipient::firstOrCreate(['notice_id' => $notice->id, 'user_id' => $userId]);
             }
         }
@@ -782,19 +817,24 @@ class DemoDataSeeder extends Seeder
             );
         }
 
-        // Issues for ~40 students
-        $copies = BookCopy::where('status', 'available')->get();
-        $memberships = LibraryMembership::where('status', 'active')->get();
-        for ($i = 0; $i < min(40, $memberships->count()); $i++) {
-            $copy = $copies[$i % max(1, $copies->count())];
+        // Issues for ~40 members, skipping copies/members that already have an active issue
+        $copies = BookCopy::whereDoesntHave('issues', fn ($q) => $q->whereIn('status', ['issued']))->get();
+        $memberships = LibraryMembership::where('status', 'active')
+            ->whereDoesntHave('issues', fn ($q) => $q->whereIn('status', ['issued']))
+            ->get();
+        for ($i = 0; $i < min(40, $copies->count(), $memberships->count()); $i++) {
+            $copy = $copies[$i];
             $copy->update(['status' => 'issued']);
             BookIssue::firstOrCreate(
                 ['book_copy_id' => $copy->id, 'library_membership_id' => $memberships[$i]->id],
-                ['institution_id' => $this->institution->id, 'issued_by' => User::where('institution_id', $this->institution->id)->value('id'), 'issued_at' => now()->subDays(10 + $i % 20), 'due_at' => now()->addDays(4 - ($i % 15)), 'status' => $i % 5 === 0 ? 'overdue' : 'issued']
+                ['institution_id' => $this->institution->id, 'issued_by' => User::where('institution_id', $this->institution->id)->value('id'), 'issued_at' => now()->subDays(10 + $i % 20), 'due_at' => now()->addDays(4 - ($i % 15)), 'status' => $i % 7 === 0 ? 'returned' : 'issued']
             );
+            if ($i % 7 === 0) {
+                $copy->update(['status' => 'available']);
+            }
         }
         // A few overdue fines
-        foreach (BookIssue::where('status', 'overdue')->take(5) as $issue) {
+        foreach (BookIssue::where('status', 'issued')->where('due_at', '<', now())->limit(5)->get() as $issue) {
             LibraryFine::firstOrCreate(
                 ['library_membership_id' => $issue->library_membership_id, 'fine_type' => 'overdue'],
                 ['institution_id' => $this->institution->id, 'amount_poisha' => 5000, 'status' => 'pending']
@@ -852,7 +892,7 @@ class DemoDataSeeder extends Seeder
             foreach ($stops as $seq => $stopName) {
                 TransportRouteStop::firstOrCreate(
                     ['transport_route_id' => $route->id, 'transport_stop_id' => $stopIds[$stopName]],
-                    ['sequence' => $seq + 1, 'pickup_time' => '07:'.str_pad((string) ($30 + $seq * 10), 2, '0', STR_PAD_LEFT).':00', 'drop_time' => '15:'.str_pad((string) ($30 + $seq * 10), 2, '0', STR_PAD_LEFT).':00']
+                    ['sequence' => $seq + 1, 'pickup_time' => '07:'.str_pad((string) (30 + $seq * 7), 2, '0', STR_PAD_LEFT).':00', 'drop_time' => '15:'.str_pad((string) (30 + $seq * 7), 2, '0', STR_PAD_LEFT).':00']
                 );
             }
         }
@@ -925,16 +965,16 @@ class DemoDataSeeder extends Seeder
         foreach ($allocations->take(15) as $a) {
             HostelVisitor::firstOrCreate(
                 ['visitor_name' => 'Visitor '.substr($a->id, -4), 'hostel_allocation_id' => $a->id],
-                ['institution_id' => $this->institution->id, 'hostel_id' => $a->hostel?->id, 'relation' => 'Father', 'in_at' => now()->subHours(2), 'out_at' => now()->subHour(), 'logged_by' => $adminId]
+                ['hostel_id' => $a->hostel?->id, 'relation' => 'Father', 'in_at' => now()->subHours(2), 'out_at' => now()->subHour(), 'logged_by' => $adminId]
             );
             HostelAttendance::firstOrCreate(
                 ['hostel_allocation_id' => $a->id, 'att_date' => now()->toDateString()],
-                ['institution_id' => $this->institution->id, 'student_id' => $a->student_id, 'status' => 'present', 'recorded_by' => $adminId]
+                ['status' => 'present']
             );
         }
         HostelComplaint::firstOrCreate(
             ['subject' => 'Water supply issue in Block A'],
-            ['institution_id' => $this->institution->id, 'student_id' => $this->students[0]->id ?? null, 'hostel_id' => Hostel::first()?->id, 'description' => 'No water supply since morning.', 'priority' => 'high', 'status' => 'open', 'raised_by' => $adminId]
+            ['student_id' => $this->students[0]->id ?? null, 'hostel_id' => Hostel::first()?->id, 'description' => 'No water supply since morning.', 'priority' => 'high', 'status' => 'open', 'raised_by' => $adminId]
         );
     }
 

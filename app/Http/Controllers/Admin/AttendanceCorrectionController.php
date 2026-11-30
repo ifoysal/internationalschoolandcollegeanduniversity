@@ -9,6 +9,7 @@ use App\Models\Campus;
 use App\Models\StudentAttendance;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,12 @@ class AttendanceCorrectionController extends Controller
     public function store(Request $request, StudentAttendance $studentAttendance): RedirectResponse
     {
         $this->assertRecordCampus($studentAttendance);
+
+        $windowDays = Settings::int('attendance_correction_window_days', 0, $studentAttendance->session?->campus?->institution_id);
+        if ($windowDays > 0 && $studentAttendance->session?->session_date
+            && $studentAttendance->session->session_date->lt(now()->subDays($windowDays))) {
+            abort(422, 'Attendance corrections are only allowed within '.$windowDays.' days of the session date.');
+        }
 
         $data = $request->validate([
             'new_status' => ['required', \Illuminate\Validation\Rule::in(self::STATUSES)],

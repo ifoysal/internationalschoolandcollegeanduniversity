@@ -341,6 +341,27 @@
                 @endif
             </div>
         </div>
+
+        <div class="card erp-card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">Documents</h2>
+                @forelse ($student->documents->sortByDesc('created_at') as $doc)
+                    <div class="small mb-2 pb-2 border-bottom d-flex justify-content-between">
+                        <span>
+                            @if($doc->file)
+                                <a href="{{ route('admin.student-documents.download', $doc) }}">{{ $doc->type }}</a>
+                            @else
+                                {{ $doc->type }}
+                            @endif
+                            @if($doc->verified_at)<span class="badge bg-success-subtle text-success">verified</span>@endif
+                        </span>
+                        <span class="text-muted">{{ $doc->created_at->format('d M Y') }}</span>
+                    </div>
+                @empty
+                    <p class="text-muted small">No documents uploaded.</p>
+                @endforelse
+            </div>
+        </div>
     </div>
 </div>
 @endsection

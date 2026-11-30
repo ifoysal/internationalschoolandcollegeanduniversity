@@ -18,8 +18,8 @@
 | 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
 | 9 | Library, transport, hostel, inventory | ✅ All four modules done: library (catalog/circulation/fines), transport (vehicles/drivers/routes/stops/allocations), hostel (buildings/rooms/beds/allocations/visitors/attendance/complaints), inventory (items/stock ledger, assets, suppliers, PR→PO→GRN procurement) |
 | 10 | Communication, documents, notifications | 🟡 Notices+recipients, notification templates/logs, issued documents w/ verify, internal messaging, internal events+RSVP, channel log tables done; SMS/email/push provider adapters pending credentials |
-| 11 | Reports & analytics | 🟡 Report catalog live (parallel session): 10 reports across academic/finance/HR/ops + CSV export + scheduled reports; Report Center nav link added. Analytics dashboards pending |
-| 12 | Security, UAT, deployment | ⬜ Not started |
+| 11 | Reports & analytics | ✅ Report catalog (10 reports + CSV export + schedules) + `/admin/analytics` exec dashboard (KPIs + 6-month trend charts, campus-scoped); both under `reports.view` |
+| 12 | Security, UAT, deployment | ✅ Security headers, SVG-upload fix, throttling verified, scheduled-report runner, all 10 SRS system tables (migration 191) + `data_access_logs` wired into report exports, `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` written; webhook/import/job consumers + provider adapters + env UAT pending |
 
 ## Implemented (verified)
 
@@ -409,6 +409,75 @@
   **265/265 tests pass.** Remaining Phase 10 gap: SMS/email/push
   provider adapters writing delivery rows (blocked on provider
   credentials — tables and log model ready).
+
+- Phase 12 security slice: `SecurityHeaders` middleware appended to
+  the web group (X-Content-Type-Options, X-Frame-Options SAMEORIGIN,
+  Referrer-Policy, Permissions-Policy, HSTS on HTTPS); SVG removed
+  from `CmsMediaRequest` mimes (script-capable upload = stored XSS;
+  NFR-SEC-02 "no executable uploads"); `SecurityHeadersTest` (2
+  tests). Verified existing controls: login RateLimiter, OTP
+  throttle, public-form throttles, upload MIME/size whitelist,
+  permission middleware on all admin routes. **275/275 tests pass.**
+
+- Phase 11 analytics: `AnalyticsController` + `/admin/analytics`
+  (permission `reports.view`) — KPI cards (active students,
+  employees, this-month verified collections in BDT, outstanding
+  invoice balance) and three 6-month CSS bar charts (new
+  enrollments, fee collections, attendance rate %; excused records
+  excluded from denominator); campus filter + `CampusScopeService`
+  scoping; institution scoping via campus joins (enrollments,
+  payments, attendance sessions, employees have no direct
+  institution_id); `AdminAnalyticsTest` (3 tests). Reports nav
+  group: Analytics + Report Center. Scheduled-report runner:
+  `reports:run-scheduled` artisan command (daily via scheduler)
+  executes due `scheduled_reports`, reuses `ReportController::run`
+  (visibility widened to public), writes CSV to local disk
+  (`report-exports/`), records `export_batches` row, emails CSV
+  attachment to recipients via `Mail::raw` + `email_logs` entries,
+  advances `next_run_at`/`last_run_at`; failures recorded as
+  failed batches without aborting the run.
+  `ScheduledReportsCommandTest` (3 tests).
+
+- Phase 12 system tables: migration `000191` creates the remaining
+  SRS System-domain tables — activity_logs, security_events,
+  data_access_logs, file_access_logs (insert-only, timestamps off),
+  system_settings, system_integrations (encrypted credentials
+  column), webhook_endpoints/webhook_events, import_batches,
+  background_job_logs; 10 models with JSON casts. First consumer
+  wired: report CSV export now writes `data_access_logs`
+  (action=export, report key + row count + IP); `security_events`
+  now written on permission middleware denials
+  (`permission_denied`/warning w/ permissions+path+method) and OTP
+  verify failures (`otp_failed`). `file_access_logs` wired into all
+  document downloads: new `FileDownloadController` admin routes
+  (`admin.student-documents.download`,
+  `admin.employee-documents.download` — institution-scoped,
+  permission-gated) plus self-service student/employee downloads in
+  `MeController`; every download writes a `file_access_logs` row.
+  Admin UIs updated: student show gained a Documents card, employee
+  show doc list links to downloads. `AdminFileDownloadTest` (4) +
+  `SecurityEventsTest` (3) incl. login_failed via LoginRecorder.
+  Webhook pipeline: `Webhook::dispatch()` queues `webhook_events`
+  for active institution endpoints subscribed to an event;
+  `InternalEventController@publish` emits `event.published`;
+  `webhooks:dispatch` command (everyMinute) POSTs pending events
+  with `X-Webhook-Event` header, delivered/failed with 5-attempt
+  retry; HMAC-SHA256 signing via `X-Webhook-Signature` when endpoint
+  has a secret (migration 192 adds encrypted `secret` column;
+  `secret_hash` retained). Webhook endpoint admin UI:
+  `/admin/webhooks` CRUD + recent-deliveries table under
+  `integrations.manage`, System nav group; secret auto-generated
+  (32 chars) when blank and flashed once. **IDOR fixed in
+  InternalEventController** — all event actions
+  institution-scoped (404 cross-institution) + campus_id checked
+  against user's institution. `AdminWebhooksTest` (4) +
+  `WebhookDispatchTest` (3).
+  Import pipeline and system settings/integrations UI and provider
+  adapters remain. `background_job_logs` now wired: `JobRunLogger`
+  wraps both scheduled commands (`reports:run-scheduled`,
+  `webhooks:dispatch`) — running→completed/failed rows with
+  started/finished timestamps and truncated errors.
+  **305/305 tests pass.**
 - Phase 11 reports slice: migration `000190` (`scheduled_reports`,
   `export_batches`); `ReportController` report catalog at
   `/admin/reports` — 10 real-query reports across academic

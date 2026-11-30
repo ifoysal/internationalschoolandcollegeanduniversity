@@ -14,6 +14,7 @@ use App\Services\CampusScopeService;
 use App\Services\JournalService;
 use App\Support\Audit;
 use App\Support\Money;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +95,10 @@ class FinanceOpsController extends Controller
 
         $this->assertCampusAllowed($data['campus_id']);
 
+        $amountPoisha = Money::toPoisha($data['amount']);
+        $threshold = Settings::int('finance_expense_approval_threshold', 0, $request->user()->institution_id);
+        $autoApprove = $threshold > 0 && $amountPoisha <= $threshold;
+
         $expense = Expense::create([
             'campus_id' => $data['campus_id'],
             'category_id' => ($data['category_id'] ?? null) ?: null,
@@ -101,12 +106,23 @@ class FinanceOpsController extends Controller
             'expense_date' => $data['expense_date'],
             'payee' => $data['payee'] ?? null,
             'description' => $data['description'] ?? null,
-            'amount_poisha' => Money::toPoisha($data['amount']),
+            'amount_poisha' => $amountPoisha,
             'payment_method' => $data['payment_method'] ?? null,
-            'status' => 'pending',
+            'status' => $autoApprove ? 'approved' : 'pending',
+            'approved_by' => $autoApprove ? $request->user()->id : null,
         ]);
 
-        Audit::record('expense.create', $expense, null, ['amount_poisha' => $expense->amount_poisha], $expense->campus_id);
+        if ($autoApprove) {
+            FinancialApproval::create([
+                'subject_type' => 'expense',
+                'subject_id' => $expense->id,
+                'approver_id' => $request->user()->id,
+                'decision' => 'approved',
+                'note' => 'Auto-approved: amount within approval threshold',
+            ]);
+        }
+
+        Audit::record('expense.create', $expense, null, ['amount_poisha' => $expense->amount_poisha, 'auto_approved' => $autoApprove], $expense->campus_id);
 
         return redirect()->route('admin.expenses.index')->with('status', 'Expense recorded.');
     }

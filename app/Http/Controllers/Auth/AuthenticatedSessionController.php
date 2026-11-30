@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserSession;
 use App\Services\OtpService;
 use App\Support\LoginRecorder;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,18 +34,20 @@ class AuthenticatedSessionController extends Controller
         $password = (string) $request->validated('password');
         $throttleKey = 'login:'.$request->ip().'|'.mb_strtolower($identifier);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+        $user = User::query()
+            ->where('phone', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
+
+        $maxAttempts = Settings::int('security_login_max_attempts', self::MAX_ATTEMPTS, $user?->institution_id);
+
+        if (RateLimiter::tooManyAttempts($throttleKey, $maxAttempts)) {
             throw ValidationException::withMessages([
                 'identifier' => __('auth.throttle', [
                     'seconds' => RateLimiter::availableIn($throttleKey),
                 ]),
             ]);
         }
-
-        $user = User::query()
-            ->where('phone', $identifier)
-            ->orWhere('email', $identifier)
-            ->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);

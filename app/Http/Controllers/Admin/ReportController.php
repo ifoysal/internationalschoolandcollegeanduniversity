@@ -77,6 +77,12 @@ class ReportController extends Controller
             'row_count' => count($result['rows']),
             'status' => 'completed',
         ]);
+        \App\Models\DataAccessLog::create([
+            'user_id' => $user->id,
+            'action' => 'export',
+            'context' => ['report' => $key, 'rows' => count($result['rows'])],
+            'ip' => $request->ip(),
+        ]);
         Audit::record('report.export', null, null, ['report' => $key, 'rows' => count($result['rows'])], null);
 
         $filename = str_replace('.', '-', $key).'-'.now()->format('Ymd-His').'.csv';
@@ -129,7 +135,7 @@ class ReportController extends Controller
 
     // ---------- Report runners ----------
 
-    private function run(string $key, Request $request): array
+    public function run(string $key, Request $request): array
     {
         $user = $request->user();
         $f = $this->filters($request);

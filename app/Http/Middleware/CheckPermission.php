@@ -22,6 +22,21 @@ class CheckPermission
             fn (string $key) => $user->hasPermission(trim($key))
         );
 
+        if (! $granted) {
+            \App\Models\SecurityEvent::create([
+                'user_id' => $user->id,
+                'event_type' => 'permission_denied',
+                'severity' => 'warning',
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'meta' => [
+                    'permissions' => $permissions,
+                    'path' => $request->path(),
+                    'method' => $request->method(),
+                ],
+            ]);
+        }
+
         abort_unless($granted, 403);
 
         return $next($request);

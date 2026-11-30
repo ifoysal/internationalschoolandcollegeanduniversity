@@ -54,12 +54,19 @@ class SiteController extends Controller
                 ->get(),
             'announcements' => Announcement::published()
                 ->whereNull('campus_id')
+                ->with('coverImage')
                 ->latest('published_at')
                 ->limit(5)
                 ->get(),
             'events' => AcademicCalendarEvent::where('starts_on', '>=', now()->startOfMonth())
                 ->orderBy('starts_on')
                 ->limit(6)
+                ->get(),
+            'upcomingEvents' => \App\Models\CmsEvent::published()
+                ->where('starts_at', '>=', now()->subDay())
+                ->with('campus')
+                ->orderBy('starts_at')
+                ->limit(4)
                 ->get(),
             'programs' => Program::where('status', 'active')
                 ->with('educationLevel', 'campus')
@@ -69,6 +76,12 @@ class SiteController extends Controller
             'levels' => EducationLevel::withCount(['programs' => fn ($q) => $q->where('status', 'active')])
                 ->orderBy('code')
                 ->get(),
+            'curricula' => \App\Models\Curriculum::orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
+            'facilityCounts' => [
+                'library' => \App\Models\Book::count(),
+                'transport' => \App\Models\Vehicle::where('status', 'active')->count(),
+                'hostel' => \App\Models\HostelBed::where('status', '!=', 'repair')->count(),
+            ],
             'homepageSections' => \App\Models\CmsHomepageSection::with(['image', 'campus', 'educationLevel'])
                 ->where('is_visible', true)
                 ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))

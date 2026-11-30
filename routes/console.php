@@ -6,3 +6,6 @@ use Illuminate\Support\Facades\Artisan;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+\Illuminate\Support\Facades\Schedule::command('reports:run-scheduled')->daily();
+\Illuminate\Support\Facades\Schedule::command('webhooks:dispatch')->everyMinute();

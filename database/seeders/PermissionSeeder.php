@@ -146,6 +146,7 @@ class PermissionSeeder extends Seeder
         ['messaging.send', 'communication', 'Start threads and reply to internal messages'],
         ['events.view', 'communication', 'View internal events and registrations'],
         ['events.manage', 'communication', 'Create, publish and manage internal events and registrations'],
+        ['integrations.manage', 'system', 'Manage webhook endpoints and system integrations'],
         // Inventory (Phase 9)
         ['inventory.view', 'inventory', 'View inventory items, stock, assets and purchases'],
         ['inventory.manage', 'inventory', 'Manage inventory items, stock movements, suppliers and assets'],

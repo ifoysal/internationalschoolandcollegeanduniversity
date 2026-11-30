@@ -10,11 +10,16 @@ use App\Models\ExaminationSession;
 use App\Models\GradingScale;
 use App\Models\GradingScaleVersion;
 use App\Models\MarkEntry;
+use App\Models\Notice;
+use App\Models\NoticeRecipient;
 use App\Models\ResultPublication;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
 use App\Models\StudentExamResult;
 use App\Models\StudentSubjectResult;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -141,7 +146,47 @@ class ResultController extends Controller
 
         Audit::record('exam_results.publish', $publication, null, ['exam_id' => $exam->id], $examinationSession->campus_id);
 
+        if (Settings::bool('academic_result_publish_notify', false, request()->user()->institution_id)) {
+            $this->notifyStudents($exam, $examinationSession);
+        }
+
         return redirect()->route('admin.results.index', [$examinationSession, $exam])->with('status', 'Results published.');
+    }
+
+    /**
+     * Fan out a published internal notice to every student candidate so the
+     * self-service portal surfaces the publication.
+     */
+    private function notifyStudents(Exam $exam, ExaminationSession $session): void
+    {
+        $user = request()->user();
+
+        $enrollmentIds = $exam->candidates()->pluck('enrollment_id');
+        $userIds = Student::whereIn('id', StudentEnrollment::whereIn('id', $enrollmentIds)->pluck('student_id'))
+            ->whereNotNull('user_id')->pluck('user_id')->all();
+
+        if ($userIds === []) {
+            return;
+        }
+
+        $notice = Notice::create([
+            'institution_id' => $user->institution_id,
+            'campus_id' => $session->campus_id,
+            'title' => 'Exam results published: '.$exam->name,
+            'body' => 'Results for '.$exam->name.' have been published. Sign in to your student portal to view them.',
+            'audience' => 'students',
+            'status' => 'published',
+            'published_at' => now(),
+            'created_by' => $user->id,
+        ]);
+
+        $now = now();
+        foreach (array_chunk($userIds, 500) as $chunk) {
+            NoticeRecipient::insert(array_map(
+                fn ($uid) => ['id' => (string) \Illuminate\Support\Str::ulid(), 'notice_id' => $notice->id, 'user_id' => $uid, 'created_at' => $now, 'updated_at' => $now],
+                $chunk
+            ));
+        }
     }
 
     private function resolveScaleVersion(Exam $exam): ?GradingScaleVersion
@@ -151,10 +196,17 @@ class ResultController extends Controller
         }
 
         $scheme = $exam->scheme;
-        if (! $scheme) {
-            return null;
+        $scale = null;
+        if ($scheme) {
+            $scale = GradingScale::where('curriculum_version_id', $scheme->curriculum_version_id)->first();
         }
-        $scale = GradingScale::where('curriculum_version_id', $scheme->curriculum_version_id)->first();
+
+        // Fall back to the institution's default grading scale.
+        if (! $scale) {
+            $defaultId = Settings::string('academic_default_grading_scale_id', '', request()->user()->institution_id);
+            $scale = $defaultId !== '' ? GradingScale::find($defaultId) : null;
+        }
+
         if (! $scale) {
             return null;
         }

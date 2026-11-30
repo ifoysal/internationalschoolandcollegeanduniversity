@@ -140,6 +140,43 @@ html[lang="bn"] body {
     font-size: 1.2rem;
     flex-shrink: 0;
 }
+.site-logo-img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #fff;
+    padding: 3px;
+    flex-shrink: 0;
+}
+
+/* Desktop CTA + dropdown polish */
+.navbar-cta { margin-left: 0.75rem; white-space: nowrap; }
+.site-navbar .dropdown-menu {
+    border: 1px solid rgba(16, 43, 70, 0.08);
+    border-radius: var(--site-radius);
+    box-shadow: 0 10px 30px rgba(16, 43, 70, 0.18);
+    padding: 0.4rem;
+    min-width: 13rem;
+}
+.site-navbar .dropdown-item {
+    border-radius: calc(var(--site-radius) - 2px);
+    padding: 0.5rem 0.9rem;
+    font-size: 0.92rem;
+}
+.site-navbar .dropdown-item:hover,
+.site-navbar .dropdown-item:focus { background: rgba(20, 125, 131, 0.1); color: var(--site-navy); }
+.site-navbar .dropdown-item.active { background: var(--site-teal); color: #fff; }
+.site-navbar .dropdown-divider { margin: 0.35rem 0; border-color: rgba(16, 43, 70, 0.08); }
+
+/* Offcanvas extras */
+.site-offcanvas .offcanvas-contact {
+    padding: 0.25rem 1rem 0.75rem;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+.site-offcanvas .offcanvas-contact a { color: rgba(255, 255, 255, 0.85); text-decoration: none; }
+.site-offcanvas .offcanvas-contact a:hover { color: var(--site-gold); }
 
 .btn-site-gold {
     background: var(--site-gold);
@@ -292,6 +329,24 @@ a.level-chip:hover { background: var(--site-teal); color: #fff; }
 }
 .notice-date .d { font-size: 1.4rem; font-weight: 800; line-height: 1; }
 .notice-date .m { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Notice thumbnails */
+.notice-thumb {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--site-radius);
+    object-fit: cover;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+}
+.notice-thumb-notice { background: rgba(20, 125, 131, 0.12); }
+.notice-thumb-news { background: rgba(212, 160, 23, 0.15); }
+.notice-thumb-event { background: rgba(91, 127, 255, 0.12); }
+.notice-thumb-circular { background: rgba(100, 100, 100, 0.12); }
 
 .type-badge {
     font-size: 0.7rem;
@@ -531,4 +586,31 @@ a.level-chip.active,
 @media (max-width: 575px) {
     .hero-search { flex-direction: column; }
     .hero-search .btn { width: 100%; }
+}
+
+/* Hero curricula chips */
+.hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 860px;
+}
+.hero-chips-label {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-right: 0.25rem;
+}
+.hero-chip {
+    display: inline-block;
+    padding: 0.22rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 500;
+    backdrop-filter: blur(2px);
 }

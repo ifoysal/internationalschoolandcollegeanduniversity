@@ -12,6 +12,7 @@ use App\Services\CampusScopeService;
 use App\Services\JournalService;
 use App\Support\Audit;
 use App\Support\Money;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,6 +102,15 @@ class PaymentController extends Controller
             ]);
 
             $allocations = $this->resolveAllocations($payment, $data['allocations'] ?? [], $amountPoisha);
+
+            if (! Settings::bool('finance_allow_partial_payment', true, $request->user()->institution_id)) {
+                foreach ($allocations as [$invoice, $allocAmount]) {
+                    if ($allocAmount < (int) $invoice->balance_poisha) {
+                        abort(422, 'Partial payments are disabled; each invoice must be settled in full.');
+                    }
+                }
+            }
+
             $allocated = 0;
 
             foreach ($allocations as [$invoice, $allocAmount]) {
@@ -216,7 +226,8 @@ class PaymentController extends Controller
 
     private function nextReceiptNo(string $institutionId): string
     {
-        $prefix = 'RCP-'.now()->format('Ym').'-';
+        $custom = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', Settings::string('finance_receipt_prefix', '', $institutionId)));
+        $prefix = ($custom !== '' ? $custom : 'RCP').'-'.now()->format('Ym').'-';
         $last = Payment::where('institution_id', $institutionId)
             ->where('receipt_no', 'like', $prefix.'%')->orderByDesc('receipt_no')->value('receipt_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;

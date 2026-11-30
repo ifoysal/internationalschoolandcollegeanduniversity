@@ -14,6 +14,7 @@ use App\Models\StudentEnrollment;
 use App\Models\Subject;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,11 +132,42 @@ class AttendanceSessionController extends Controller
         $this->assertCampusAllowed($attendanceSession->campus_id);
         abort_unless($attendanceSession->status === 'open', 403);
 
-        $attendanceSession->update(['status' => 'closed']);
+        $institutionId = Campus::whereKey($attendanceSession->campus_id)->value('institution_id');
 
-        Audit::record('attendance_session.close', $attendanceSession, ['status' => 'open'], ['status' => 'closed'], $attendanceSession->campus_id);
+        $autoAbsent = Settings::bool('attendance_auto_mark_absent', false, $institutionId);
+        $markedAbsent = 0;
 
-        return redirect()->route('admin.attendance.index')->with('status', 'Attendance session closed.');
+        DB::transaction(function () use ($attendanceSession, $autoAbsent, &$markedAbsent) {
+            $attendanceSession->update(['status' => 'closed']);
+
+            if ($autoAbsent) {
+                $existing = StudentAttendance::where('session_id', $attendanceSession->id)
+                    ->pluck('enrollment_id')->all();
+
+                $missing = StudentEnrollment::where('section_id', $attendanceSession->section_id)
+                    ->where('status', 'active')
+                    ->when($existing !== [], fn ($q) => $q->whereNotIn('id', $existing))
+                    ->pluck('id');
+
+                foreach ($missing as $enrollmentId) {
+                    StudentAttendance::create([
+                        'session_id' => $attendanceSession->id,
+                        'enrollment_id' => $enrollmentId,
+                        'status' => 'absent',
+                    ]);
+                    $markedAbsent++;
+                }
+            }
+        });
+
+        Audit::record('attendance_session.close', $attendanceSession, ['status' => 'open'], ['status' => 'closed', 'auto_absent' => $markedAbsent], $attendanceSession->campus_id);
+
+        $message = 'Attendance session closed.';
+        if ($markedAbsent > 0) {
+            $message .= ' '.$markedAbsent.' unmarked student(s) recorded absent.';
+        }
+
+        return redirect()->route('admin.attendance.index')->with('status', $message);
     }
 
     private function scopedCampuses($user)

@@ -129,7 +129,14 @@
             <ul class="list-group list-group-flush">
                 @forelse ($employee->documents as $doc)
                     <li class="list-group-item d-flex justify-content-between px-0">
-                        <span>{{ $doc->title ?? $doc->doc_type }} <span class="text-muted small">({{ $doc->doc_type }})</span></span>
+                        <span>
+                            @if($doc->file)
+                                <a href="{{ route('admin.employee-documents.download', $doc) }}">{{ $doc->title ?? $doc->doc_type }}</a>
+                            @else
+                                {{ $doc->title ?? $doc->doc_type }}
+                            @endif
+                            <span class="text-muted small">({{ $doc->doc_type }})</span>
+                        </span>
                         <span class="text-muted small">{{ $doc->expires_on?->toDateString() ?? '—' }}</span>
                     </li>
                 @empty

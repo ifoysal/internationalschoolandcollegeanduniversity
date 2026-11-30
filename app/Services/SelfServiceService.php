@@ -43,6 +43,17 @@ class SelfServiceService
                 ->latest()
                 ->limit(8)
                 ->get(),
+            'notices' => \App\Models\NoticeRecipient::query()
+                ->join('notices', 'notices.id', '=', 'notice_recipients.notice_id')
+                ->where('notice_recipients.user_id', $user->id)
+                ->where('notices.status', 'published')
+                ->whereNotNull('notices.published_at')
+                ->where('notices.published_at', '<=', now())
+                ->select('notice_recipients.*')
+                ->orderByDesc('notices.published_at')
+                ->limit(8)
+                ->with('notice.campus:id,name_en,name_bn')
+                ->get(),
         ];
     }
 
@@ -214,11 +225,15 @@ class SelfServiceService
             ->latest('allocated_on')
             ->get();
 
+        $attendancePct = $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null;
+        $minPercent = \App\Support\Settings::int('academic_attendance_min_percent', 0, $student->institution_id);
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
             'semesterResults' => $semesterResults,
-            'attendance_pct' => $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null,
+            'attendance_pct' => $attendancePct,
+            'attendance_below_min' => $attendancePct !== null && $minPercent > 0 && $attendancePct < $minPercent,
             'attendance_total' => $totalSessions,
             'results' => $results,
             'publishedExamIds' => $publishedExamIds,

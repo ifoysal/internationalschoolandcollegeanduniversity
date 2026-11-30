@@ -12,6 +12,7 @@ use App\Services\CampusScopeService;
 use App\Services\JournalService;
 use App\Support\Audit;
 use App\Support\Money;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,10 @@ class InvoiceController extends Controller
         $structure = $assignment->structure;
         abort_unless($structure && $structure->items->isNotEmpty(), 422, 'Fee structure has no items.');
 
-        $invoice = DB::transaction(function () use ($enrollment, $structure, $data, $request) {
+        $dueDays = Settings::int('finance_invoice_due_days', 0, $request->user()->institution_id);
+        $dueDate = $data['due_date'] ?? ($dueDays > 0 ? now()->addDays($dueDays)->toDateString() : null);
+
+        $invoice = DB::transaction(function () use ($enrollment, $structure, $data, $dueDate, $request) {
             $invoice = Invoice::create([
                 'institution_id' => $request->user()->institution_id,
                 'campus_id' => $enrollment->campus_id,
@@ -77,7 +81,7 @@ class InvoiceController extends Controller
                 'enrollment_id' => $enrollment->id,
                 'billing_name_snapshot' => $enrollment->student?->profile?->name_en,
                 'status' => 'draft',
-                'due_date' => $data['due_date'] ?? null,
+                'due_date' => $dueDate,
                 'total_poisha' => 0,
                 'paid_poisha' => 0,
                 'discount_poisha' => 0,
@@ -177,8 +181,16 @@ class InvoiceController extends Controller
         abort_unless(in_array($invoice->status, ['issued', 'partial'], true), 422, 'Invoice is not open.');
         abort_if($invoice->due_date === null || now()->lte($invoice->due_date), 422, 'Invoice is not overdue.');
 
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01']]);
-        $amountPoisha = Money::toPoisha($data['amount']);
+        $data = $request->validate(['amount' => ['nullable', 'numeric', 'min:0.01']]);
+
+        if (isset($data['amount'])) {
+            $amountPoisha = Money::toPoisha($data['amount']);
+        } else {
+            $percent = Settings::int('finance_late_fee_percent', 0, $invoice->institution_id);
+            abort_if($percent <= 0, 422, 'No late fee percentage configured in Settings.');
+            $amountPoisha = (int) round(((int) $invoice->balance_poisha) * $percent / 100);
+            abort_if($amountPoisha <= 0, 422, 'Calculated late fee is zero.');
+        }
 
         DB::transaction(function () use ($invoice, $amountPoisha) {
             $invoice->items()->create([

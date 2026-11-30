@@ -158,6 +158,44 @@ class AdminEventsTest extends TestCase
         $this->assertSoftDeleted('events', ['id' => $event->id]);
     }
 
+    public function test_cross_institution_event_is_not_found(): void
+    {
+        $manager = $this->manager();
+        $other = Institution::create(['name_en' => 'Other', 'status' => 'active']);
+        $foreign = Event::create([
+            'institution_id' => $other->id, 'title' => 'X',
+            'audience' => 'all', 'starts_at' => now()->addDay(), 'status' => 'published',
+        ]);
+
+        $this->actingAs($manager)->get("/admin/internal-events/{$foreign->id}")->assertNotFound();
+        $this->actingAs($manager)->post("/admin/internal-events/{$foreign->id}/publish")->assertNotFound();
+        $this->actingAs($manager)->delete("/admin/internal-events/{$foreign->id}")->assertNotFound();
+    }
+
+    public function test_publish_creates_webhook_events_for_subscribed_endpoints(): void
+    {
+        $manager = $this->manager();
+        $endpoint = \App\Models\WebhookEndpoint::create([
+            'institution_id' => $this->institution->id,
+            'url' => 'https://hooks.example.com/x',
+            'events' => ['event.published'],
+            'is_active' => true,
+        ]);
+        \App\Models\WebhookEndpoint::create([
+            'institution_id' => $this->institution->id,
+            'url' => 'https://hooks.example.com/y',
+            'events' => ['notice.published'], // not subscribed
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($manager)->post('/admin/internal-events', $this->payload());
+        $event = Event::sole();
+        $this->actingAs($manager)->post("/admin/internal-events/{$event->id}/publish");
+
+        $this->assertSame(1, \App\Models\WebhookEvent::count());
+        $this->assertSame($endpoint->id, \App\Models\WebhookEvent::sole()->webhook_endpoint_id);
+    }
+
     public function test_rejects_foreign_institution_user_registration(): void
     {
         $manager = $this->manager();

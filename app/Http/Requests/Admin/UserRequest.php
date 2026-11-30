@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\Settings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UserRequest extends FormRequest
 {
@@ -32,7 +32,7 @@ class UserRequest extends FormRequest
             'password' => [
                 $creating ? 'required' : 'nullable',
                 'string',
-                Password::min(8),
+                Settings::passwordRule($this->user()?->institution_id),
             ],
             'full_name_en' => ['required', 'string', 'max:191'],
             'full_name_bn' => ['nullable', 'string', 'max:191'],

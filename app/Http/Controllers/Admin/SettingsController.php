@@ -7,6 +7,7 @@ use App\Models\GradingScale;
 use App\Models\Institution;
 use App\Models\InstitutionSetting;
 use App\Support\Audit;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,7 +45,6 @@ class SettingsController extends Controller
                 'fields' => [
                     ['name' => 'academic_attendance_min_percent', 'label' => 'portal.settings.f_attendance_min_percent', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:100']],
                     ['name' => 'academic_default_grading_scale_id', 'label' => 'portal.settings.f_default_grading_scale', 'type' => 'grading_scale'],
-                    ['name' => 'academic_auto_promote', 'label' => 'portal.settings.f_auto_promote', 'type' => 'toggle'],
                     ['name' => 'academic_result_publish_notify', 'label' => 'portal.settings.f_result_publish_notify', 'type' => 'toggle'],
                 ],
             ],
@@ -61,8 +61,6 @@ class SettingsController extends Controller
             'attendance' => [
                 'label' => 'portal.settings.tabs.attendance',
                 'fields' => [
-                    ['name' => 'attendance_late_after_minutes', 'label' => 'portal.settings.f_late_after_minutes', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:1440']],
-                    ['name' => 'attendance_half_day_after_minutes', 'label' => 'portal.settings.f_half_day_after_minutes', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:1440']],
                     ['name' => 'attendance_correction_window_days', 'label' => 'portal.settings.f_correction_window_days', 'type' => 'number', 'rules' => ['nullable', 'integer', 'min:0', 'max:365']],
                     ['name' => 'attendance_auto_mark_absent', 'label' => 'portal.settings.f_auto_mark_absent', 'type' => 'toggle'],
                 ],
@@ -70,14 +68,7 @@ class SettingsController extends Controller
             'notifications' => [
                 'label' => 'portal.settings.tabs.notifications',
                 'fields' => [
-                    ['name' => 'notifications_in_app_enabled', 'label' => 'portal.settings.f_in_app_enabled', 'type' => 'toggle'],
                     ['name' => 'notifications_email_enabled', 'label' => 'portal.settings.f_email_enabled', 'type' => 'toggle'],
-                    ['name' => 'notifications_sms_enabled', 'label' => 'portal.settings.f_sms_enabled', 'type' => 'toggle'],
-                    ['name' => 'notifications_digest', 'label' => 'portal.settings.f_digest', 'type' => 'select', 'options' => [
-                        'immediate' => 'portal.settings.opt_immediate',
-                        'daily' => 'portal.settings.opt_daily',
-                        'weekly' => 'portal.settings.opt_weekly',
-                    ]],
                 ],
             ],
             'security' => [
@@ -182,8 +173,13 @@ class SettingsController extends Controller
             $isModel = ($field['store'] ?? 'setting') === 'model';
 
             if ($field['type'] === 'toggle') {
+                // Checkboxes are absent when unchecked — always persist 0/1.
                 $value = $request->boolean($name) ? '1' : '0';
             } else {
+                // Skip fields the request did not submit at all (partial PUTs).
+                if (! $request->exists($name)) {
+                    continue;
+                }
                 $value = $validated[$name] ?? null;
             }
 
@@ -208,6 +204,8 @@ class SettingsController extends Controller
         if ($modelData !== []) {
             $institution->update($modelData);
         }
+
+        Settings::flush($institution->id);
 
         Audit::record('settings.update', $institution, $old, $new);
 

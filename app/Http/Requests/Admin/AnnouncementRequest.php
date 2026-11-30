@@ -19,6 +19,7 @@ class AnnouncementRequest extends FormRequest
         return [
             'campus_id' => ['nullable', 'exists:campuses,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
+            'cover_image_id' => ['nullable', Rule::exists('cms_media', 'id')],
             'type' => ['required', Rule::in(['notice', 'news', 'event', 'circular'])],
             'title' => ['required', 'string', 'max:191'],
             'title_bn' => ['nullable', 'string', 'max:191'],

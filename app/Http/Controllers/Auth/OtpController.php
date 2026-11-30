@@ -49,6 +49,13 @@ class OtpController extends Controller
         if (! $otp->verify($user, (string) $request->input('code'))) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
             LoginRecorder::record($user, $request, 'failed', 'invalid_otp');
+            \App\Models\SecurityEvent::create([
+                'user_id' => $user->id,
+                'event_type' => 'otp_failed',
+                'severity' => 'warning',
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+            ]);
 
             throw ValidationException::withMessages([
                 'code' => __('auth.otp.invalid'),

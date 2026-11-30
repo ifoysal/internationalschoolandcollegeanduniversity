@@ -25,6 +25,17 @@ class LoginRecorder
             'reason' => $reason,
         ]);
 
+        if ($status === 'failed') {
+            \App\Models\SecurityEvent::create([
+                'user_id' => $user->id,
+                'event_type' => 'login_failed',
+                'severity' => 'warning',
+                'ip' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                'meta' => ['reason' => $reason],
+            ]);
+        }
+
         if (! $withSession) {
             return;
         }

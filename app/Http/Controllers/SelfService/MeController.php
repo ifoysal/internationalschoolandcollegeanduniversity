@@ -30,6 +30,17 @@ class MeController extends Controller
         ]);
     }
 
+    /** Mark all of the user's notice recipients as read. */
+    public function markNoticesRead(Request $request): RedirectResponse
+    {
+        \App\Models\NoticeRecipient::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
+
+        return redirect()->route('self.dashboard')->with('status', __('portal.self.notices_marked_read'));
+    }
+
     public function applyLeave(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -115,6 +126,8 @@ class MeController extends Controller
             404,
         );
 
+        $this->logFileAccess($document->file->id);
+
         return Storage::disk($document->file->disk)->download(
             $document->file->path,
             $document->file->original_name,
@@ -131,9 +144,21 @@ class MeController extends Controller
             404,
         );
 
+        $this->logFileAccess($document->file->id);
+
         return Storage::disk($document->file->disk)->download(
             $document->file->path,
             $document->file->original_name,
         );
+    }
+
+    private function logFileAccess(string $fileId): void
+    {
+        \App\Models\FileAccessLog::create([
+            'file_upload_id' => $fileId,
+            'user_id' => auth()->id(),
+            'action' => 'download',
+            'ip' => request()->ip(),
+        ]);
     }
 }

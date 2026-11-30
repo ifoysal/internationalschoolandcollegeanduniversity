@@ -9,6 +9,7 @@ use App\Models\Designation;
 use App\Models\EducationLevel;
 use App\Models\Employee;
 use App\Models\Institution;
+use App\Models\InstitutionSetting;
 use App\Models\Permission;
 use App\Models\Program;
 use App\Models\Role;
@@ -261,6 +262,76 @@ class AdminPhase5Test extends TestCase
         $this->actingAs($manager)->put("/admin/attendance/{$session->id}", [
             'marks' => [$enrollment->id => 'absent'],
         ])->assertForbidden();
+    }
+
+    public function test_attendance_settings_auto_absent_and_correction_window(): void
+    {
+        $manager = $this->userWithPermissions(
+            ['attendance.view', 'attendance.manage', 'attendance.correct'], $this->campusA->id
+        );
+
+        ['section' => $section, 'year' => $year, 'program' => $program, 'class' => $class] = $this->makeSectionFixture();
+
+        $makeEnrollment = function (string $no) use ($year, $program, $class, $section) {
+            $student = \App\Models\Student::create([
+                'institution_id' => $this->institution->id, 'student_no' => $no, 'status' => 'active',
+            ]);
+            \App\Models\StudentProfile::create(['student_id' => $student->id, 'name_en' => 'Student '.$no]);
+
+            return \App\Models\StudentEnrollment::create([
+                'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+                'academic_year_id' => $year->id, 'program_id' => $program->id,
+                'class_id' => $class->id, 'section_id' => $section->id,
+                'status' => 'active', 'started_on' => '2026-01-05',
+            ]);
+        };
+        $marked = $makeEnrollment('S-M1');
+        $unmarked = $makeEnrollment('S-U1');
+
+        InstitutionSetting::create([
+            'institution_id' => $this->institution->id,
+            'key' => 'attendance_auto_mark_absent', 'value' => '1',
+        ]);
+        InstitutionSetting::create([
+            'institution_id' => $this->institution->id,
+            'key' => 'attendance_correction_window_days', 'value' => '7',
+        ]);
+
+        // Old session: correction requests outside the window are rejected.
+        $oldSession = \App\Models\AttendanceSession::create([
+            'campus_id' => $this->campusA->id, 'section_id' => $section->id,
+            'session_date' => now()->subDays(10)->toDateString(), 'status' => 'closed',
+        ]);
+        $oldRecord = \App\Models\StudentAttendance::create([
+            'session_id' => $oldSession->id, 'enrollment_id' => $marked->id, 'status' => 'absent',
+        ]);
+        $this->actingAs($manager)->post("/admin/attendance-records/{$oldRecord->id}/corrections", [
+            'new_status' => 'present', 'reason' => 'Was present',
+        ])->assertStatus(422);
+
+        // Fresh session: closing auto-marks the unmarked enrollment absent.
+        $session = \App\Models\AttendanceSession::create([
+            'campus_id' => $this->campusA->id, 'section_id' => $section->id,
+            'session_date' => now()->toDateString(), 'status' => 'open',
+        ]);
+        \App\Models\StudentAttendance::create([
+            'session_id' => $session->id, 'enrollment_id' => $marked->id, 'status' => 'present',
+        ]);
+
+        $this->actingAs($manager)->post("/admin/attendance/{$session->id}/close")
+            ->assertRedirect(route('admin.attendance.index'));
+
+        $this->assertDatabaseHas('student_attendance', [
+            'session_id' => $session->id, 'enrollment_id' => $unmarked->id, 'status' => 'absent',
+        ]);
+        $this->assertSame(2, \App\Models\StudentAttendance::where('session_id', $session->id)->count());
+
+        // Correction inside the window still works.
+        $record = \App\Models\StudentAttendance::where('session_id', $session->id)
+            ->where('enrollment_id', $marked->id)->firstOrFail();
+        $this->actingAs($manager)->post("/admin/attendance-records/{$record->id}/corrections", [
+            'new_status' => 'late', 'reason' => 'Arrived late',
+        ])->assertRedirect();
     }
 
     public function test_exam_session_exam_subjects_and_candidates(): void
