@@ -14,4 +14,7 @@ class ExamAssessmentComponent extends UlidModel
     {
         return ['max_marks' => 'decimal:2', 'pass_marks' => 'decimal:2'];
     }
+
+    public function examSubject(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(ExamSubject::class); }
+    public function component(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(AssessmentComponent::class, "component_id"); }
 }

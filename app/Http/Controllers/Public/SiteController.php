@@ -51,6 +51,7 @@ class SiteController extends Controller
                 ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
                 ->orderBy('sort_order')
                 ->get(),
+            'testimonials' => \App\Models\CmsTestimonial::published()->with('photo')->latest()->limit(6)->get(),
         ]);
     }
 
@@ -62,6 +63,11 @@ class SiteController extends Controller
             'institution' => $institution,
             'campuses' => Campus::where('status', 'active')->get(),
             'levels' => EducationLevel::orderBy('code')->get(),
+            'leadership' => \App\Models\CmsLeadershipMessage::published()
+                ->with('photo')
+                ->where(fn ($q) => $q->whereNull('page_slug')->orWhere('page_slug', 'about'))
+                ->orderBy('person_name')
+                ->get(),
         ]);
     }
 

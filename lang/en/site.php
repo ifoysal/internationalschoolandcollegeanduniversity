@@ -72,6 +72,7 @@ return [
             'status' => 'Status',
             'campuses' => 'Our Campuses',
             'campus_soon' => 'Campus details coming soon.',
+            'leadership' => 'Leadership Messages',
         ],
         'programs' => [
             'title' => 'Academic Programs',
@@ -145,6 +146,7 @@ return [
         'email_us' => 'Email Us',
         'visit_us' => 'Visit Us',
         'no_results' => 'Nothing found yet.',
+        'verified' => 'Verified',
         'published_on' => 'Published on',
     ],
 ];

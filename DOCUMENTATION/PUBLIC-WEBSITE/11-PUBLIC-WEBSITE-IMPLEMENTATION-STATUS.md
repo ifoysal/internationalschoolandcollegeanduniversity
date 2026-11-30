@@ -7,7 +7,7 @@
 | 0 | Repository audit + reference analysis + IA | ✅ Docs 00–02, 05–10 drafted |
 | 1 | Public architecture: routes, design system, page inventory, CMS model, ERD | ✅ Docs + route map + slug/i18n groundwork landed |
 | 2 | Core public design system (layout, nav, footer, components, CSS) | ✅ v1 landed: rebuilt layout, utility bar, ticker, offcanvas, locale switcher, design tokens, campus detail |
-| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 Pages/menus/sections/media/revisions done; documents/FAQs/testimonials/banners/approvals UI pending |
+| 3 | CMS foundation (pages, menus, sections, media, revisions, approvals) | 🟡 All content types have admin CRUD except galleries/banners; approvals UI pending |
 | 4 | Institutional public pages (home, about, academics, programs, campuses) | ✅ Core pages localized EN/BN; home builder-driven |
 | 5 | Admission conversion (inquiries, leads, visits, tracking) | 🟡 Public inquiry + visit capture, admin triage/assignment done; inquiry→application handoff pending |
 | 6 | Student/parent access center (service directory) | ⬜ |
@@ -106,7 +106,16 @@
     sidebar link added.
   - Public `/events` + `/events/{slug}` — cards with date/venue/campus,
     Event JSON-LD, draft/expired → 404, sitemap + footer entries.
-- Full suite green: 129/129 tests pass.
+- Phase 3 v3 (verified — 4/4 AdminCmsContentTest; suite 140/140):
+  - `/admin/faqs` CRUD (bilingual Q&A, scope, visibility, status) → public `/faqs`.
+  - `/admin/documents` CRUD with file upload (pdf/office/images/zip, 20 MB)
+    → public `/resources` + counted downloads; old file deleted on replace.
+  - Sidebar links added (EN+BN).
+- Phase 3 v4: `/admin/testimonials` + `/admin/leadership` CRUD (bilingual,
+  photo picker, publish windows, verified flag, page_slug targeting).
+  Public: new `testimonials` homepage-section type renders published
+  quotes; `/about` shows leadership messages (page_slug 'about' or global).
+- Full suite green: 140/140 tests pass.
 - Note: ERP Phase 4 student/admission/enrollment schema landed in parallel
   (migrations 157–159) — public funnel can now reference real tables.
 - Baseline: Laravel 13.44.1, PHP 8.3.14, MySQL, 54 migrations all run,

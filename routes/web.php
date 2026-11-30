@@ -12,6 +12,8 @@ use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
+use App\Http\Controllers\Admin\ExamController;
+use App\Http\Controllers\Admin\ExaminationSessionController;
 use App\Http\Controllers\Admin\FacultyController;
 use App\Http\Controllers\Admin\GradingScaleController;
 use App\Http\Controllers\Admin\MessageController;
@@ -103,6 +105,10 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
 
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
+
+    // Self-service portal (student / parent / teacher / staff).
+    Route::get('/me', [\App\Http\Controllers\SelfService\MeController::class, 'dashboard'])
+        ->name('self.dashboard');
 
     // Portal workspace switching (role/campus context).
     Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
@@ -366,6 +372,28 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
             Route::post('/attendance/{attendanceSession}/close', [AttendanceSessionController::class, 'close'])->name('attendance.close');
         });
 
+        // Examinations & results (Phase 5). Manage routes register first so
+        // /create paths are not captured by {examinationSession}/{exam} wildcards.
+        Route::middleware('permission:exams.manage')->group(function () {
+            Route::get('/exam-sessions/create', [ExaminationSessionController::class, 'create'])->name('exam-sessions.create');
+            Route::post('/exam-sessions', [ExaminationSessionController::class, 'store'])->name('exam-sessions.store');
+            Route::get('/exam-sessions/{examinationSession}/edit', [ExaminationSessionController::class, 'edit'])->name('exam-sessions.edit');
+            Route::put('/exam-sessions/{examinationSession}', [ExaminationSessionController::class, 'update'])->name('exam-sessions.update');
+
+            Route::get('/exam-sessions/{examinationSession}/exams/create', [ExamController::class, 'create'])->name('exams.create');
+            Route::post('/exam-sessions/{examinationSession}/exams', [ExamController::class, 'store'])->name('exams.store');
+            Route::get('/exam-sessions/{examinationSession}/exams/{exam}/edit', [ExamController::class, 'edit'])->name('exams.edit');
+            Route::put('/exam-sessions/{examinationSession}/exams/{exam}', [ExamController::class, 'update'])->name('exams.update');
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/subjects', [ExamController::class, 'storeSubject'])->name('exams.subjects.store');
+            Route::delete('/exam-sessions/{examinationSession}/exams/{exam}/subjects/{examSubject}', [ExamController::class, 'destroySubject'])->name('exams.subjects.destroy');
+            Route::post('/exam-sessions/{examinationSession}/exams/{exam}/candidates/generate', [ExamController::class, 'generateCandidates'])->name('exams.candidates.generate');
+        });
+        Route::middleware('permission:exams.view')->group(function () {
+            Route::get('/exam-sessions', [ExaminationSessionController::class, 'index'])->name('exam-sessions.index');
+            Route::get('/exam-sessions/{examinationSession}', [ExaminationSessionController::class, 'show'])->name('exam-sessions.show');
+            Route::get('/exam-sessions/{examinationSession}/exams/{exam}', [ExamController::class, 'show'])->name('exams.show');
+        });
+
         // Website CMS: announcements & contact messages.
         Route::middleware('permission:announcements.view')->group(function () {
             Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
@@ -431,6 +459,42 @@ Route::middleware(['auth', 'password.changed', 'portal.context'])->group(functio
         Route::middleware('permission:website.visits.manage')->group(function () {
             Route::get('/visit-requests', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'index'])->name('visit-requests.index');
             Route::put('/visit-requests/{visitRequest}', [\App\Http\Controllers\Admin\CampusVisitRequestController::class, 'update'])->name('visit-requests.update');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/faqs', [\App\Http\Controllers\Admin\CmsFaqController::class, 'index'])->name('faqs.index');
+            Route::get('/faqs/create', [\App\Http\Controllers\Admin\CmsFaqController::class, 'create'])->name('faqs.create');
+            Route::post('/faqs', [\App\Http\Controllers\Admin\CmsFaqController::class, 'store'])->name('faqs.store');
+            Route::get('/faqs/{faq}/edit', [\App\Http\Controllers\Admin\CmsFaqController::class, 'edit'])->name('faqs.edit');
+            Route::put('/faqs/{faq}', [\App\Http\Controllers\Admin\CmsFaqController::class, 'update'])->name('faqs.update');
+            Route::delete('/faqs/{faq}', [\App\Http\Controllers\Admin\CmsFaqController::class, 'destroy'])->name('faqs.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/documents', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'index'])->name('documents.index');
+            Route::get('/documents/create', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'create'])->name('documents.create');
+            Route::post('/documents', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'store'])->name('documents.store');
+            Route::get('/documents/{document}/edit', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'edit'])->name('documents.edit');
+            Route::put('/documents/{document}', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'update'])->name('documents.update');
+            Route::delete('/documents/{document}', [\App\Http\Controllers\Admin\CmsDocumentController::class, 'destroy'])->name('documents.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/testimonials', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'index'])->name('testimonials.index');
+            Route::get('/testimonials/create', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'create'])->name('testimonials.create');
+            Route::post('/testimonials', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'store'])->name('testimonials.store');
+            Route::get('/testimonials/{testimonial}/edit', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'edit'])->name('testimonials.edit');
+            Route::put('/testimonials/{testimonial}', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'update'])->name('testimonials.update');
+            Route::delete('/testimonials/{testimonial}', [\App\Http\Controllers\Admin\CmsTestimonialController::class, 'destroy'])->name('testimonials.destroy');
+        });
+
+        Route::middleware('permission:website.manage')->group(function () {
+            Route::get('/leadership', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'index'])->name('leadership.index');
+            Route::get('/leadership/create', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'create'])->name('leadership.create');
+            Route::post('/leadership', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'store'])->name('leadership.store');
+            Route::get('/leadership/{leadership}/edit', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'edit'])->name('leadership.edit');
+            Route::put('/leadership/{leadership}', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'update'])->name('leadership.update');
+            Route::delete('/leadership/{leadership}', [\App\Http\Controllers\Admin\CmsLeadershipController::class, 'destroy'])->name('leadership.destroy');
         });
 
         Route::middleware('permission:website.events.manage')->group(function () {

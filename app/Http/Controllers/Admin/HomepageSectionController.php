@@ -28,6 +28,8 @@ class HomepageSectionController extends Controller
         'stats' => 'Statistics',
         'cta' => 'Call to action',
         'gallery' => 'Gallery',
+        'testimonials' => 'Testimonials',
+        'image_text' => 'Image + text',
     ];
 
     public const DATA_SOURCES = [

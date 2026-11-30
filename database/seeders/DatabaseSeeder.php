@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             InstitutionSeeder::class,
             AcademicSeeder::class,
             WebsiteSeeder::class,
+            ExamTypeSeeder::class,
         ]);
     }
 }

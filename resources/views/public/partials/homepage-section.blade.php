@@ -169,6 +169,38 @@
         </section>
         @break
 
+    @case('testimonials')
+        @if (isset($testimonials) && $testimonials->isNotEmpty())
+        <section class="site-section site-section-alt">
+            <div class="container">
+                @if ($sectionTitle)<h2 class="site-heading center">{{ $sectionTitle }}</h2>@endif
+                @if ($sectionSub)<p class="text-muted text-center mb-4">{{ $sectionSub }}</p>@endif
+                <div class="row g-4">
+                    @foreach ($testimonials as $t)
+                        <div class="col-md-6 col-lg-4">
+                            <div class="site-card h-100">
+                                <div class="card-body">
+                                    <div class="mb-3" style="color:var(--site-gold);font-size:1.4rem">&#8220;</div>
+                                    <p class="mb-3">{{ $pick($t->quote_en, $t->quote_bn) }}</p>
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if ($t->photo)
+                                            <img src="{{ asset('storage/'.$t->photo->path) }}" alt="" class="rounded-circle" width="40" height="40" style="object-fit:cover">
+                                        @endif
+                                        <div>
+                                            <div class="fw-semibold small">{{ $t->person_name }}</div>
+                                            <div class="text-muted" style="font-size:.75rem">{{ $t->role }}@if($t->is_verified) · &#10003; {{ __('site.common.verified') }}@endif</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+        @endif
+        @break
+
     @case('image_text')
         @if ($mediaUrl)
         <section class="site-section">

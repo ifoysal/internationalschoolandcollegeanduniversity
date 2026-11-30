@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Employee;
+use App\Models\ExamCandidate;
+use App\Models\Guardian;
+use App\Models\LeaveApplication;
+use App\Models\Student;
+use App\Models\StudentAttendance;
+use App\Models\StudentExamResult;
+use App\Models\StudentEnrollment;
+use App\Models\TeacherAssignment;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * Aggregates self-service portal data for a user across the identity
+ * links that exist in the schema: students.user_id, guardians.user_id
+ * (via student_guardians), and employees.user_id.
+ */
+class SelfServiceService
+{
+    /**
+     * @return array{students: Collection<int, array>, children: Collection<int, array>, employee: ?array, leave: Collection<int, LeaveApplication>}
+     */
+    public function data(User $user): array
+    {
+        return [
+            'students' => $this->ownStudents($user),
+            'children' => $this->children($user),
+            'employee' => $this->employee($user),
+            'leave' => LeaveApplication::query()
+                ->where('applicant_user_id', $user->id)
+                ->with('leaveType:id,name_en')
+                ->latest()
+                ->limit(8)
+                ->get(),
+        ];
+    }
+
+    /** Students whose user account is this user. */
+    private function ownStudents(User $user): Collection
+    {
+        return Student::query()
+            ->where('user_id', $user->id)
+            ->with(['profile', 'enrollments' => fn ($q) => $q->where('status', 'active')
+                ->with(['campus', 'academicYear', 'program', 'class', 'section'])])
+            ->get()
+            ->map(fn (Student $s) => $this->studentCard($s));
+    }
+
+    /** Students linked to guardians owned by this user (parent portal). */
+    private function children(User $user): Collection
+    {
+        $guardianIds = Guardian::query()->where('user_id', $user->id)->pluck('id');
+
+        if ($guardianIds->isEmpty()) {
+            return collect();
+        }
+
+        return Student::query()
+            ->whereHas('guardianLinks', fn ($q) => $q
+                ->whereIn('guardian_id', $guardianIds)
+                ->whereNotNull('verified_at')
+                ->where(fn ($w) => $w->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString())))
+            ->with(['profile', 'enrollments' => fn ($q) => $q->where('status', 'active')
+                ->with(['campus', 'academicYear', 'program', 'class', 'section'])])
+            ->get()
+            ->map(fn (Student $s) => $this->studentCard($s));
+    }
+
+    private function studentCard(Student $student): array
+    {
+        $enrollments = $student->enrollments;
+        $enrollmentIds = $enrollments->pluck('id');
+
+        $attended = StudentAttendance::query()
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->whereIn('status', ['present', 'late'])
+            ->count();
+        $totalSessions = StudentAttendance::query()
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->count();
+
+        $candidateIds = ExamCandidate::query()
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->pluck('id');
+
+        $results = StudentExamResult::query()
+            ->whereIn('candidate_id', $candidateIds)
+            ->with('candidate.exam:id,name')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return [
+            'student' => $student,
+            'enrollments' => $enrollments,
+            'attendance_pct' => $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null,
+            'attendance_total' => $totalSessions,
+            'results' => $results,
+        ];
+    }
+
+    private function employee(User $user): ?array
+    {
+        $employee = Employee::query()
+            ->where('user_id', $user->id)
+            ->with(['campus', 'department', 'designation'])
+            ->first();
+
+        if (! $employee) {
+            return null;
+        }
+
+        $assignments = TeacherAssignment::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', 'active')
+            ->with(['campus', 'academicYear', 'class', 'section', 'subject'])
+            ->latest()
+            ->get();
+
+        return ['employee' => $employee, 'assignments' => $assignments];
+    }
+}

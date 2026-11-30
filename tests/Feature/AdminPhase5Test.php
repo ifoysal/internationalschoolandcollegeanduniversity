@@ -262,4 +262,109 @@ class AdminPhase5Test extends TestCase
             'marks' => [$enrollment->id => 'absent'],
         ])->assertForbidden();
     }
+
+    public function test_exam_session_exam_subjects_and_candidates(): void
+    {
+        $manager = $this->userWithPermissions(['exams.view', 'exams.manage'], $this->campusA->id);
+
+        $year = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2026',
+            'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+        ]);
+        $term = \App\Models\AcademicTerm::create([
+            'academic_year_id' => $year->id, 'name' => 'Final', 'kind' => 'term',
+            'starts_on' => '2026-09-01', 'ends_on' => '2026-12-15', 'sequence' => 2,
+        ]);
+
+        // Out-of-scope campus session rejected.
+        $this->actingAs($manager)->post('/admin/exam-sessions', [
+            'campus_id' => $this->campusB->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'X', 'status' => 'draft',
+        ])->assertForbidden();
+
+        $this->actingAs($manager)->post('/admin/exam-sessions', [
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $year->id,
+            'term_id' => $term->id, 'name' => 'Fall Finals', 'status' => 'open',
+        ])->assertRedirect();
+
+        $examSession = \App\Models\ExaminationSession::firstOrFail();
+        $this->assertSame($this->campusA->id, $examSession->campus_id);
+
+        // Term from another year rejected.
+        $otherYear = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2027',
+            'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31',
+        ]);
+        $this->actingAs($manager)->post('/admin/exam-sessions', [
+            'campus_id' => $this->campusA->id, 'academic_year_id' => $otherYear->id,
+            'term_id' => $term->id, 'name' => 'Bad', 'status' => 'draft',
+        ])->assertSessionHasErrors('term_id');
+
+        // Create exam under the session.
+        $examType = \App\Models\ExamType::create(['code' => 'FINAL', 'name_en' => 'Final']);
+        $level = EducationLevel::create(['code' => 'deg2', 'name_en' => 'Degree', 'category' => 'higher']);
+        $program = Program::create([
+            'campus_id' => $this->campusA->id, 'education_level_id' => $level->id,
+            'code' => 'BBA', 'name_en' => 'BBA', 'status' => 'active',
+        ]);
+        $class = SchoolClass::create([
+            'campus_id' => $this->campusA->id, 'program_id' => $program->id,
+            'education_level_id' => $level->id, 'name_en' => 'Year 1', 'sequence' => 1,
+        ]);
+        $subject = Subject::create(['code' => 'ACC', 'name_en' => 'Accounting']);
+
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$examSession->id}/exams", [
+            'exam_type_id' => $examType->id, 'name' => 'Accounting Final',
+            'class_id' => $class->id, 'status' => 'scheduled',
+        ])->assertRedirect();
+
+        $exam = \App\Models\Exam::firstOrFail();
+        $this->assertSame($examSession->id, $exam->session_id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'exam.create', 'subject_id' => $exam->id]);
+
+        // Add subject to exam.
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects", [
+            'subject_id' => $subject->id, 'scheduled_at' => '2026-12-10 09:00',
+        ])->assertRedirect(route('admin.exams.show', [$examSession, $exam]));
+        $this->assertDatabaseHas('exam_subjects', ['exam_id' => $exam->id, 'subject_id' => $subject->id]);
+
+        // Duplicate subject rejected.
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/subjects", [
+            'subject_id' => $subject->id,
+        ])->assertSessionHasErrors('subject_id');
+
+        // Generate candidates from active enrollments in the exam's class+year.
+        $student = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-EX', 'status' => 'active',
+        ]);
+        \App\Models\StudentProfile::create(['student_id' => $student->id, 'name_en' => 'Exam Candidate']);
+        $enrollment = \App\Models\StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2026-01-05',
+        ]);
+        // Inactive enrollment in same class is excluded.
+        $student2 = \App\Models\Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'S-EX2', 'status' => 'active',
+        ]);
+        \App\Models\StudentEnrollment::create([
+            'student_id' => $student2->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'withdrawn', 'started_on' => '2026-01-05',
+        ]);
+
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/candidates/generate")
+            ->assertRedirect(route('admin.exams.show', [$examSession, $exam]));
+
+        $this->assertSame(1, \App\Models\ExamCandidate::count());
+        $this->assertDatabaseHas('exam_candidates', ['exam_id' => $exam->id, 'enrollment_id' => $enrollment->id]);
+
+        // Re-running does not duplicate.
+        $this->actingAs($manager)->post("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}/candidates/generate");
+        $this->assertSame(1, \App\Models\ExamCandidate::count());
+
+        // Exam detail renders.
+        $this->actingAs($manager)->get("/admin/exam-sessions/{$examSession->id}/exams/{$exam->id}")
+            ->assertOk()->assertSee('Accounting Final')->assertSee('Exam Candidate');
+    }
 }

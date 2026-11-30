@@ -81,6 +81,11 @@ return [
         'exam_controller' => 'admin.dashboard',
         'exam_officer' => 'admin.dashboard',
         'result_processor' => 'admin.dashboard',
+        'teacher' => 'self.dashboard',
+        'student' => 'self.dashboard',
+        'parent' => 'self.dashboard',
+        'staff' => 'self.dashboard',
+        'alumni' => 'self.dashboard',
     ],
 
     /*
@@ -145,6 +150,10 @@ return [
                     ['label' => 'portal.nav.media', 'route' => 'admin.media.index', 'permission' => 'website.media.manage', 'icon' => 'images', 'match' => 'admin.media.*'],
                     ['label' => 'portal.nav.inquiries', 'route' => 'admin.inquiries.index', 'permission' => 'website.inquiries.view', 'icon' => 'chat-left-text', 'match' => 'admin.inquiries.*'],
                     ['label' => 'portal.nav.events', 'route' => 'admin.events.index', 'permission' => 'website.events.manage', 'icon' => 'calendar-event', 'match' => 'admin.events.*'],
+                    ['label' => 'portal.nav.faqs', 'route' => 'admin.faqs.index', 'permission' => 'website.manage', 'icon' => 'question-circle', 'match' => 'admin.faqs.*'],
+                    ['label' => 'portal.nav.documents', 'route' => 'admin.documents.index', 'permission' => 'website.manage', 'icon' => 'file-earmark-arrow-down', 'match' => 'admin.documents.*'],
+                    ['label' => 'portal.nav.testimonials', 'route' => 'admin.testimonials.index', 'permission' => 'website.manage', 'icon' => 'chat-quote', 'match' => 'admin.testimonials.*'],
+                    ['label' => 'portal.nav.leadership', 'route' => 'admin.leadership.index', 'permission' => 'website.manage', 'icon' => 'person-badge', 'match' => 'admin.leadership.*'],
                     ['label' => 'portal.nav.visit_requests', 'route' => 'admin.visit-requests.index', 'permission' => 'website.visits.manage', 'icon' => 'calendar2-check', 'match' => 'admin.visit-requests.*'],
                 ]],
             ],
@@ -152,11 +161,11 @@ return [
 
         'self' => [
             'label_key' => 'portal.portal.self',
-            'dashboard' => 'dashboard',
+            'dashboard' => 'self.dashboard',
             'roles' => ['teacher', 'student', 'parent', 'staff', 'alumni'],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
-                    ['label' => 'portal.nav.dashboard', 'route' => 'dashboard', 'icon' => 'speedometer2', 'match' => 'dashboard'],
+                    ['label' => 'portal.nav.dashboard', 'route' => 'self.dashboard', 'icon' => 'speedometer2', 'match' => 'self.dashboard'],
                 ]],
             ],
         ],

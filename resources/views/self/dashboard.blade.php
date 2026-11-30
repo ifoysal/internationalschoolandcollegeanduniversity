@@ -1,0 +1,122 @@
+@extends('layouts.app')
+
+@section('title', __('portal.self.title').' — '.config('app.name'))
+
+@section('content')
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h4 mb-1">{{ __('portal.self.title') }}</h1>
+        <p class="text-muted mb-0">
+            {{ __('portal.self.welcome') }}, {{ $user->profile?->full_name_en ?? $user->email ?? $user->phone }}.
+        </p>
+    </div>
+</div>
+
+@php
+    $hasIdentity = $data['students']->isNotEmpty() || $data['children']->isNotEmpty()
+        || $data['employee'] !== null || $data['leave']->isNotEmpty();
+@endphp
+
+@if (! $hasIdentity)
+    <div class="card erp-card">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-0">{{ __('portal.self.empty') }}</p>
+        </div>
+    </div>
+@else
+    @if ($data['students']->isNotEmpty())
+        <h2 class="h6 text-muted text-uppercase mb-3">{{ __('portal.self.my_academics') }}</h2>
+        @foreach ($data['students'] as $card)
+            @include('self.partials.student-card', ['card' => $card])
+        @endforeach
+    @endif
+
+    @if ($data['children']->isNotEmpty())
+        <h2 class="h6 text-muted text-uppercase mb-3">{{ __('portal.self.my_children') }}</h2>
+        @foreach ($data['children'] as $card)
+            @include('self.partials.student-card', ['card' => $card])
+        @endforeach
+    @endif
+
+    @if ($data['employee'] !== null)
+        @php($emp = $data['employee'])
+        <h2 class="h6 text-muted text-uppercase mb-3">{{ __('portal.self.my_work') }}</h2>
+        <div class="card erp-card mb-4">
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="text-muted small">{{ __('portal.self.designation') }}</div>
+                        <div>{{ $emp['employee']->designation?->name_en ?? '—' }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted small">{{ __('portal.self.department') }}</div>
+                        <div>{{ $emp['employee']->department?->name_en ?? '—' }}</div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-muted small">{{ __('portal.self.campus') }}</div>
+                        <div>{{ $emp['employee']->campus?->name_en ?? '—' }}</div>
+                    </div>
+                </div>
+
+                @if ($emp['assignments']->isNotEmpty())
+                    <h6 class="text-muted">{{ __('portal.self.teaching_assignments') }}</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('portal.self.year') }}</th>
+                                    <th>{{ __('portal.self.class') }}</th>
+                                    <th>{{ __('portal.self.section') }}</th>
+                                    <th>{{ __('portal.self.subject') }}</th>
+                                    <th>{{ __('portal.self.role') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($emp['assignments'] as $assignment)
+                                    <tr>
+                                        <td>{{ $assignment->academicYear?->name ?? '—' }}</td>
+                                        <td>{{ $assignment->class?->name_en ?? '—' }}</td>
+                                        <td>{{ $assignment->section?->name ?? '—' }}</td>
+                                        <td>{{ $assignment->subject?->name_en ?? '—' }}</td>
+                                        <td>{{ $assignment->role }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-muted mb-0">{{ __('portal.self.no_assignments') }}</p>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if ($data['leave']->isNotEmpty())
+        <h2 class="h6 text-muted text-uppercase mb-3">{{ __('portal.self.leave') }}</h2>
+        <div class="card erp-card">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ __('portal.self.leave_type') }}</th>
+                            <th>{{ __('portal.self.from') }}</th>
+                            <th>{{ __('portal.self.to') }}</th>
+                            <th>{{ __('portal.self.status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($data['leave'] as $application)
+                            <tr>
+                                <td>{{ $application->leaveType?->name_en ?? '—' }}</td>
+                                <td>{{ $application->from_date?->format('d M Y') }}</td>
+                                <td>{{ $application->to_date?->format('d M Y') }}</td>
+                                <td><span class="badge bg-secondary">{{ $application->status }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+@endif
+@endsection

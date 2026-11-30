@@ -63,4 +63,35 @@
         </div>
     </div>
 </section>
+
+@if (isset($leadership) && $leadership->isNotEmpty())
+<section class="site-section site-section-alt">
+    <div class="container">
+        <h2 class="site-heading center mb-4">{{ __('site.pages.about.leadership') }}</h2>
+        <div class="row g-4">
+            @foreach ($leadership as $person)
+                @php $msg = $bn && $person->message_bn ? $person->message_bn : $person->message_en; @endphp
+                @php $intro = $bn && $person->intro_bn ? $person->intro_bn : $person->intro_en; @endphp
+                <div class="col-md-6">
+                    <div class="site-card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center gap-3 mb-3">
+                                @if ($person->photo)
+                                    <img src="{{ asset('storage/'.$person->photo->path) }}" alt="{{ $person->person_name }}" class="rounded-circle" width="64" height="64" style="object-fit:cover">
+                                @endif
+                                <div>
+                                    <div class="fw-bold">{{ $person->person_name }}</div>
+                                    <div class="text-muted small">{{ $bn && $person->designation_bn ? $person->designation_bn : $person->designation_en }}</div>
+                                </div>
+                            </div>
+                            @if ($intro)<p class="text-muted small mb-2">{{ $intro }}</p>@endif
+                            @if ($msg)<div class="small" style="font-size:.9rem">{!! nl2br(e(Str::limit($msg, 400))) !!}</div>@endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 @endsection

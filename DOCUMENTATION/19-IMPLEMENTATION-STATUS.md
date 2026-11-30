@@ -183,7 +183,14 @@
   present/absent/late/excused per student (upsert, only enrollments in
   the session's section accepted), close locks editing. All
   campus-scope enforced + audit-logged.
-  **136/136 tests pass.**
+- Exam pipeline (admin): examination sessions CRUD (campus+year+term
+  cascade validation), exams under sessions (type/class/program/
+  scheme/grading-scale), exam subjects with schedule+room (scheme
+  components auto-attached per subject), candidate generation from
+  active enrollments in the exam's class+year (idempotent).
+  ExamTypeSeeder seeds MID/FINAL/CT/ASSIGN/PRACT.
+  Manage routes registered before wildcard routes to avoid
+  /create shadowing. **142/142 tests pass.**
 
 ## Known limitations / next tasks
 
@@ -206,6 +213,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 136 passed
+php artisan test           # 142 passed
 php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
