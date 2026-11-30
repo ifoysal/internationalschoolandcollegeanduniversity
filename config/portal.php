@@ -172,6 +172,12 @@ return [
                     ['label' => 'portal.nav.library_fines', 'route' => 'admin.library-fines.index', 'permission' => 'library.fines.manage', 'icon' => 'cash', 'match' => 'admin.library-fines.*'],
                     ['label' => 'portal.nav.library_masters', 'route' => 'admin.library-masters.index', 'permission' => 'library.manage', 'icon' => 'diagram-2', 'match' => 'admin.library-masters.*'],
                 ]],
+                ['key' => 'portal.nav.transport', 'items' => [
+                    ['label' => 'portal.nav.vehicles', 'route' => 'admin.vehicles.index', 'permission' => 'transport.view', 'icon' => 'bus-front', 'match' => 'admin.vehicles.*'],
+                    ['label' => 'portal.nav.drivers', 'route' => 'admin.drivers.index', 'permission' => 'transport.view', 'icon' => 'person-badge', 'match' => 'admin.drivers.*'],
+                    ['label' => 'portal.nav.transport_routes', 'route' => 'admin.transport-routes.index', 'permission' => 'transport.view', 'icon' => 'signpost-split', 'match' => 'admin.transport-routes.*'],
+                    ['label' => 'portal.nav.transport_allocations', 'route' => 'admin.transport-allocations.index', 'permission' => 'transport.view', 'icon' => 'person-plus', 'match' => 'admin.transport-allocations.*'],
+                ]],
                 ['key' => 'portal.nav.finance', 'items' => [
                     ['label' => 'portal.nav.fee_types', 'route' => 'admin.fee-types.index', 'permission' => 'fees.view', 'icon' => 'tags', 'match' => 'admin.fee-types.*'],
                     ['label' => 'portal.nav.fee_structures', 'route' => 'admin.fee-structures.index', 'permission' => 'fees.view', 'icon' => 'diagram-2', 'match' => 'admin.fee-structures.*'],

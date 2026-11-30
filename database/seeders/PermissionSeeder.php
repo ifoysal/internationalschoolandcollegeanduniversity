@@ -123,6 +123,10 @@ class PermissionSeeder extends Seeder
         ['library.manage', 'library', 'Manage library catalog, branches, members and masters'],
         ['library.circulate', 'library', 'Issue, return and reserve books'],
         ['library.fines.manage', 'library', 'Manage library fines'],
+        // Transport (Phase 9)
+        ['transport.view', 'transport', 'View transport vehicles, routes and allocations'],
+        ['transport.manage', 'transport', 'Manage vehicles, drivers, routes and stops'],
+        ['transport.assign', 'transport', 'Allocate students to transport routes'],
     ];
 
     public function run(): void

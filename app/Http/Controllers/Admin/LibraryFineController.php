@@ -50,7 +50,7 @@ class LibraryFineController extends Controller
             'issued_by' => auth()->id(),
         ]);
 
-        Audit::record('library_fine.create', $fine, null, $fine->only(['fine_type', 'amount_poisha']), $fine->id);
+        Audit::record('library_fine.create', $fine, null, $fine->only(['fine_type', 'amount_poisha']), null);
 
         return redirect()->route('admin.library-fines.index')->with('status', 'Fine recorded.');
     }
@@ -67,7 +67,7 @@ class LibraryFineController extends Controller
             'resolution_note' => $data['resolution_note'] ?? null,
         ]);
 
-        Audit::record('library_fine.update', $fine, null, $fine->only(['status', 'resolution_note']), $fine->id);
+        Audit::record('library_fine.update', $fine, null, $fine->only(['status', 'resolution_note']), null);
 
         return redirect()->route('admin.library-fines.index')->with('status', 'Fine updated.');
     }

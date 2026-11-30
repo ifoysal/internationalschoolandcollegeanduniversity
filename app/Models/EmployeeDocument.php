@@ -8,4 +8,8 @@ class EmployeeDocument extends UlidModel
 
     protected $guarded = [];
 
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
+
+    public function file(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(FileUpload::class, "file_id"); }
+    protected $casts = ["expires_on" => "date"];
 }

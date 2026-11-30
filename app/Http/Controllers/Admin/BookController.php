@@ -48,7 +48,7 @@ class BookController extends Controller
         ]);
         $book->authors()->sync($request->input('author_ids', []));
 
-        Audit::record('book.create', $book, null, $book->only(['title_en', 'isbn', 'status']), $book->id);
+        Audit::record('book.create', $book, null, $book->only(['title_en', 'isbn', 'status']), null);
 
         return redirect()->route('admin.books.edit', $book)->with('status', 'Book created. Add copies to make it available for issue.');
     }
@@ -66,7 +66,7 @@ class BookController extends Controller
         $book->update($request->safe()->except('author_ids'));
         $book->authors()->sync($request->input('author_ids', []));
 
-        Audit::record('book.update', $book, $old, $book->only(array_keys($old)), $book->id);
+        Audit::record('book.update', $book, $old, $book->only(array_keys($old)), null);
 
         return redirect()->route('admin.books.edit', $book)->with('status', 'Book updated.');
     }
@@ -77,7 +77,7 @@ class BookController extends Controller
 
         $book->delete();
 
-        Audit::record('book.delete', $book, $book->only(['title_en']), null, $book->id);
+        Audit::record('book.delete', $book, $book->only(['title_en']), null, null);
 
         return redirect()->route('admin.books.index')->with('status', 'Book deleted.');
     }
@@ -88,7 +88,7 @@ class BookController extends Controller
         $data['status'] ??= 'available';
         $copy = $book->copies()->create($data + ['institution_id' => Institution::value('id')]);
 
-        Audit::record('book_copy.create', $copy, null, $copy->only(['accession_no', 'barcode', 'status']), $copy->id);
+        Audit::record('book_copy.create', $copy, null, $copy->only(['accession_no', 'barcode', 'status']), null);
 
         return redirect()->route('admin.books.edit', $book)->with('status', 'Copy added.');
     }
@@ -101,7 +101,7 @@ class BookController extends Controller
         $data = $request->validated();
         $copy->update(array_filter($data, fn ($v) => $v !== null) ?: $data);
 
-        Audit::record('book_copy.update', $copy, $old, $copy->only(array_keys($old)), $copy->id);
+        Audit::record('book_copy.update', $copy, $old, $copy->only(array_keys($old)), null);
 
         return redirect()->route('admin.books.edit', $book)->with('status', 'Copy updated.');
     }
@@ -113,7 +113,7 @@ class BookController extends Controller
 
         $copy->delete();
 
-        Audit::record('book_copy.delete', $copy, $copy->only(['accession_no']), null, $copy->id);
+        Audit::record('book_copy.delete', $copy, $copy->only(['accession_no']), null, null);
 
         return redirect()->route('admin.books.edit', $book)->with('status', 'Copy removed.');
     }

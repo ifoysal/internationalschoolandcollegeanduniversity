@@ -62,7 +62,7 @@ class BookIssueController extends Controller
             return $issue;
         });
 
-        Audit::record('book_issue.create', $issue, null, $issue->only(['book_copy_id', 'library_membership_id', 'due_at']), $issue->id);
+        Audit::record('book_issue.create', $issue, null, $issue->only(['book_copy_id', 'library_membership_id', 'due_at']), null);
 
         return redirect()->route('admin.book-issues.index')->with('status', 'Book issued.');
     }
@@ -113,7 +113,7 @@ class BookIssueController extends Controller
             ]);
         });
 
-        Audit::record('book_issue.return', $issue->fresh(), null, ['status' => 'returned'], $issue->id);
+        Audit::record('book_issue.return', $issue->fresh(), null, ['status' => 'returned'], null);
 
         return redirect()->route('admin.book-issues.index')->with('status', 'Book returned.');
     }

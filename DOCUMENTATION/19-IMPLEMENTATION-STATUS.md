@@ -15,7 +15,7 @@
 | 5 | Teacher & parent portals | 🟡 Admin-side teaching content done (lesson plans, materials, homework, assignments/submissions); portal dashboards pending portal login work |
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
 | 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules done; refunds workflow, expense categories admin, cash/bank registers, online gateways pending |
-| 8 | HR & payroll | 🟡 Payroll periods/runs done: generate→calculate (fixed + % of basic components)→approve→pay (salary_payments + Dr salaries/Cr cash-bank journal); salary structures/components, contracts, leave balances/documents/clearances admin UI pending |
+| 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
 | 9 | Library, transport, hostel, inventory | ⬜ Not started |
 | 10 | Communication, documents, notifications | ⬜ Not started |
 | 11 | Reports & analytics | ⬜ Not started |
@@ -285,7 +285,29 @@
   award on the student's active enrollment, direct awards per
   enrollment, discount_rules CRUD. Invoice late fee: overdue issued/
   partial invoices accept a surcharge line item updating
-  total/balance. **209/209 tests pass.**
+  total/balance. HR admin: salary structure CRUD with earning/
+  deduction components (fixed ৳ or % of basic, taxable flag,
+  sort order) under payroll.manage; employee profile gains contracts,
+  salary assignments (BDT→poisha, campus-matched structures),
+  documents (type/title/expiry), exit clearances (pending→cleared/
+  blocked), and leave-balance upserts — all employees.manage,
+  campus-scoped, audit-logged. **220/220 tests pass.**
+- Phase 9 library module (first slice): migration
+  `000184_create_library_tables` (library_branches, book_categories,
+  book_authors, book_publishers, books, book_author pivot, book_copies
+  w/ unique accession per branch + unique barcode, library_memberships,
+  book_issues, book_returns, book_reservations, library_fines);
+  11 models; permissions `library.view/manage/circulate/fines.manage`;
+  admin UI: `/admin/books` (bilingual catalog, author/category/publisher
+  pickers, inline copy management), `/admin/library-members`,
+  `/admin/book-issues` (checkout w/ availability+branch validation,
+  return modal, auto overdue fine = days × branch fine_per_day_poisha,
+  damaged condition → copy status), `/admin/book-reservations`
+  (create/cancel), `/admin/library-fines` (manual BDT→poisha fines,
+  paid/waived resolution), `/admin/library-masters` (branches w/
+  campus+daily-fine, categories w/ parent, authors, publishers).
+  All audit-logged; money via `Money` poisha helpers. Transport,
+  hostel, inventory sub-modules still pending. **218/218 tests pass.**
 
 ## Known limitations / next tasks
 

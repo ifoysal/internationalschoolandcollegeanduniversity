@@ -8,4 +8,6 @@ class EmployeeClearance extends UlidModel
 
     protected $guarded = [];
 
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
+    public function clearedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, "cleared_by"); }
 }

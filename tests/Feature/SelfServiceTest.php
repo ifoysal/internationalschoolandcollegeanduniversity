@@ -480,6 +480,67 @@ class SelfServiceTest extends TestCase
         $response->assertDontSee('৳1.00');
     }
 
+    public function test_student_and_staff_see_library_circulation(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        $student = $this->makeStudent($user, $fixture);
+
+        $branch = \App\Models\LibraryBranch::create([
+            'institution_id' => $this->institution->id, 'code' => 'MAIN',
+            'name_en' => 'Main Library', 'is_main' => true, 'status' => 'active',
+        ]);
+        $book = \App\Models\Book::create([
+            'institution_id' => $this->institution->id, 'title_en' => 'Physics Vol. 1',
+        ]);
+        $copy = \App\Models\BookCopy::create([
+            'institution_id' => $this->institution->id, 'book_id' => $book->id,
+            'library_branch_id' => $branch->id, 'accession_no' => 'ACC-1',
+        ]);
+
+        $membership = \App\Models\LibraryMembership::create([
+            'institution_id' => $this->institution->id, 'library_branch_id' => $branch->id,
+            'member_type' => 'student', 'student_id' => $student->id,
+            'membership_no' => 'LM-1', 'status' => 'active',
+        ]);
+        \App\Models\BookIssue::create([
+            'institution_id' => $this->institution->id, 'book_copy_id' => $copy->id,
+            'library_membership_id' => $membership->id,
+            'issued_at' => now()->subDays(10), 'due_at' => now()->subDay(), 'status' => 'issued',
+        ]);
+        \App\Models\BookReservation::create([
+            'institution_id' => $this->institution->id, 'book_id' => $book->id,
+            'library_membership_id' => $membership->id, 'requested_at' => now(), 'status' => 'pending',
+        ]);
+        \App\Models\LibraryFine::create([
+            'institution_id' => $this->institution->id, 'library_membership_id' => $membership->id,
+            'fine_type' => 'overdue', 'amount_poisha' => 5000, 'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk();
+        $response->assertSee('Physics Vol. 1');
+        $response->assertSee('Overdue');
+        $response->assertSee('৳50.00');
+
+        // Staff membership via user_id also surfaces on /me.
+        $staff = $this->makeUser('staff');
+        $staffMembership = \App\Models\LibraryMembership::create([
+            'institution_id' => $this->institution->id, 'library_branch_id' => $branch->id,
+            'member_type' => 'staff', 'user_id' => $staff->id,
+            'membership_no' => 'LM-2', 'status' => 'active',
+        ]);
+        \App\Models\BookIssue::create([
+            'institution_id' => $this->institution->id, 'book_copy_id' => $copy->id,
+            'library_membership_id' => $staffMembership->id,
+            'issued_at' => now(), 'due_at' => now()->addDays(14), 'status' => 'issued',
+        ]);
+
+        $this->actingAs($staff)->get(route('self.dashboard'))
+            ->assertOk()
+            ->assertSee('Physics Vol. 1');
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');

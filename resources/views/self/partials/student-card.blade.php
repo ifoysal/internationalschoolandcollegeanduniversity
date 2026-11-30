@@ -194,5 +194,75 @@
                 @endif
             @endif
         @endif
+
+        @if ($card['library']['issues']->isNotEmpty() || $card['library']['reservations']->isNotEmpty() || $card['library']['fines']->isNotEmpty())
+            <h6 class="text-muted">{{ __('portal.self.library') }}</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>{{ __('portal.self.book') }}</th>
+                            <th>{{ __('portal.self.due_on') }}</th>
+                            <th>{{ __('portal.self.status') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($card['library']['issues'] as $issue)
+                            <tr>
+                                <td>{{ $issue->copy?->book?->title_en ?? '—' }}</td>
+                                <td>{{ $issue->due_at?->format('d M Y') }}</td>
+                                <td>
+                                    <span class="badge {{ $issue->isOverdue() ? 'bg-danger' : 'bg-info text-dark' }}">
+                                        {{ $issue->isOverdue() ? __('portal.self.overdue') : __('portal.self.issued') }}
+                                    </span>
+                                </td>
+                            </tr>
+                        @endforeach
+                        @foreach ($card['library']['reservations'] as $reservation)
+                            <tr>
+                                <td>{{ $reservation->book?->title_en ?? '—' }}</td>
+                                <td>{{ $reservation->expires_at?->format('d M Y') ?? '—' }}</td>
+                                <td><span class="badge bg-secondary">{{ __('portal.self.reserved') }}</span></td>
+                            </tr>
+                        @endforeach
+                        @foreach ($card['library']['fines'] as $fine)
+                            <tr>
+                                <td>{{ __('portal.self.library_fine') }}</td>
+                                <td>—</td>
+                                <td><span class="badge bg-warning text-dark">{{ \App\Support\Money::format($fine->amount_poisha) }}</span></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
+        @if ($card['documents']->isNotEmpty())
+            <h6 class="text-muted">{{ __('portal.self.documents') }}</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <tbody>
+                        @foreach ($card['documents'] as $doc)
+                            <tr>
+                                <td>{{ $doc->type }}</td>
+                                <td>{{ $doc->file?->original_name ?? '—' }}</td>
+                                <td>
+                                    @if ($doc->verified_at)
+                                        <span class="badge bg-success">{{ __('portal.self.verified') }}</span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ __('portal.self.pending') }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    @if ($doc->file)
+                                        <a href="{{ route('self.documents.student.download', $doc) }}" class="btn btn-sm btn-outline-secondary">{{ __('portal.self.download') }}</a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 </div>

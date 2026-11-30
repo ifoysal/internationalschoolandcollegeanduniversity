@@ -134,4 +134,10 @@ class LibraryMastersController extends Controller
 
     public function destroyPublisher(BookPublisher $publisher): RedirectResponse
     {
-        abort_if($publisher->books()->exists(), 422, 'Cannot delete a p
+        abort_if($publisher->books()->exists(), 422, 'Cannot delete a publisher that has books.');
+
+        $publisher->delete();
+
+        return back()->with('status', 'Publisher deleted.');
+    }
+}

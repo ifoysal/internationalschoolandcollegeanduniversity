@@ -87,6 +87,11 @@ return [
         'book_reservations' => 'বুকিং',
         'library_fines' => 'জরিমানা',
         'library_masters' => 'মাস্টার ডেটা',
+        'transport' => 'পরিবহন',
+        'vehicles' => 'যানবাহন',
+        'drivers' => 'চালক',
+        'transport_routes' => 'রুট ও স্টপ',
+        'transport_allocations' => 'শিক্ষার্থী বরাদ্দ',
     ],
 
     'topbar' => [
@@ -178,6 +183,16 @@ return [
         'deduction' => 'কর্তন',
         'net' => 'নিট বেতন',
         'paid_on' => 'পরিশোধিত',
+        'library' => 'লাইব্রেরি',
+        'book' => 'বই',
+        'issued' => 'ইস্যুকৃত',
+        'overdue' => 'বকেয়া',
+        'reserved' => 'সংরক্ষিত',
+        'library_fine' => 'লাইব্রেরি জরিমানা',
+        'documents' => 'নথিপত্র',
+        'verified' => 'যাচাইকৃত',
+        'pending' => 'অপেক্ষমাণ',
+        'download' => 'ডাউনলোড',
     ],
 
     'dashboard' => [

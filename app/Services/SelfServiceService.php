@@ -30,6 +30,13 @@ class SelfServiceService
             'students' => $this->ownStudents($user),
             'children' => $this->children($user),
             'employee' => $this->employee($user),
+            'library' => $this->libraryForMemberships(
+                \App\Models\LibraryMembership::query()
+                    ->where('user_id', $user->id)
+                    ->where('status', 'active')
+                    ->where(fn ($q) => $q->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()))
+                    ->pluck('id')
+            ),
             'leave' => LeaveApplication::query()
                 ->where('applicant_user_id', $user->id)
                 ->with('leaveType:id,name_en')
@@ -176,6 +183,21 @@ class SelfServiceService
             ->limit(8)
             ->get();
 
+        $library = $this->libraryForMemberships(
+            \App\Models\LibraryMembership::query()
+                ->where('student_id', $student->id)
+                ->where('status', 'active')
+                ->where(fn ($q) => $q->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()))
+                ->pluck('id')
+        );
+
+        $documents = \App\Models\StudentDocument::query()
+            ->where('student_id', $student->id)
+            ->with('file')
+            ->latest()
+            ->limit(10)
+            ->get();
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
@@ -188,6 +210,42 @@ class SelfServiceService
             'assignments' => $assignments,
             'invoices' => $invoices,
             'payments' => $payments,
+            'library' => $library,
+            'documents' => $documents,
+        ];
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, string>  $membershipIds
+     * @return array{issues: Collection, reservations: Collection, fines: Collection}
+     */
+    private function libraryForMemberships(Collection $membershipIds): array
+    {
+        if ($membershipIds->isEmpty()) {
+            return ['issues' => collect(), 'reservations' => collect(), 'fines' => collect()];
+        }
+
+        return [
+            'issues' => \App\Models\BookIssue::query()
+                ->whereIn('library_membership_id', $membershipIds)
+                ->where('status', 'issued')
+                ->with('copy.book:id,title_en,title_bn')
+                ->latest('issued_at')
+                ->limit(10)
+                ->get(),
+            'reservations' => \App\Models\BookReservation::query()
+                ->whereIn('library_membership_id', $membershipIds)
+                ->where('status', 'pending')
+                ->with('book:id,title_en,title_bn')
+                ->latest('requested_at')
+                ->limit(10)
+                ->get(),
+            'fines' => \App\Models\LibraryFine::query()
+                ->whereIn('library_membership_id', $membershipIds)
+                ->where('status', 'pending')
+                ->latest()
+                ->limit(10)
+                ->get(),
         ];
     }
 
@@ -226,6 +284,13 @@ class SelfServiceService
             ->limit(12)
             ->get();
 
-        return ['employee' => $employee, 'assignments' => $assignments, 'leaveTypes' => $leaveTypes, 'payslips' => $payslips];
+        $documents = \App\Models\EmployeeDocument::query()
+            ->where('employee_id', $employee->id)
+            ->with('file')
+            ->latest()
+            ->limit(10)
+            ->get();
+
+        return ['employee' => $employee, 'assignments' => $assignments, 'leaveTypes' => $leaveTypes, 'payslips' => $payslips, 'documents' => $documents];
     }
 }

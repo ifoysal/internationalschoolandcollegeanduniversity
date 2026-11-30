@@ -12,4 +12,14 @@ class StudentDocument extends UlidModel
     {
         return ['verified_at' => 'datetime'];
     }
+
+    public function student(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function file(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(FileUpload::class, 'file_id');
+    }
 }

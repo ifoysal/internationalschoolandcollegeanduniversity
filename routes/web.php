@@ -25,6 +25,8 @@ use App\Http\Controllers\Admin\JournalController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PayrollController;
 use App\Http\Controllers\Admin\ScholarshipController;
+use App\Http\Controllers\Admin\SalaryStructureController;
+use App\Http\Controllers\Admin\EmployeeHrController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\EnrollmentController;
@@ -45,8 +47,12 @@ use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\ShiftController;
+use App\Http\Controllers\Admin\DriverController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
+use App\Http\Controllers\Admin\TransportAllocationController;
+use App\Http\Controllers\Admin\TransportRouteController;
+use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\AttendanceSessionController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\BookIssueController;
@@ -161,6 +167,10 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         ->name('self.leave.store');
     Route::get('/me/results/{candidate}', [\App\Http\Controllers\SelfService\MeController::class, 'resultCard'])
         ->name('self.results.show');
+    Route::get('/me/documents/student/{document}', [\App\Http\Controllers\SelfService\MeController::class, 'downloadStudentDocument'])
+        ->name('self.documents.student.download');
+    Route::get('/me/documents/employee/{document}', [\App\Http\Controllers\SelfService\MeController::class, 'downloadEmployeeDocument'])
+        ->name('self.documents.employee.download');
 
     // Portal workspace switching (role/campus context).
     Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
@@ -586,6 +596,22 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/payroll/{payrollRun}/recalculate', [PayrollController::class, 'recalculate'])->name('payroll.recalculate');
             Route::post('/payroll/{payrollRun}/approve', [PayrollController::class, 'approve'])->name('payroll.approve');
             Route::post('/payroll/{payrollRun}/pay', [PayrollController::class, 'pay'])->name('payroll.pay');
+
+            Route::get('/salary-structures', [SalaryStructureController::class, 'index'])->name('salary-structures.index');
+            Route::get('/salary-structures/create', [SalaryStructureController::class, 'create'])->name('salary-structures.create');
+            Route::post('/salary-structures', [SalaryStructureController::class, 'store'])->name('salary-structures.store');
+            Route::get('/salary-structures/{salaryStructure}/edit', [SalaryStructureController::class, 'edit'])->name('salary-structures.edit');
+            Route::put('/salary-structures/{salaryStructure}', [SalaryStructureController::class, 'update'])->name('salary-structures.update');
+            Route::delete('/salary-structures/{salaryStructure}', [SalaryStructureController::class, 'destroy'])->name('salary-structures.destroy');
+        });
+        Route::middleware('permission:employees.manage')->group(function () {
+            Route::post('/employees/{employee}/contracts', [EmployeeHrController::class, 'storeContract'])->name('employees.contracts.store');
+            Route::post('/employees/{employee}/salary-assignments', [EmployeeHrController::class, 'storeSalaryAssignment'])->name('employees.salary-assignments.store');
+            Route::delete('/employee-salary-assignments/{assignment}', [EmployeeHrController::class, 'destroySalaryAssignment'])->name('employee-salary-assignments.destroy');
+            Route::post('/employees/{employee}/documents', [EmployeeHrController::class, 'storeDocument'])->name('employees.documents.store');
+            Route::post('/employees/{employee}/clearances', [EmployeeHrController::class, 'storeClearance'])->name('employees.clearances.store');
+            Route::post('/employee-clearances/{clearance}/decide', [EmployeeHrController::class, 'decideClearance'])->name('employee-clearances.decide');
+            Route::post('/employees/{employee}/leave-balances', [EmployeeHrController::class, 'storeLeaveBalance'])->name('employees.leave-balances.store');
         });
 
         // Examinations & results (Phase 5). Manage routes register first so
@@ -680,6 +706,39 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/library-fines', [LibraryFineController::class, 'index'])->name('library-fines.index');
             Route::post('/library-fines', [LibraryFineController::class, 'store'])->name('library-fines.store');
             Route::put('/library-fines/{fine}', [LibraryFineController::class, 'update'])->name('library-fines.update');
+        });
+
+        // Transport (Phase 9).
+        Route::middleware('permission:transport.view')->group(function () {
+            Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+            Route::get('/drivers', [DriverController::class, 'index'])->name('drivers.index');
+            Route::get('/transport-routes', [TransportRouteController::class, 'index'])->name('transport-routes.index');
+            Route::get('/transport-allocations', [TransportAllocationController::class, 'index'])->name('transport-allocations.index');
+        });
+        Route::middleware('permission:transport.manage')->group(function () {
+            Route::get('/vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
+            Route::post('/vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+            Route::get('/vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])->name('vehicles.edit');
+            Route::put('/vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
+            Route::delete('/vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
+            Route::get('/drivers/create', [DriverController::class, 'create'])->name('drivers.create');
+            Route::post('/drivers', [DriverController::class, 'store'])->name('drivers.store');
+            Route::get('/drivers/{driver}/edit', [DriverController::class, 'edit'])->name('drivers.edit');
+            Route::put('/drivers/{driver}', [DriverController::class, 'update'])->name('drivers.update');
+            Route::delete('/drivers/{driver}', [DriverController::class, 'destroy'])->name('drivers.destroy');
+            Route::get('/transport-routes/create', [TransportRouteController::class, 'create'])->name('transport-routes.create');
+            Route::post('/transport-routes', [TransportRouteController::class, 'store'])->name('transport-routes.store');
+            Route::get('/transport-routes/{transportRoute}/edit', [TransportRouteController::class, 'edit'])->name('transport-routes.edit');
+            Route::put('/transport-routes/{transportRoute}', [TransportRouteController::class, 'update'])->name('transport-routes.update');
+            Route::delete('/transport-routes/{transportRoute}', [TransportRouteController::class, 'destroy'])->name('transport-routes.destroy');
+            Route::post('/transport-routes/{transportRoute}/stops', [TransportRouteController::class, 'storeStop'])->name('transport-routes.stops.store');
+            Route::put('/transport-routes/{transportRoute}/stops/{routeStop}', [TransportRouteController::class, 'updateStop'])->name('transport-routes.stops.update');
+            Route::delete('/transport-routes/{transportRoute}/stops/{routeStop}', [TransportRouteController::class, 'destroyStop'])->name('transport-routes.stops.destroy');
+        });
+        Route::middleware('permission:transport.assign')->group(function () {
+            Route::post('/transport-allocations', [TransportAllocationController::class, 'store'])->name('transport-allocations.store');
+            Route::put('/transport-allocations/{allocation}', [TransportAllocationController::class, 'update'])->name('transport-allocations.update');
+            Route::delete('/transport-allocations/{allocation}', [TransportAllocationController::class, 'destroy'])->name('transport-allocations.destroy');
         });
 
         // Website CMS: announcements & contact messages.

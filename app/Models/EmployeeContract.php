@@ -8,4 +8,7 @@ class EmployeeContract extends UlidModel
 
     protected $guarded = [];
 
+    public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
+    public function salaryStructure(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(SalaryStructure::class); }
+    protected $casts = ["starts_on" => "date", "ends_on" => "date"];
 }

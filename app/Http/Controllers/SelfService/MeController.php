@@ -8,6 +8,10 @@ use App\Models\LeaveApplication;
 use App\Models\ResultPublication;
 use App\Models\StudentExamResult;
 use App\Models\StudentSubjectResult;
+use App\Models\EmployeeDocument;
+use App\Models\StudentDocument;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Services\SelfServiceService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
@@ -96,5 +100,40 @@ class MeController extends Controller
             'subjectResults' => $subjectResults,
             'overall' => $overall,
         ]);
+    }
+
+    /**
+     * Download a student's uploaded document. Visible to the student
+     * themselves or a verified guardian — same scope as the dashboard.
+     */
+    public function downloadStudentDocument(Request $request, StudentDocument $document): StreamedResponse
+    {
+        $document->loadMissing(['file', 'student']);
+        abort_unless($document->file, 404);
+        abort_unless(
+            in_array($document->student_id, $this->selfService->visibleStudentIds($request->user()), true),
+            404,
+        );
+
+        return Storage::disk($document->file->disk)->download(
+            $document->file->path,
+            $document->file->original_name,
+        );
+    }
+
+    /** Download an employee's uploaded document — own records only. */
+    public function downloadEmployeeDocument(Request $request, EmployeeDocument $document): StreamedResponse
+    {
+        $document->loadMissing(['file', 'employee']);
+        abort_unless($document->file, 404);
+        abort_unless(
+            $document->employee?->user_id === $request->user()->id,
+            404,
+        );
+
+        return Storage::disk($document->file->disk)->download(
+            $document->file->path,
+            $document->file->original_name,
+        );
     }
 }

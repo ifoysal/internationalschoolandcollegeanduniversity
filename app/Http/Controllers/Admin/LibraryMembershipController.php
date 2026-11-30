@@ -42,7 +42,7 @@ class LibraryMembershipController extends Controller
             'institution_id' => Institution::value('id'),
         ]);
 
-        Audit::record('library_membership.create', $membership, null, $membership->only(['membership_no', 'member_type', 'status']), $membership->id);
+        Audit::record('library_membership.create', $membership, null, $membership->only(['membership_no', 'member_type', 'status']), null);
 
         return redirect()->route('admin.library-members.index')->with('status', 'Membership created.');
     }
@@ -57,7 +57,7 @@ class LibraryMembershipController extends Controller
         $old = $membership->only(['membership_no', 'member_type', 'status', 'expires_on']);
         $membership->update($request->validated());
 
-        Audit::record('library_membership.update', $membership, $old, $membership->only(array_keys($old)), $membership->id);
+        Audit::record('library_membership.update', $membership, $old, $membership->only(array_keys($old)), null);
 
         return redirect()->route('admin.library-members.index')->with('status', 'Membership updated.');
     }

@@ -168,6 +168,7 @@ return new class extends Migration
             $table->timestamp('expires_at')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('library_fines', function (Blueprint $table) {

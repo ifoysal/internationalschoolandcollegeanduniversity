@@ -43,4 +43,8 @@ class Employee extends UlidModel
         return $this->hasMany(TeacherAssignment::class);
     }
     public function salaryAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeSalaryAssignment::class); }
+    public function contracts(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeContract::class); }
+    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeDocument::class); }
+    public function clearances(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeClearance::class); }
+    public function leaveBalances(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(EmployeeLeaveBalance::class); }
 }

@@ -22,17 +22,19 @@ class PublicMenu
     private const TTL = 300;
 
     /**
-     * @return Collection<int, array{label: string, url: ?string, target: string, children: Collection}>|null
+     * @return Collection<int, array{label: string, url: ?string, target: string, children: array<int, array{label: string, url: ?string, target: string}>}>|null
      */
     public static function forLocation(string $location): ?Collection
     {
         $locale = app()->getLocale();
 
-        return Cache::remember(
+        $cached = Cache::remember(
             "public.menu.{$location}.{$locale}",
             self::TTL,
-            fn () => self::resolve($location, $locale)
+            fn () => self::resolve($location, $locale)?->toArray() ?? false
         );
+
+        return $cached === false ? null : self::hydrate($cached);
     }
 
     public static function flush(): void
@@ -69,12 +71,27 @@ class PublicMenu
                         'url' => $c->resolveUrl(),
                         'target' => $c->target,
                     ])
-                    ->values(),
+                    ->values()
+                    ->all(),
             ])
-            ->filter(fn (array $i) => $i['url'] !== null || $i['children']->isNotEmpty())
+            ->filter(fn (array $i) => $i['url'] !== null || $i['children'] !== [])
             ->values();
 
         return $items->isEmpty() ? null : $items;
+    }
+
+    /**
+     * @param  array<int, array{label: string, url: ?string, target: string, children: array<int, array{label: string, url: ?string, target: string}>}>  $items
+     * @return Collection<int, array{label: string, url: ?string, target: string, children: Collection}>
+     */
+    private static function hydrate(array $items): Collection
+    {
+        return new Collection(array_map(fn (array $item) => [
+            'label' => $item['label'],
+            'url' => $item['url'],
+            'target' => $item['target'],
+            'children' => new Collection($item['children']),
+        ], $items));
     }
 
     private static function label(CmsMenuItem $item, string $locale): string

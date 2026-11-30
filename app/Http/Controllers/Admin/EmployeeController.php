@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\EmployeeRequest;
+use App\Models\AcademicYear;
 use App\Models\Campus;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Employee;
+use App\Models\LeaveType;
+use App\Models\SalaryStructure;
 use App\Models\User;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
@@ -58,9 +61,22 @@ class EmployeeController extends Controller
     public function show(Employee $employee): View
     {
         $this->authorizeEmployee($employee);
-        $employee->load(['user.profile', 'campus', 'department', 'designation', 'assignments.subject', 'assignments.class', 'assignments.academicYear']);
+        $employee->load([
+            'user.profile', 'campus', 'department', 'designation',
+            'assignments.subject', 'assignments.class', 'assignments.academicYear',
+            'contracts.salaryStructure', 'salaryAssignments.structure.components',
+            'documents', 'clearances.clearedBy', 'leaveBalances.leaveType',
+        ]);
 
-        return view('admin.employees.show', compact('employee'));
+        return view('admin.employees.show', [
+            'employee' => $employee,
+            'salaryStructures' => SalaryStructure::where(fn ($q) => $q->whereNull('campus_id')->orWhere('campus_id', $employee->campus_id))
+                ->where('status', 'active')->orderBy('code')->get(['id', 'code', 'name_en', 'campus_id']),
+            'leaveTypes' => LeaveType::where(fn ($q) => $q->whereNull('campus_id')->orWhere('campus_id', $employee->campus_id))
+                ->where('status', 'active')->get(['id', 'name_en', 'campus_id']),
+            'academicYears' => AcademicYear::where('institution_id', $employee->user?->institution_id ?? request()->user()->institution_id)
+                ->orderByDesc('starts_on')->get(['id', 'name']),
+        ]);
     }
 
     public function edit(Employee $employee): View

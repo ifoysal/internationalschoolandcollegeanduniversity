@@ -8,6 +8,12 @@ class EmployeeSalaryAssignment extends UlidModel
 
     protected $guarded = [];
 
+    protected $casts = [
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+        'base_poisha' => 'integer',
+    ];
+
     public function employee(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Employee::class); }
     public function structure(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(SalaryStructure::class, "structure_id"); }
 }

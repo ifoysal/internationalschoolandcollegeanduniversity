@@ -39,7 +39,7 @@ class BookReservationController extends Controller
             'status' => 'pending',
         ]);
 
-        Audit::record('book_reservation.create', $reservation, null, $reservation->only(['book_id', 'library_membership_id']), $reservation->id);
+        Audit::record('book_reservation.create', $reservation, null, $reservation->only(['book_id', 'library_membership_id']), null);
 
         return redirect()->route('admin.book-reservations.index')->with('status', 'Reservation created.');
     }
@@ -50,7 +50,7 @@ class BookReservationController extends Controller
 
         $reservation->update(['status' => 'cancelled']);
 
-        Audit::record('book_reservation.cancel', $reservation, null, ['status' => 'cancelled'], $reservation->id);
+        Audit::record('book_reservation.cancel', $reservation, null, ['status' => 'cancelled'], null);
 
         return redirect()->route('admin.book-reservations.index')->with('status', 'Reservation cancelled.');
     }

@@ -499,6 +499,56 @@ class AdminFinanceTest extends TestCase
         $this->assertSame(2, $invoice->items()->count());
     }
 
+    public function test_salary_structure_and_employee_hr_records(): void
+    {
+        $admin = $this->userWithPermissions(
+            ['employees.view', 'employees.manage', 'payroll.view', 'payroll.manage'], $this->campusA->id
+        );
+
+        // Salary structure with components.
+        $this->actingAs($admin)->post('/admin/salary-structures', [
+            'code' => 'STD', 'name_en' => 'Standard', 'status' => 'active',
+            'components' => [
+                ['code' => 'BASIC', 'name_en' => 'Basic', 'type' => 'earning', 'calc_method' => 'fixed', 'amount' => '1000'],
+                ['code' => 'TAX', 'name_en' => 'Tax', 'type' => 'deduction', 'calc_method' => 'percent_of_basic', 'percent' => '5'],
+            ],
+        ])->assertRedirect(route('admin.salary-structures.index'));
+        $structure = \App\Models\SalaryStructure::firstOrFail();
+        $this->assertSame(2, $structure->components()->count());
+        $this->assertSame(100000, (int) $structure->components()->where('code', 'BASIC')->first()->amount_poisha);
+        $this->assertSame(500, (int) $structure->components()->where('code', 'TAX')->first()->percent_bp);
+
+        // Employee HR records.
+        $employee = \App\Models\Employee::create([
+            'campus_id' => $this->campusA->id, 'employee_no' => 'E-HR', 'status' => 'active',
+        ]);
+        $this->actingAs($admin)->get("/admin/employees/{$employee->id}")->assertOk();
+
+        $this->actingAs($admin)->post("/admin/employees/{$employee->id}/contracts", [
+            'contract_type' => 'permanent', 'starts_on' => '2026-01-01', 'status' => 'active',
+            'salary_structure_id' => $structure->id,
+        ])->assertRedirect(route('admin.employees.show', $employee));
+
+        $this->actingAs($admin)->post("/admin/employees/{$employee->id}/salary-assignments", [
+            'structure_id' => $structure->id, 'base' => '30000.00', 'effective_from' => '2026-01-01',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('employee_salary_assignments', [
+            'employee_id' => $employee->id, 'base_poisha' => 3000000,
+        ]);
+
+        $this->actingAs($admin)->post("/admin/employees/{$employee->id}/documents", [
+            'doc_type' => 'NID', 'title' => 'National ID', 'expires_on' => '2030-01-01',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post("/admin/employees/{$employee->id}/clearances", [
+            'item' => 'Library books',
+        ])->assertRedirect();
+        $clearance = \App\Models\EmployeeClearance::firstOrFail();
+        $this->actingAs($admin)->post("/admin/employee-clearances/{$clearance->id}/decide", ['status' => 'cleared'])
+            ->assertRedirect();
+        $this->assertSame('cleared', $clearance->fresh()->status);
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

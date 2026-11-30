@@ -87,6 +87,11 @@ return [
         'book_reservations' => 'Reservations',
         'library_fines' => 'Library Fines',
         'library_masters' => 'Library Masters',
+        'transport' => 'Transport',
+        'vehicles' => 'Vehicles',
+        'drivers' => 'Drivers',
+        'transport_routes' => 'Routes & Stops',
+        'transport_allocations' => 'Student Allocations',
     ],
 
     'topbar' => [
@@ -178,6 +183,16 @@ return [
         'deduction' => 'Deduction',
         'net' => 'Net pay',
         'paid_on' => 'Paid',
+        'library' => 'Library',
+        'book' => 'Book',
+        'issued' => 'Issued',
+        'overdue' => 'Overdue',
+        'reserved' => 'Reserved',
+        'library_fine' => 'Library fine',
+        'documents' => 'Documents',
+        'verified' => 'Verified',
+        'pending' => 'Pending',
+        'download' => 'Download',
     ],
 
     'dashboard' => [
