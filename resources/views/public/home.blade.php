@@ -98,14 +98,48 @@
     </div>
 </section>
 
-{{-- Browse by level --}}
-@if ($levels->isNotEmpty())
+{{-- Study levels --}}
+@php
+    $tierMap = [
+        'school' => ['early_years', 'primary', 'secondary'],
+        'college' => ['higher_secondary'],
+        'university' => ['undergraduate', 'postgraduate'],
+    ];
+    $levelGroups = [];
+    foreach ($tierMap as $tier => $codes) {
+        $group = $levels->whereIn('code', $codes)->values();
+        if ($group->isNotEmpty()) {
+            $levelGroups[$tier] = ['levels' => $group, 'programs' => $group->sum('programs_count')];
+        }
+    }
+    $otherLevels = $levels->whereNotIn('code', collect($tierMap)->flatten()->all())->values();
+    if ($otherLevels->isNotEmpty()) {
+        $levelGroups['other'] = ['levels' => $otherLevels, 'programs' => $otherLevels->sum('programs_count')];
+    }
+@endphp
+@if ($levelGroups !== [])
 <section class="site-section site-section-alt pt-4 pb-4">
     <div class="container">
-        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
-            <span class="fw-semibold me-2" style="color:var(--site-navy)">{{ __('site.nav.academics') }}:</span>
-            @foreach ($levels as $level)
-                <a href="{{ route('public.programs.index', ['level' => $level->id]) }}" class="level-chip">{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</a>
+        <div class="text-center mb-4">
+            <span class="section-eyebrow">{{ __('site.nav.academics') }}</span>
+            <h2 class="site-heading center mb-0">{{ __('site.home.levels_title') }}</h2>
+        </div>
+        <div class="row g-4">
+            @foreach ($levelGroups as $tier => $group)
+                <div class="col-md-{{ count($levelGroups) === 1 ? '12' : (count($levelGroups) === 2 ? '6' : '4') }}">
+                    <div class="site-card h-100">
+                        <div class="card-body">
+                            <h3 class="site-card-title h5">{{ __("site.home.tiers.{$tier}.title") }}</h3>
+                            <p class="small text-muted mb-3">{{ __("site.home.tiers.{$tier}.desc") }}</p>
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                @foreach ($group['levels'] as $level)
+                                    <a href="{{ route('public.programs.index', ['level' => $level->id]) }}" class="level-chip">{{ $bn && $level->name_bn ? $level->name_bn : $level->name_en }}</a>
+                                @endforeach
+                            </div>
+                            <div class="small text-muted">{{ $group['programs'] }} {{ __('site.common.program_count') }}</div>
+                        </div>
+                    </div>
+                </div>
             @endforeach
         </div>
     </div>
@@ -198,6 +232,29 @@
             <h2 class="site-heading center mb-0">{{ __('site.home.admissions_title') }}</h2>
         </div>
         <p class="text-muted text-center mb-4" style="max-width: 640px; margin-inline: auto;">{{ __('site.home.admissions_text') }}</p>
+        @php
+            $admissionSteps = [
+                ['route' => 'public.programs.index', 'icon' => '&#127891;', 'title' => __('site.home.steps_explore'), 'text' => __('site.home.steps_explore_text')],
+                ['route' => 'public.admissions.inquire', 'icon' => '&#9998;', 'title' => __('site.home.steps_inquire'), 'text' => __('site.home.steps_inquire_text')],
+                ['route' => 'public.admissions.visit', 'icon' => '&#9873;', 'title' => __('site.home.steps_visit'), 'text' => __('site.home.steps_visit_text')],
+                ['route' => 'public.contact', 'icon' => '&#128222;', 'title' => __('site.home.steps_contact'), 'text' => __('site.home.steps_contact_text')],
+            ];
+        @endphp
+        <div class="row g-3 mb-5 justify-content-center">
+            @foreach ($admissionSteps as $i => $step)
+                <div class="col-6 col-lg-3">
+                    <a href="{{ route($step['route']) }}" class="text-decoration-none">
+                        <div class="site-card h-100">
+                            <div class="card-body text-center py-3">
+                                <span class="admission-icon mb-2" style="width:44px;height:44px;font-size:1.1rem" aria-hidden="true">{!! $step['icon'] !!}</span>
+                                <div class="small fw-bold" style="color:var(--site-navy)">{{ $i + 1 }}. {{ $step['title'] }}</div>
+                                <div class="small text-muted">{{ $step['text'] }}</div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
         <div class="row g-4 justify-content-center">
             <div class="col-md-4">
                 <a href="{{ route('public.admissions.inquire') }}" class="text-decoration-none">

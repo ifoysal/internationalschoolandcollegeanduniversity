@@ -264,5 +264,49 @@
                 </table>
             </div>
         @endif
+
+        @if ($card['transport']->isNotEmpty())
+            <h6 class="text-muted">{{ __('portal.self.transport') }}</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <tbody>
+                        @foreach ($card['transport'] as $alloc)
+                            <tr>
+                                <td>{{ $alloc->route?->name_en ?? '—' }}</td>
+                                <td>{{ $alloc->stop?->name_en ?? '—' }}</td>
+                                <td>{{ $alloc->vehicle?->vehicle_no ?? '—' }}</td>
+                                <td class="text-end">
+                                    <span class="badge bg-info text-dark">{{ __('portal.self.active') }}</span>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
+        @if ($card['hostel']->isNotEmpty())
+            <h6 class="text-muted">{{ __('portal.self.hostel') }}</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <tbody>
+                        @foreach ($card['hostel'] as $alloc)
+                            <tr>
+                                <td>{{ $alloc->hostel?->name_en ?? '—' }}</td>
+                                <td>{{ $alloc->room?->room_no ?? '—' }}</td>
+                                <td>{{ $alloc->bed?->bed_no ?? '—' }}</td>
+                                <td class="text-end">
+                                    @if ($alloc->monthly_fee_poisha)
+                                        <span class="text-muted small">{{ \App\Support\Money::format($alloc->monthly_fee_poisha) }}/{{ __('portal.self.month') }}</span>
+                                    @else
+                                        <span class="badge bg-info text-dark">{{ __('portal.self.active') }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </div>
 </div>

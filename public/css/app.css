@@ -103,11 +103,47 @@ body {
     color: rgba(255, 255, 255, 0.45);
 }
 
+.erp-nav-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: none;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.erp-nav-group-toggle:hover,
+.erp-nav-group-toggle:focus {
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.erp-nav-chevron {
+    font-size: 0.65rem;
+    transition: transform 0.15s ease;
+}
+
+.erp-nav-group-toggle.collapsed .erp-nav-chevron {
+    transform: rotate(-90deg);
+}
+
 .erp-nav .nav-link {
     color: rgba(255, 255, 255, 0.8);
     padding: 0.5rem 1.25rem;
     font-size: 0.9rem;
     border-left: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.erp-nav .nav-link .bi {
+    font-size: 0.95rem;
+    width: 1.1rem;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.85;
 }
 
 .erp-nav .nav-link:hover,
@@ -194,6 +230,33 @@ body {
     padding-top: 0.15rem;
     padding-bottom: 0.15rem;
     font-size: 0.8rem;
+}
+
+.erp-user-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 16rem;
+}
+
+.erp-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--erp-teal);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.erp-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .erp-content {

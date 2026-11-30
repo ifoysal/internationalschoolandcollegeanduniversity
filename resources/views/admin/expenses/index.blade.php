@@ -58,6 +58,41 @@
                     </form>
                 </div>
             </div>
+
+            <div class="card erp-card mt-3">
+                <div class="card-header"><h2 class="h6 mb-0">Categories</h2></div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush mb-3">
+                        @forelse ($categories as $cat)
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>{{ $cat->name_en }} @if($cat->name_bn)<span class="text-muted small">({{ $cat->name_bn }})</span>@endif
+                                    @if($cat->campus_id)<span class="badge bg-light text-dark border ms-1">{{ $cat->campus?->name_en ?? 'campus' }}</span>@else<span class="badge bg-secondary ms-1">All campuses</span>@endif
+                                </span>
+                                <form method="POST" action="{{ route('admin.expense-categories.destroy', $cat) }}" onsubmit="return confirm('Delete category?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger">×</button>
+                                </form>
+                            </li>
+                        @empty
+                            <li class="list-group-item px-0 text-muted">No categories.</li>
+                        @endforelse
+                    </ul>
+                    <form method="POST" action="{{ route('admin.expense-categories.store') }}" class="row g-2">
+                        @csrf
+                        <div class="col-5"><input type="text" name="name_en" class="form-control form-control-sm" placeholder="Name (EN) *" required maxlength="120"></div>
+                        <div class="col-4"><input type="text" name="name_bn" class="form-control form-control-sm" placeholder="Name (BN)"></div>
+                        <div class="col-3">
+                            <select name="campus_id" class="form-select form-select-sm">
+                                <option value="">All campuses</option>
+                                @foreach ($campuses as $c)
+                                    <option value="{{ $c->id }}">{{ $c->name_en }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12"><button class="btn btn-sm btn-outline-primary">Add category</button></div>
+                    </form>
+                </div>
+            </div>
         @endif
     </div>
 

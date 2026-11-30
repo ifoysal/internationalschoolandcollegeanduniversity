@@ -266,22 +266,22 @@ class RoleSeeder extends Seeder
         'librarian' => [
             'name' => 'Librarian',
             'name_bn' => 'গ্রন্থাগারিক',
-            'permissions' => ['campus.view', 'files.view', 'files.upload'],
+            'permissions' => ['campus.view', 'files.view', 'files.upload', 'library.view', 'library.manage', 'library.circulate', 'library.fines.manage'],
         ],
         'library_assistant' => [
             'name' => 'Library Assistant',
             'name_bn' => 'গ্রন্থাগার সহকারী',
-            'permissions' => ['campus.view', 'files.view'],
+            'permissions' => ['campus.view', 'files.view', 'library.view', 'library.circulate'],
         ],
         'transport_manager' => [
             'name' => 'Transport Manager',
             'name_bn' => 'পরিবহন ব্যবস্থাপক',
-            'permissions' => ['campus.view', 'students.view', 'files.view', 'files.upload'],
+            'permissions' => ['campus.view', 'students.view', 'files.view', 'files.upload', 'transport.view', 'transport.manage', 'transport.assign'],
         ],
         'transport_officer' => [
             'name' => 'Transport Officer',
             'name_bn' => 'পরিবহন কর্মকর্তা',
-            'permissions' => ['campus.view', 'students.view', 'files.view'],
+            'permissions' => ['campus.view', 'students.view', 'files.view', 'transport.view', 'transport.assign'],
         ],
         'driver' => [
             'name' => 'Driver',
@@ -291,12 +291,12 @@ class RoleSeeder extends Seeder
         'hostel_manager' => [
             'name' => 'Hostel Manager',
             'name_bn' => 'হোস্টেল ব্যবস্থাপক',
-            'permissions' => ['campus.view', 'students.view', 'files.view', 'files.upload'],
+            'permissions' => ['campus.view', 'students.view', 'files.view', 'files.upload', 'hostel.view', 'hostel.manage', 'hostel.allocate', 'hostel.services'],
         ],
         'warden' => [
             'name' => 'Hostel Warden',
             'name_bn' => 'হোস্টেল ওয়ার্ডেন',
-            'permissions' => ['campus.view', 'students.view', 'files.view'],
+            'permissions' => ['campus.view', 'students.view', 'files.view', 'hostel.view', 'hostel.services'],
         ],
         'receptionist' => [
             'name' => 'Receptionist',

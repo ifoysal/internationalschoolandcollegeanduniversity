@@ -198,6 +198,22 @@ class SelfServiceService
             ->limit(10)
             ->get();
 
+        $transport = \App\Models\StudentTransportAllocation::query()
+            ->where('student_id', $student->id)
+            ->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
+            ->with(['route:id,code,name_en,name_bn,direction', 'stop:id,name_en,name_bn', 'vehicle:id,vehicle_no,type'])
+            ->latest('allocated_on')
+            ->get();
+
+        $hostel = \App\Models\HostelAllocation::query()
+            ->where('student_id', $student->id)
+            ->where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
+            ->with(['bed.room.building.hostel', 'bed.room.building'])
+            ->latest('allocated_on')
+            ->get();
+
         return [
             'student' => $student,
             'enrollments' => $enrollments,
@@ -212,6 +228,8 @@ class SelfServiceService
             'payments' => $payments,
             'library' => $library,
             'documents' => $documents,
+            'transport' => $transport,
+            'hostel' => $hostel,
         ];
     }
 

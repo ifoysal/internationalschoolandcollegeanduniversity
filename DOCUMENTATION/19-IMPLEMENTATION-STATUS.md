@@ -16,7 +16,7 @@
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
 | 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules, refunds workflow, cash/bank registers + reconciliation done; expense categories admin, online gateways pending |
 | 8 | HR & payroll | ✅ Payroll periods/runs (generate→calculate→approve→pay+journal); salary structures+components CRUD, employee contracts, salary assignments, documents, exit clearances, leave balances on employee profile; employee attendance/devices done in Phase 5 |
-| 9 | Library, transport, hostel, inventory | ⬜ Not started |
+| 9 | Library, transport, hostel, inventory | 🟡 Library + transport + hostel modules done (catalog/circulation/fines, vehicles/drivers/routes/stops/allocations, hostels/buildings/rooms/beds/allocations/visitors/attendance/complaints); inventory pending |
 | 10 | Communication, documents, notifications | ⬜ Not started |
 | 11 | Reports & analytics | ⬜ Not started |
 | 12 | Security, UAT, deployment | ⬜ Not started |
@@ -317,6 +317,46 @@
   campus+daily-fine, categories w/ parent, authors, publishers).
   All audit-logged; money via `Money` poisha helpers. Transport,
   hostel, inventory sub-modules still pending. **218/218 tests pass.**
+- Phase 9 transport module: migration `000185_create_transport_tables`
+  (vehicles w/ unique vehicle_no per institution + insurance/fitness
+  expiry, drivers w/ optional user link + license expiry, transport_routes
+  w/ unique code + monthly_fee_poisha, transport_stops w/ geo coords,
+  transport_route_stops pivot w/ sequence+pickup/drop times, and
+  student_transport_allocations linking student+route+stop+vehicle w/
+  fee+status); 6 models; permissions `transport.view/manage/assign`;
+  admin UI: `/admin/vehicles`, `/admin/drivers`,
+  `/admin/transport-routes` (route form + inline stop management —
+  create stop by name or pick existing, reorder via sequence, per-stop
+  pickup/drop times), `/admin/transport-allocations` (student→route→stop
+  assignment w/ vehicle + monthly fee in BDT→poisha, suspend/end).
+  Delete guards: vehicle/route/stop-pivot with active allocations
+  return 422. All audit-logged. Hostel and inventory sub-modules still
+  pending. **230/230 tests pass.**
+- Phase 6 close-out: refunds workflow (`/admin/refunds` — request on
+  verified payments capped at payment minus prior approved/processed
+  refunds, approve/reject under `payments.refund`, process posts
+  reversal journal Dr AR 1200 / Cr cash 1000 or bank 1100 by payment
+  method, fully refunded payments marked reversed) and cash/bank
+  registers (`/admin/registers` — cash_accounts + bank_accounts per
+  campus linked to postable asset COA accounts, bank register with
+  manual transactions + running book balance, bank_reconciliations
+  statement-vs-book). Expense categories admin on `/admin/expenses`
+  (store/delete, delete blocked while in use). **223/223 tests pass.**
+- Phase 9 hostel module: migration `000186_create_hostel_tables`
+  (hostels w/ unique code + type boys/girls/mixed/staff + warden,
+  hostel_buildings, hostel_rooms w/ capacity+fee, hostel_beds unique
+  per room, hostel_allocations student→bed w/ fee+status,
+  hostel_visitors w/ in/out, hostel_attendance unique per
+  allocation+date, hostel_complaints w/ priority+resolution);
+  8 models; permissions `hostel.view/manage/allocate/services`;
+  admin UI: `/admin/hostels` (CRUD + show page managing buildings →
+  rooms → beds tree with occupancy badges), `/admin/hostel-allocations`
+  (allocate available beds — double-allocation and occupied-bed
+  rejected, bed fee defaults from bed/room, vacate frees bed),
+  `/admin/hostel-services/{visitors,attendance,complaints}` (visitor
+  log+checkout, per-date attendance grid over active allocations,
+  complaint lifecycle open→in_progress→resolved/closed).
+  Inventory sub-module still pending. **237/237 tests pass.**
 
 ## Known limitations / next tasks
 

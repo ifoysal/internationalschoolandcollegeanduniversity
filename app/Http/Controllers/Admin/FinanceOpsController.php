@@ -111,6 +111,41 @@ class FinanceOpsController extends Controller
         return redirect()->route('admin.expenses.index')->with('status', 'Expense recorded.');
     }
 
+    public function storeExpenseCategory(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'campus_id' => ['nullable', 'string'],
+            'name_en' => ['required', 'string', 'max:120'],
+            'name_bn' => ['nullable', 'string', 'max:120'],
+        ]);
+        if (! empty($data['campus_id'])) {
+            $this->assertCampusAllowed($data['campus_id']);
+        }
+
+        $category = ExpenseCategory::create([
+            'campus_id' => $data['campus_id'] ?? null,
+            'name_en' => $data['name_en'],
+            'name_bn' => $data['name_bn'] ?? null,
+        ]);
+
+        Audit::record('expense_category.create', $category, null, $category->only(['name_en', 'campus_id']), $category->campus_id);
+
+        return redirect()->route('admin.expenses.index')->with('status', 'Expense category created.');
+    }
+
+    public function destroyExpenseCategory(ExpenseCategory $expenseCategory): RedirectResponse
+    {
+        if ($expenseCategory->campus_id) {
+            $this->assertCampusAllowed($expenseCategory->campus_id);
+        }
+        abort_if(Expense::where('category_id', $expenseCategory->id)->exists(), 422, 'Category is in use by expenses.');
+
+        Audit::record('expense_category.delete', $expenseCategory, $expenseCategory->only(['name_en']), null, $expenseCategory->campus_id);
+        $expenseCategory->delete();
+
+        return redirect()->route('admin.expenses.index')->with('status', 'Expense category deleted.');
+    }
+
     public function decideExpense(Request $request, Expense $expense): RedirectResponse
     {
         $this->assertCampusAllowed($expense->campus_id);

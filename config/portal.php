@@ -87,6 +87,12 @@ return [
         'hr_manager' => 'admin.dashboard',
         'hr_officer' => 'admin.dashboard',
         'payroll_officer' => 'admin.dashboard',
+        'librarian' => 'admin.dashboard',
+        'library_assistant' => 'admin.dashboard',
+        'transport_manager' => 'admin.dashboard',
+        'transport_officer' => 'admin.dashboard',
+        'hostel_manager' => 'admin.dashboard',
+        'warden' => 'admin.dashboard',
         'teacher' => 'self.dashboard',
         'student' => 'self.dashboard',
         'parent' => 'self.dashboard',
@@ -111,6 +117,8 @@ return [
                 'director', 'hod', 'academic_admin', 'admission_officer',
                 'admission_manager', 'exam_controller', 'exam_officer', 'result_processor',
                 'finance_controller', 'accountant', 'cashier', 'hr_manager', 'hr_officer', 'payroll_officer',
+                'librarian', 'library_assistant', 'transport_manager', 'transport_officer',
+                'hostel_manager', 'warden',
             ],
             'menu' => [
                 ['key' => 'portal.nav.overview', 'items' => [
@@ -177,6 +185,19 @@ return [
                     ['label' => 'portal.nav.drivers', 'route' => 'admin.drivers.index', 'permission' => 'transport.view', 'icon' => 'person-badge', 'match' => 'admin.drivers.*'],
                     ['label' => 'portal.nav.transport_routes', 'route' => 'admin.transport-routes.index', 'permission' => 'transport.view', 'icon' => 'signpost-split', 'match' => 'admin.transport-routes.*'],
                     ['label' => 'portal.nav.transport_allocations', 'route' => 'admin.transport-allocations.index', 'permission' => 'transport.view', 'icon' => 'person-plus', 'match' => 'admin.transport-allocations.*'],
+                ]],
+                ['key' => 'portal.nav.hostel', 'items' => [
+                    ['label' => 'portal.nav.hostels', 'route' => 'admin.hostels.index', 'permission' => 'hostel.view', 'icon' => 'house-door', 'match' => 'admin.hostels.*'],
+                    ['label' => 'portal.nav.hostel_allocations', 'route' => 'admin.hostel-allocations.index', 'permission' => 'hostel.view', 'icon' => 'person-plus', 'match' => 'admin.hostel-allocations.*'],
+                    ['label' => 'portal.nav.hostel_attendance', 'route' => 'admin.hostel-ops.attendance', 'permission' => 'hostel.view', 'icon' => 'calendar-check', 'match' => 'admin.hostel-ops.attendance*'],
+                    ['label' => 'portal.nav.hostel_visitors', 'route' => 'admin.hostel-ops.visitors', 'permission' => 'hostel.view', 'icon' => 'person-bounding-box', 'match' => 'admin.hostel-ops.visitors*'],
+                    ['label' => 'portal.nav.hostel_complaints', 'route' => 'admin.hostel-ops.complaints', 'permission' => 'hostel.view', 'icon' => 'chat-square-text', 'match' => 'admin.hostel-ops.complaints*'],
+                ]],
+                ['key' => 'portal.nav.inventory', 'items' => [
+                    ['label' => 'portal.nav.inventory_items', 'route' => 'admin.inventory-items.index', 'permission' => 'inventory.view', 'icon' => 'box-seam', 'match' => 'admin.inventory-items.*'],
+                    ['label' => 'portal.nav.assets', 'route' => 'admin.assets.index', 'permission' => 'inventory.view', 'icon' => 'pc-display', 'match' => 'admin.assets.*'],
+                    ['label' => 'portal.nav.suppliers', 'route' => 'admin.suppliers.index', 'permission' => 'inventory.view', 'icon' => 'truck', 'match' => 'admin.suppliers.*'],
+                    ['label' => 'portal.nav.purchase_orders', 'route' => 'admin.purchase-orders.index', 'permission' => 'inventory.view', 'icon' => 'cart-check', 'match' => 'admin.purchase-orders.*'],
                 ]],
                 ['key' => 'portal.nav.finance', 'items' => [
                     ['label' => 'portal.nav.fee_types', 'route' => 'admin.fee-types.index', 'permission' => 'fees.view', 'icon' => 'tags', 'match' => 'admin.fee-types.*'],

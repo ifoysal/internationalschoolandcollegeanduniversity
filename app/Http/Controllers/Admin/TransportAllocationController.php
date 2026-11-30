@@ -53,6 +53,9 @@ class TransportAllocationController extends Controller
     {
         $old = $allocation->only(['transport_route_id', 'transport_stop_id', 'vehicle_id', 'status', 'ends_on']);
         $data = $request->validated();
+        if (empty($data['student_id'])) {
+            unset($data['student_id']);
+        }
         $data['monthly_fee_poisha'] = Money::toPoisha($data['monthly_fee'] ?? 0) ?: null;
         unset($data['monthly_fee']);
 

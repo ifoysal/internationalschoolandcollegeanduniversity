@@ -10,6 +10,22 @@
     $activeCampus = $portalCampus ?? null;
     $campusChoices = $portalCampuses ?? collect();
     $institution = auth()->user()->institution;
+    $activeNavLabel = null;
+    foreach ($navGroups as $navGroup) {
+        foreach ($navGroup['items'] as $navItem) {
+            if (! $navItem['active']) {
+                continue;
+            }
+            $activeNavLabel = $navItem['label'];
+            foreach ($navItem['children'] as $navChild) {
+                if ($navChild['active']) {
+                    $activeNavLabel = $navChild['label'];
+                    break 2;
+                }
+            }
+            break 2;
+        }
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -18,6 +34,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', config('app.name'))</title>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
@@ -38,32 +55,42 @@
         <div class="offcanvas-body erp-sidebar-body p-0">
             <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
                 @foreach ($navGroups as $group)
+                    @php $groupActive = collect($group['items'])->contains(fn ($i) => $i['active']); @endphp
                     <div class="erp-nav-group">
                         @if ($group['key'])
-                            <div class="erp-nav-group-title">{{ __($group['key']) }}</div>
+                            <button type="button"
+                                    class="erp-nav-group-title erp-nav-group-toggle {{ $groupActive ? '' : 'collapsed' }}"
+                                    data-bs-toggle="collapse" data-bs-target="#erpNavGroup{{ $loop->index }}"
+                                    aria-expanded="{{ $groupActive ? 'true' : 'false' }}">
+                                <span>{{ __($group['key']) }}</span>
+                                <i class="bi bi-chevron-down erp-nav-chevron" aria-hidden="true"></i>
+                            </button>
                         @endif
-                        <ul class="nav flex-column">
-                            @foreach ($group['items'] as $item)
-                                <li class="nav-item">
-                                    <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
-                                       href="{{ route($item['route']) }}">
-                                        {{ $item['label'] }}
-                                    </a>
-                                    @if (! empty($item['children']))
-                                        <ul class="nav flex-column erp-nav-sub">
-                                            @foreach ($item['children'] as $child)
-                                                <li class="nav-item">
-                                                    <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
-                                                       href="{{ route($child['route']) }}">
-                                                        {{ $child['label'] }}
-                                                    </a>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
+                        <div class="{{ $group['key'] ? 'collapse' : '' }} {{ $groupActive ? 'show' : '' }}" id="erpNavGroup{{ $loop->index }}">
+                            <ul class="nav flex-column">
+                                @foreach ($group['items'] as $item)
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ $item['active'] ? 'active' : '' }}"
+                                           href="{{ route($item['route']) }}">
+                                            @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
+                                            <span>{{ $item['label'] }}</span>
+                                        </a>
+                                        @if (! empty($item['children']))
+                                            <ul class="nav flex-column erp-nav-sub">
+                                                @foreach ($item['children'] as $child)
+                                                    <li class="nav-item">
+                                                        <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
+                                                           href="{{ route($child['route']) }}">
+                                                            <span>{{ $child['label'] }}</span>
+                                                        </a>
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
                     </div>
                 @endforeach
             </nav>
@@ -83,6 +110,9 @@
                 @hasSection('page_heading')
                     <span class="erp-crumb-sep">/</span>
                     <span class="erp-page-heading">@yield('page_heading')</span>
+                @elseif ($activeNavLabel)
+                    <span class="erp-crumb-sep">/</span>
+                    <span class="erp-page-heading">{{ $activeNavLabel }}</span>
                 @endif
             </div>
 
@@ -119,9 +149,11 @@
                 @endif
 
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle erp-user-btn" type="button"
                             data-bs-toggle="dropdown" aria-expanded="false">
-                        {{ auth()->user()->profile?->full_name_en ?? auth()->user()->email ?? auth()->user()->phone }}
+                        @php $displayName = auth()->user()->profile?->full_name_en ?? auth()->user()->email ?? auth()->user()->phone; @endphp
+                        <span class="erp-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($displayName, 0, 1)) }}</span>
+                        <span class="erp-user-name">{{ $displayName }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" href="{{ route('portal.select') }}">{{ __('portal.topbar.my_portals') }}</a></li>

@@ -65,6 +65,33 @@ return [
         'programs_empty' => 'Programs will be announced soon.',
         'testimonials_eyebrow' => 'Testimonials',
         'testimonials_title' => 'What Our Community Says',
+        'levels_title' => 'Study Levels',
+        'tiers' => [
+            'school' => [
+                'title' => 'School',
+                'desc' => 'Early years through secondary — NCTB and international curricula in a safe, modern learning environment.',
+            ],
+            'college' => [
+                'title' => 'College',
+                'desc' => 'Higher secondary programs that prepare students for university and professional pathways.',
+            ],
+            'university' => [
+                'title' => 'University',
+                'desc' => 'Undergraduate and postgraduate degree programs with credit-based semester systems.',
+            ],
+            'other' => [
+                'title' => 'Other Programs',
+                'desc' => 'Additional academic programs offered across our campuses.',
+            ],
+        ],
+        'steps_explore' => 'Explore Programs',
+        'steps_explore_text' => 'Browse programs by level and campus.',
+        'steps_inquire' => 'Request Information',
+        'steps_inquire_text' => 'Tell us your interest; we will call you back.',
+        'steps_visit' => 'Visit a Campus',
+        'steps_visit_text' => 'See facilities and meet our team.',
+        'steps_contact' => 'Contact Admissions',
+        'steps_contact_text' => 'Reach the admission office directly.',
     ],
     'pages' => [
         'home' => 'Home',

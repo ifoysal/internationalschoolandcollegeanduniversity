@@ -127,6 +127,15 @@ class PermissionSeeder extends Seeder
         ['transport.view', 'transport', 'View transport vehicles, routes and allocations'],
         ['transport.manage', 'transport', 'Manage vehicles, drivers, routes and stops'],
         ['transport.assign', 'transport', 'Allocate students to transport routes'],
+        // Hostel (Phase 9)
+        ['hostel.view', 'hostel', 'View hostels, rooms, allocations and services'],
+        ['hostel.manage', 'hostel', 'Manage hostels, buildings, rooms and beds'],
+        ['hostel.allocate', 'hostel', 'Allocate students to hostel beds'],
+        ['hostel.services', 'hostel', 'Manage hostel visitors, attendance and complaints'],
+        // Inventory (Phase 9)
+        ['inventory.view', 'inventory', 'View inventory items, stock, assets and purchases'],
+        ['inventory.manage', 'inventory', 'Manage inventory items, stock movements, suppliers and assets'],
+        ['inventory.purchase', 'inventory', 'Manage purchase requests, orders and goods receipts'],
     ];
 
     public function run(): void

@@ -50,6 +50,7 @@ use App\Http\Controllers\Admin\SchoolClassController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\DriverController;
+use App\Http\Controllers\Admin\HostelOpsController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\SubjectController;
 use App\Http\Controllers\Admin\TransportAllocationController;
@@ -62,6 +63,8 @@ use App\Http\Controllers\Admin\BookReservationController;
 use App\Http\Controllers\Admin\LibraryFineController;
 use App\Http\Controllers\Admin\LibraryMastersController;
 use App\Http\Controllers\Admin\LibraryMembershipController;
+use App\Http\Controllers\Admin\HostelAllocationController;
+use App\Http\Controllers\Admin\HostelController;
 use App\Http\Controllers\Admin\TeacherAssignmentController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -178,6 +181,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
     Route::get('/portal', [PortalController::class, 'select'])->name('portal.select');
     Route::post('/portal/switch', [PortalController::class, 'switch'])->name('portal.switch');
     Route::post('/portal/campus', [PortalController::class, 'switchCampus'])->name('portal.campus');
+
+    Route::redirect('/admin', '/admin/dashboard');
 
     // Institution administration portal.
     Route::prefix('admin')->name('admin.')->group(function () {
@@ -570,6 +575,8 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
         Route::middleware('permission:accounts.manage')->group(function () {
             Route::post('/accounts', [FinanceOpsController::class, 'storeAccount'])->name('accounts.store');
             Route::post('/expenses', [FinanceOpsController::class, 'storeExpense'])->name('expenses.store');
+            Route::post('/expense-categories', [FinanceOpsController::class, 'storeExpenseCategory'])->name('expense-categories.store');
+            Route::delete('/expense-categories/{expenseCategory}', [FinanceOpsController::class, 'destroyExpenseCategory'])->name('expense-categories.destroy');
             Route::post('/expenses/{expense}/decide', [FinanceOpsController::class, 'decideExpense'])->name('expenses.decide');
             Route::post('/expenses/{expense}/pay', [FinanceOpsController::class, 'payExpense'])->name('expenses.pay');
             Route::post('/income', [FinanceOpsController::class, 'storeIncome'])->name('income.store');
@@ -759,6 +766,37 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/transport-allocations', [TransportAllocationController::class, 'store'])->name('transport-allocations.store');
             Route::put('/transport-allocations/{allocation}', [TransportAllocationController::class, 'update'])->name('transport-allocations.update');
             Route::delete('/transport-allocations/{allocation}', [TransportAllocationController::class, 'destroy'])->name('transport-allocations.destroy');
+        });
+
+        Route::middleware('permission:hostel.view')->group(function () {
+            Route::get('/hostels', [HostelController::class, 'index'])->name('hostels.index');
+            Route::get('/hostels/create', [HostelController::class, 'create'])->name('hostels.create');
+            Route::get('/hostels/{hostel}', [HostelController::class, 'show'])->name('hostels.show');
+            Route::get('/hostel-allocations', [HostelAllocationController::class, 'index'])->name('hostel-allocations.index');
+            Route::get('/hostel-services/visitors', [HostelOpsController::class, 'visitors'])->name('hostel-ops.visitors');
+            Route::get('/hostel-services/attendance', [HostelOpsController::class, 'attendance'])->name('hostel-ops.attendance');
+            Route::get('/hostel-services/complaints', [HostelOpsController::class, 'complaints'])->name('hostel-ops.complaints');
+        });
+        Route::middleware('permission:hostel.manage')->group(function () {
+            Route::post('/hostels', [HostelController::class, 'store'])->name('hostels.store');
+            Route::get('/hostels/{hostel}/edit', [HostelController::class, 'edit'])->name('hostels.edit');
+            Route::put('/hostels/{hostel}', [HostelController::class, 'update'])->name('hostels.update');
+            Route::delete('/hostels/{hostel}', [HostelController::class, 'destroy'])->name('hostels.destroy');
+            Route::post('/hostels/{hostel}/buildings', [HostelController::class, 'storeBuilding'])->name('hostels.buildings.store');
+            Route::post('/hostels/{hostel}/rooms', [HostelController::class, 'storeRoom'])->name('hostels.rooms.store');
+            Route::post('/hostels/{hostel}/beds', [HostelController::class, 'storeBed'])->name('hostels.beds.store');
+        });
+        Route::middleware('permission:hostel.allocate')->group(function () {
+            Route::post('/hostel-allocations', [HostelAllocationController::class, 'store'])->name('hostel-allocations.store');
+            Route::put('/hostel-allocations/{allocation}', [HostelAllocationController::class, 'update'])->name('hostel-allocations.update');
+            Route::delete('/hostel-allocations/{allocation}', [HostelAllocationController::class, 'destroy'])->name('hostel-allocations.destroy');
+        });
+        Route::middleware('permission:hostel.services')->group(function () {
+            Route::post('/hostel-services/visitors', [HostelOpsController::class, 'storeVisitor'])->name('hostel-ops.visitors.store');
+            Route::post('/hostel-services/visitors/{visitor}/checkout', [HostelOpsController::class, 'checkoutVisitor'])->name('hostel-ops.visitors.checkout');
+            Route::post('/hostel-services/attendance', [HostelOpsController::class, 'storeAttendance'])->name('hostel-ops.attendance.store');
+            Route::post('/hostel-services/complaints', [HostelOpsController::class, 'storeComplaint'])->name('hostel-ops.complaints.store');
+            Route::post('/hostel-services/complaints/{complaint}/decide', [HostelOpsController::class, 'decideComplaint'])->name('hostel-ops.complaints.decide');
         });
 
         // Website CMS: announcements & contact messages.

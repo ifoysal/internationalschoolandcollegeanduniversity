@@ -92,6 +92,17 @@ return [
         'drivers' => 'Drivers',
         'transport_routes' => 'Routes & Stops',
         'transport_allocations' => 'Student Allocations',
+        'hostel' => 'Hostel',
+        'hostels' => 'Hostels & Rooms',
+        'hostel_allocations' => 'Bed Allocations',
+        'hostel_attendance' => 'Hostel Attendance',
+        'hostel_visitors' => 'Visitors',
+        'hostel_complaints' => 'Complaints',
+        'inventory' => 'Inventory',
+        'inventory_items' => 'Items & Stock',
+        'assets' => 'Assets',
+        'suppliers' => 'Suppliers',
+        'purchase_orders' => 'Purchases',
     ],
 
     'topbar' => [
@@ -193,6 +204,10 @@ return [
         'verified' => 'Verified',
         'pending' => 'Pending',
         'download' => 'Download',
+        'transport' => 'Transport',
+        'hostel' => 'Hostel',
+        'month' => 'mo',
+        'active' => 'Active',
     ],
 
     'dashboard' => [

@@ -629,6 +629,43 @@ class AdminFinanceTest extends TestCase
         $this->assertDatabaseHas('bank_reconciliations', ['bank_account_id' => $bank->id]);
     }
 
+    public function test_expense_categories_crud_and_in_use_delete_block(): void
+    {
+        $admin = $this->userWithPermissions(['accounts.view', 'accounts.manage'], $this->campusA->id);
+        $this->seed(FinanceSeeder::class);
+
+        $this->actingAs($admin)->post('/admin/expense-categories', [
+            'name_en' => 'Utilities', 'name_bn' => 'ইউটিলিটি', 'campus_id' => $this->campusA->id,
+        ])->assertRedirect(route('admin.expenses.index'));
+        $category = \App\Models\ExpenseCategory::firstOrFail();
+        $this->assertSame($this->campusA->id, $category->campus_id);
+
+        // Cross-campus category is denied.
+        $this->actingAs($admin)->post('/admin/expense-categories', [
+            'name_en' => 'Sneaky', 'campus_id' => $this->campusB->id,
+        ])->assertStatus(403);
+
+        // Record an expense against it, approve, pay, then delete is blocked.
+        $this->actingAs($admin)->post('/admin/expenses', [
+            'campus_id' => $this->campusA->id, 'category_id' => $category->id,
+            'expense_date' => '2026-02-01', 'amount' => '500.00', 'payment_method' => 'cash',
+        ])->assertRedirect();
+        $expense = \App\Models\Expense::firstOrFail();
+        $this->actingAs($admin)->post("/admin/expenses/{$expense->id}/decide", ['decision' => 'approved']);
+        $this->actingAs($admin)->post("/admin/expenses/{$expense->id}/pay");
+        $this->assertSame('paid', $expense->fresh()->status);
+        $this->assertNotNull($expense->fresh()->journal_entry_id);
+
+        $this->actingAs($admin)->delete("/admin/expense-categories/{$category->id}")->assertStatus(422);
+
+        // A fresh unused category can be deleted.
+        $this->actingAs($admin)->post('/admin/expense-categories', ['name_en' => 'Temp']);
+        $temp = \App\Models\ExpenseCategory::where('name_en', 'Temp')->firstOrFail();
+        $this->actingAs($admin)->delete("/admin/expense-categories/{$temp->id}")->assertRedirect();
+
+        $this->actingAs($admin)->get('/admin/expenses')->assertOk();
+    }
+
     public function test_journal_rejects_unbalanced_entry(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

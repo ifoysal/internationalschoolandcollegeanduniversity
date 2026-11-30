@@ -92,6 +92,17 @@ return [
         'drivers' => 'চালক',
         'transport_routes' => 'রুট ও স্টপ',
         'transport_allocations' => 'শিক্ষার্থী বরাদ্দ',
+        'hostel' => 'হোস্টেল',
+        'hostels' => 'হোস্টেল ও রুম',
+        'hostel_allocations' => 'বেড বরাদ্দ',
+        'hostel_attendance' => 'হোস্টেল উপস্থিতি',
+        'hostel_visitors' => 'অতিথি',
+        'hostel_complaints' => 'অভিযোগ',
+        'inventory' => 'ইনভেন্টরি',
+        'inventory_items' => 'আইটেম ও স্টক',
+        'assets' => 'সম্পদ',
+        'suppliers' => 'সরবরাহকারী',
+        'purchase_orders' => 'ক্রয়',
     ],
 
     'topbar' => [
@@ -193,6 +204,10 @@ return [
         'verified' => 'যাচাইকৃত',
         'pending' => 'অপেক্ষমাণ',
         'download' => 'ডাউনলোড',
+        'transport' => 'পরিবহন',
+        'hostel' => 'হোস্টেল',
+        'month' => 'মাস',
+        'active' => 'সক্রিয়',
     ],
 
     'dashboard' => [

@@ -591,6 +591,78 @@ class SelfServiceTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_student_sees_active_transport_allocation(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        $student = $this->makeStudent($user, $fixture);
+
+        $route = \App\Models\TransportRoute::create([
+            'institution_id' => $this->institution->id, 'campus_id' => $this->campus->id,
+            'code' => 'RT-1', 'name_en' => 'Mirpur Route', 'direction' => 'one_way',
+            'status' => 'active',
+        ]);
+        $stop = \App\Models\TransportStop::create([
+            'institution_id' => $this->institution->id, 'name_en' => 'Section 10',
+        ]);
+        \App\Models\StudentTransportAllocation::create([
+            'institution_id' => $this->institution->id, 'student_id' => $student->id,
+            'transport_route_id' => $route->id, 'transport_stop_id' => $stop->id,
+            'allocated_on' => '2026-01-01', 'status' => 'active',
+        ]);
+        \App\Models\StudentTransportAllocation::create([
+            'institution_id' => $this->institution->id, 'student_id' => $student->id,
+            'transport_route_id' => $route->id, 'transport_stop_id' => $stop->id,
+            'allocated_on' => '2025-01-01', 'ends_on' => '2025-12-31', 'status' => 'ended',
+        ]);
+
+        $this->actingAs($user)->get(route('self.dashboard'))
+            ->assertOk()
+            ->assertSee('Mirpur Route')
+            ->assertSee('Section 10');
+    }
+
+    public function test_student_sees_active_hostel_allocation(): void
+    {
+        $user = $this->makeUser('student');
+        $fixture = $this->enrollmentFixture();
+        $student = $this->makeStudent($user, $fixture);
+
+        $hostel = \App\Models\Hostel::create([
+            'institution_id' => $this->institution->id, 'campus_id' => $this->campus->id,
+            'code' => 'H-1', 'name_en' => 'Ashoka Hall', 'type' => 'boys', 'status' => 'active',
+        ]);
+        $building = \App\Models\HostelBuilding::create([
+            'hostel_id' => $hostel->id, 'code' => 'BA', 'name_en' => 'Block A', 'floors' => 3, 'status' => 'active',
+        ]);
+        $room = \App\Models\HostelRoom::create([
+            'hostel_building_id' => $building->id, 'room_no' => '101',
+            'type' => 'double', 'capacity' => 2, 'status' => 'active',
+        ]);
+        $bed = \App\Models\HostelBed::create([
+            'hostel_room_id' => $room->id, 'bed_no' => 'A', 'status' => 'active',
+        ]);
+        \App\Models\HostelAllocation::create([
+            'institution_id' => $this->institution->id, 'student_id' => $student->id,
+            'hostel_bed_id' => $bed->id, 'allocated_on' => '2026-01-01',
+            'monthly_fee_poisha' => 250000, 'status' => 'active',
+        ]);
+        $vacantBed = \App\Models\HostelBed::create([
+            'hostel_room_id' => $room->id, 'bed_no' => 'B', 'status' => 'active',
+        ]);
+        \App\Models\HostelAllocation::create([
+            'institution_id' => $this->institution->id, 'student_id' => $student->id,
+            'hostel_bed_id' => $vacantBed->id, 'allocated_on' => '2025-01-01',
+            'ends_on' => '2025-12-31', 'status' => 'vacated',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('self.dashboard'));
+        $response->assertOk()
+            ->assertSee('Ashoka Hall')
+            ->assertSee('101')
+            ->assertSee('৳2,500.00');
+    }
+
     public function test_user_without_links_sees_empty_state(): void
     {
         $user = $this->makeUser('student');
