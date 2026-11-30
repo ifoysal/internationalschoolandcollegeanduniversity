@@ -33,6 +33,7 @@ return [
         'admissions' => 'ভর্তি',
         'applications' => 'আবেদন',
         'enrollments' => 'নামভর্তি',
+        'course_registrations' => 'কোর্স নিবন্ধন',
         'employees' => 'কর্মচারী',
         'designations' => 'পদবি',
         'teacher_assignments' => 'শিক্ষক নিয়োগ',

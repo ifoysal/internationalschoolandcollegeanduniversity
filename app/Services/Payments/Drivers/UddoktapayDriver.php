@@ -30,7 +30,7 @@ class UddoktapayDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['api_key']);
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post('/checkout/v2/create', [
                 'full_name' => $intent->customerName ?? 'Customer',
                 'email' => $intent->customerEmail ?? 'customer@example.com',
@@ -64,7 +64,7 @@ class UddoktapayDriver extends AbstractPaymentDriver
 
         $invoice = $payload['invoice_number'] ?? $gatewayPaymentId;
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->get("/checkout/v2/verify/{$invoice}"));
 
         $data = $this->json($response);
@@ -94,7 +94,7 @@ class UddoktapayDriver extends AbstractPaymentDriver
         $invoice = $transaction->gateway_payment_id;
         abort_unless($invoice, 422, 'Transaction has no UddoktaPay invoice number.');
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post("/checkout/v2/refund/{$invoice}", [
                 'amount' => (float) $this->toDecimal($amountPoisha),
                 'reason' => $reason,

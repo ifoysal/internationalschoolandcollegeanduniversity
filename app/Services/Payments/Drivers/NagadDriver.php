@@ -37,7 +37,7 @@ class NagadDriver extends AbstractPaymentDriver
         $orderId = 'ORD-'.strtoupper(substr($intent->transactionId, -12));
         $challenge = bin2hex(random_bytes(16));
 
-        $initialize = $this->send(Http::asJson()->timeout(20)->post(
+        $initialize = $this->send(fn () => Http::asJson()->timeout(20)->post(
             $this->baseUrl()."/checkout/initialize/{$this->config['merchant_id']}/{$orderId}",
             $this->signedBody([
                 'accountNumber' => $this->config['merchant_number'],
@@ -57,7 +57,7 @@ class NagadDriver extends AbstractPaymentDriver
         }
 
         // Complete the order — returns the hosted payment URL.
-        $complete = $this->send(Http::asJson()->timeout(20)->post(
+        $complete = $this->send(fn () => Http::asJson()->timeout(20)->post(
             $this->baseUrl()."/checkout/complete/{$this->config['merchant_id']}/{$orderId}",
             $this->signedBody([
                 'referenceNo' => $orderId,
@@ -91,7 +91,7 @@ class NagadDriver extends AbstractPaymentDriver
 
         $orderId = $payload['orderId'] ?? $gatewayPaymentId;
 
-        $response = $this->send(Http::asJson()->timeout(20)->get(
+        $response = $this->send(fn () => Http::asJson()->timeout(20)->get(
             $this->baseUrl()."/verify/payment/{$this->config['merchant_id']}/{$orderId}"
         ));
 

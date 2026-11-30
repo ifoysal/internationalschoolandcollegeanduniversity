@@ -386,6 +386,9 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::post('/students/{student}/transfers/{transfer}', [StudentController::class, 'updateTransfer'])->name('students.transfers.update');
             Route::post('/students/{student}/portal-account', [StudentController::class, 'provisionAccount'])->name('students.portal-account.store');
             Route::post('/students/{student}/guardians/{guardian}/portal-account', [StudentController::class, 'provisionGuardianAccount'])->name('students.guardians.portal-account.store');
+            Route::post('/students/{student}/documents', [StudentController::class, 'storeDocument'])->name('students.documents.store');
+            Route::post('/students/{student}/documents/{document}/verify', [StudentController::class, 'verifyDocument'])->name('students.documents.verify');
+            Route::post('/students/{student}/documents/{document}/unverify', [StudentController::class, 'unverifyDocument'])->name('students.documents.unverify');
         });
         Route::middleware('permission:students.view')->group(function () {
             Route::get('/students', [StudentController::class, 'index'])->name('students.index');
@@ -399,6 +402,14 @@ Route::middleware(['auth', 'password.changed', 'portal.context', 'session.active
             Route::get('/enrollments/{enrollment}/edit', [EnrollmentController::class, 'edit'])->name('enrollments.edit');
             Route::put('/enrollments/{enrollment}', [EnrollmentController::class, 'update'])->name('enrollments.update');
             Route::post('/enrollments/{enrollment}/subjects', [EnrollmentController::class, 'syncSubjects'])->name('enrollments.subjects.sync');
+        });
+        Route::middleware('permission:enrollments.view')->group(function () {
+            Route::get('/course-registrations', [\App\Http\Controllers\Admin\CourseRegistrationController::class, 'index'])->name('course-registrations.index');
+            Route::get('/course-registrations/create', [\App\Http\Controllers\Admin\CourseRegistrationController::class, 'create'])->name('course-registrations.create');
+        });
+        Route::middleware('permission:enrollments.manage')->group(function () {
+            Route::post('/course-registrations', [\App\Http\Controllers\Admin\CourseRegistrationController::class, 'store'])->name('course-registrations.store');
+            Route::post('/course-registrations/{courseRegistration}/status', [\App\Http\Controllers\Admin\CourseRegistrationController::class, 'updateStatus'])->name('course-registrations.status');
         });
 
         // Admissions (Phase 4)

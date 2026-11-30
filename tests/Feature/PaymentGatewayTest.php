@@ -86,10 +86,15 @@ class PaymentGatewayTest extends TestCase
                 'sessionkey' => 'SSLC-TEST-KEY',
                 'GatewayPageURL' => 'https://sandbox.sslcommerz.com/pay/SSLC-TEST-KEY',
             ]),
-            'sandbox.sslcommerz.com/validator/*' => Http::response([
+        ]);
+    }
+
+    private function fakeSslCommerzValidator(array $overrides = []): void
+    {
+        Http::fake([
+            'sandbox.sslcommerz.com/validator/*' => Http::response($overrides + [
                 'status' => 'VALID',
                 'sessionkey' => 'SSLC-TEST-KEY',
-                'tran_id' => '', // filled per-test via closure below
                 'amount' => '1200.00',
                 'currency' => 'BDT',
             ]),
@@ -118,12 +123,7 @@ class PaymentGatewayTest extends TestCase
         $txn = $this->payments()->initiate('sslcommerz', 120000, $this->institution->id, payable: $this->invoice, campusId: $this->campus->id);
 
         // Validator returns tran_id = our transaction id (what we sent as tran_id).
-        Http::fake([
-            'sandbox.sslcommerz.com/validator/*' => Http::response([
-                'status' => 'VALID', 'sessionkey' => 'SSLC-TEST-KEY',
-                'tran_id' => $txn->id, 'amount' => '1200.00', 'currency' => 'BDT',
-            ]),
-        ]);
+        $this->fakeSslCommerzValidator(['tran_id' => $txn->id]);
 
         $this->payments()->handleCallback('sslcommerz', request()->create(
             '/payments/callback/sslcommerz',
@@ -151,12 +151,7 @@ class PaymentGatewayTest extends TestCase
         $this->fakeSslCommerzInit();
         $txn = $this->payments()->initiate('sslcommerz', 120000, $this->institution->id, payable: $this->invoice, campusId: $this->campus->id);
 
-        Http::fake([
-            'sandbox.sslcommerz.com/validator/*' => Http::response([
-                'status' => 'VALID', 'sessionkey' => 'SSLC-TEST-KEY',
-                'tran_id' => $txn->id, 'amount' => '1200.00', 'currency' => 'BDT',
-            ]),
-        ]);
+        $this->fakeSslCommerzValidator(['tran_id' => $txn->id]);
 
         $cb = ['val_id' => 'VAL-1', 'tran_id' => $txn->id];
         $this->payments()->handleCallback('sslcommerz', request()->create('/cb', 'GET', $cb));
@@ -171,12 +166,7 @@ class PaymentGatewayTest extends TestCase
         $this->fakeSslCommerzInit();
         $txn = $this->payments()->initiate('sslcommerz', 120000, $this->institution->id, payable: $this->invoice, campusId: $this->campus->id);
 
-        Http::fake([
-            'sandbox.sslcommerz.com/validator/*' => Http::response([
-                'status' => 'VALID', 'sessionkey' => 'SSLC-TEST-KEY',
-                'tran_id' => $txn->id, 'amount' => '1.00', 'currency' => 'BDT',
-            ]),
-        ]);
+        $this->fakeSslCommerzValidator(['tran_id' => $txn->id, 'amount' => '1.00']);
 
         $this->expectException(\App\Services\Payments\Exceptions\InvalidPaymentCallbackException::class);
         try {

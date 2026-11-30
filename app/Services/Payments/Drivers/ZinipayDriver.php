@@ -29,7 +29,7 @@ class ZinipayDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['public_key', 'secret_key']);
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post('/invoices', [
                 'amount' => (float) $intent->gatewayAmount(),
                 'reference' => $intent->transactionId,
@@ -65,7 +65,7 @@ class ZinipayDriver extends AbstractPaymentDriver
 
         $invoiceId = $payload['invoice_id'] ?? $payload['id'] ?? $gatewayPaymentId;
 
-        $response = $this->send($this->authenticated()->get("/invoices/{$invoiceId}"));
+        $response = $this->send(fn () => $this->authenticated()->get("/invoices/{$invoiceId}"));
         $data = $this->json($response);
 
         $status = strtolower((string) ($data['status'] ?? ''));
@@ -94,7 +94,7 @@ class ZinipayDriver extends AbstractPaymentDriver
         $invoiceId = $transaction->gateway_payment_id;
         abort_unless($invoiceId, 422, 'Transaction has no ZiniPay invoice id.');
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post("/invoices/{$invoiceId}/refund", [
                 'amount' => (float) $this->toDecimal($amountPoisha),
                 'reason' => $reason,
@@ -115,7 +115,7 @@ class ZinipayDriver extends AbstractPaymentDriver
         $invoiceId = $transaction->gateway_payment_id;
 
         if ($invoiceId) {
-            $this->send($this->authenticated()->post("/invoices/{$invoiceId}/cancel"));
+            $this->send(fn () => $this->authenticated()->post("/invoices/{$invoiceId}/cancel"));
         }
 
         return $this->verification(false, $invoiceId, reason: 'cancelled');

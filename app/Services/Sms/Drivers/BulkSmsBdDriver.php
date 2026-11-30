@@ -22,7 +22,7 @@ class BulkSmsBdDriver extends AbstractSmsDriver
     {
         $this->requireConfigured(['api_key']);
 
-        $response = $this->send($this->http()->asForm()->post('/smsapi', [
+        $response = $this->httpSend(fn () => $this->http()->asForm()->post('/smsapi', [
             'api_key' => $this->config['api_key'],
             'senderid' => $this->config['sender_id'] ?? 'NothiBazr',
             'number' => $this->normalizeBdNumber($message->to),
@@ -51,7 +51,7 @@ class BulkSmsBdDriver extends AbstractSmsDriver
     {
         $this->requireConfigured(['api_key']);
 
-        $response = $this->send($this->http()->get('/balance.php', [
+        $response = $this->httpSend(fn () => $this->http()->get('/balance.php', [
             'api_key' => $this->config['api_key'],
         ]));
 

@@ -138,6 +138,7 @@ return [
                 ['key' => 'portal.nav.students', 'items' => [
                     ['label' => 'portal.nav.students', 'route' => 'admin.students.index', 'permission' => 'students.view', 'icon' => 'mortarboard', 'match' => 'admin.students.*'],
                     ['label' => 'portal.nav.enrollments', 'route' => 'admin.enrollments.index', 'permission' => 'students.view', 'icon' => 'card-checklist', 'match' => 'admin.enrollments.*'],
+                    ['label' => 'portal.nav.course_registrations', 'route' => 'admin.course-registrations.index', 'permission' => 'enrollments.view', 'icon' => 'journal-check', 'match' => 'admin.course-registrations.*'],
                     ['label' => 'portal.nav.admissions', 'route' => 'admin.admission-sessions.index', 'permission' => 'admissions.view', 'icon' => 'clipboard-check', 'match' => 'admin.admission-sessions.*', 'children' => [
                         ['label' => 'portal.nav.applications', 'route' => 'admin.admission-applications.index', 'permission' => 'admissions.view', 'match' => 'admin.admission-applications.*'],
                     ]],

@@ -38,10 +38,11 @@ abstract class AbstractSmsDriver implements SmsProvider
     }
 
     /** @throws SmsProviderException */
-    protected function send(PendingRequest $request): \Illuminate\Http\Client\Response
+    /** @param callable(): \Illuminate\Http\Client\Response $call */
+    protected function httpSend(callable $call): \Illuminate\Http\Client\Response
     {
         try {
-            return $request->send();
+            return $call();
         } catch (ConnectionException $e) {
             throw new SmsProviderException($e->getMessage(), previous: $e);
         }

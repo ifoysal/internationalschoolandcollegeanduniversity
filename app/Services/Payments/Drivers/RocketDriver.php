@@ -52,7 +52,7 @@ class RocketDriver extends AbstractPaymentDriver
             ],
         ];
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post($this->paths()['initiate'], $body + ['signature' => $this->sign($body)]));
 
         $data = $this->json($response);
@@ -77,7 +77,7 @@ class RocketDriver extends AbstractPaymentDriver
 
         $path = str_replace('{id}', rawurlencode($gatewayPaymentId), $this->paths()['verify']);
 
-        $response = $this->send($this->authenticated()->get($path));
+        $response = $this->send(fn () => $this->authenticated()->get($path));
         $data = $this->json($response);
 
         $status = strtolower((string) ($data['status'] ?? ''));
@@ -110,7 +110,7 @@ class RocketDriver extends AbstractPaymentDriver
             'reason' => $reason,
         ];
 
-        $response = $this->send($this->authenticated()
+        $response = $this->send(fn () => $this->authenticated()
             ->post($this->paths()['refund'], $body + ['signature' => $this->sign($body)]));
 
         $data = $this->json($response);

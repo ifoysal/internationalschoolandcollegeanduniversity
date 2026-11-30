@@ -358,6 +358,66 @@ class StudentController extends Controller
             ->with('temp_password', $result['temp_password']);
     }
 
+    public function storeDocument(\Illuminate\Http\Request $request, Student $student): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+
+        $data = $request->validate([
+            'type' => ['required', 'string', 'max:60'],
+            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp'],
+        ]);
+
+        $file = $request->file('file');
+        $path = $file->store('student-documents/'.$student->id, 'local');
+
+        $upload = \App\Models\FileUpload::create([
+            'uploader_id' => $request->user()->id,
+            'disk' => 'local',
+            'path' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getMimeType(),
+            'size_bytes' => $file->getSize(),
+            'checksum' => hash_file('sha256', $file->getRealPath()),
+            'visibility' => \App\Models\FileUpload::VISIBILITY_PRIVATE,
+        ]);
+
+        $document = $student->documents()->create([
+            'type' => $data['type'],
+            'file_id' => $upload->id,
+        ]);
+
+        Audit::record('student_document.upload', $document, null, ['type' => $data['type'], 'file' => $upload->original_name], null);
+
+        return back()->with('status', 'Document uploaded.');
+    }
+
+    public function verifyDocument(Student $student, \App\Models\StudentDocument $document): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+        abort_unless($document->student_id === $student->id, 404);
+
+        $document->update([
+            'verified_by' => request()->user()->id,
+            'verified_at' => now(),
+        ]);
+
+        Audit::record('student_document.verify', $document, null, ['type' => $document->type], null);
+
+        return back()->with('status', 'Document verified.');
+    }
+
+    public function unverifyDocument(Student $student, \App\Models\StudentDocument $document): RedirectResponse
+    {
+        $this->authorizeStudent($student);
+        abort_unless($document->student_id === $student->id, 404);
+
+        $document->update(['verified_by' => null, 'verified_at' => null]);
+
+        Audit::record('student_document.unverify', $document, null, ['type' => $document->type], null);
+
+        return back()->with('status', 'Verification removed.');
+    }
+
     private function authorizeStudent(Student $student): void
     {
         abort_unless($student->institution_id === request()->user()->institution_id, 404);

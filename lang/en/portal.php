@@ -33,6 +33,7 @@ return [
         'admissions' => 'Admissions',
         'applications' => 'Applications',
         'enrollments' => 'Enrollments',
+        'course_registrations' => 'Course registrations',
         'employees' => 'Employees',
         'designations' => 'Designations',
         'teacher_assignments' => 'Teacher Assignments',

@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 
 \Illuminate\Support\Facades\Schedule::command('reports:run-scheduled')->daily();
 \Illuminate\Support\Facades\Schedule::command('webhooks:dispatch')->everyMinute();
+\Illuminate\Support\Facades\Schedule::command('payments:expire')->hourly();

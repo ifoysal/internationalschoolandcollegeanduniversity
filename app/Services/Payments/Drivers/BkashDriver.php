@@ -33,7 +33,7 @@ class BkashDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['app_key', 'app_secret', 'username', 'password']);
 
-        $create = $this->send($this->http()
+        $create = $this->send(fn () => $this->http()
             ->withToken($this->accessToken())
             ->post('/tokenized/checkout/create', [
                 'mode' => '0011', // cash
@@ -52,7 +52,7 @@ class BkashDriver extends AbstractPaymentDriver
             );
         }
 
-        $execute = $this->send($this->jsonRequest()
+        $execute = $this->send(fn () => $this->jsonRequest()
             ->withToken($this->accessToken())
             ->post('/tokenized/checkout/execute', [
                 'paymentID' => $paymentId,
@@ -82,7 +82,7 @@ class BkashDriver extends AbstractPaymentDriver
         $paymentId = $payload['paymentID'] ?? $gatewayPaymentId;
         $this->requireConfigured(['app_key', 'app_secret', 'username', 'password']);
 
-        $response = $this->send($this->http()
+        $response = $this->send(fn () => $this->http()
             ->withToken($this->accessToken())
             ->get("/tokenized/checkout/payment/status/{$paymentId}"));
 
@@ -110,7 +110,7 @@ class BkashDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['app_key', 'app_secret', 'username', 'password']);
 
-        $response = $this->send($this->jsonRequest()
+        $response = $this->send(fn () => $this->jsonRequest()
             ->withToken($this->accessToken())
             ->post('/tokenized/checkout/refund', [
                 'paymentID' => $transaction->gateway_payment_id,
@@ -156,7 +156,7 @@ class BkashDriver extends AbstractPaymentDriver
             return $this->token;
         }
 
-        $response = $this->send($this->http()->withBasicAuth(
+        $response = $this->send(fn () => $this->http()->withBasicAuth(
             $this->config['app_key'].':'.$this->config['app_secret'],
             ''
         )->post('/token/grant', [

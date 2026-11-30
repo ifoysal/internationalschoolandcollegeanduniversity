@@ -12,4 +12,19 @@ class CourseRegistration extends UlidModel
     {
         return ['credits' => 'decimal:1'];
     }
+
+    public function enrollment(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(StudentEnrollment::class, 'enrollment_id');
+    }
+
+    public function term(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(AcademicTerm::class, 'term_id');
+    }
+
+    public function subject(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Subject::class);
+    }
 }

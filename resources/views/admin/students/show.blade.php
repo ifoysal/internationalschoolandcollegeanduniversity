@@ -346,7 +346,7 @@
             <div class="card-body">
                 <h2 class="h6 mb-3">Documents</h2>
                 @forelse ($student->documents->sortByDesc('created_at') as $doc)
-                    <div class="small mb-2 pb-2 border-bottom d-flex justify-content-between">
+                    <div class="small mb-2 pb-2 border-bottom d-flex justify-content-between align-items-center">
                         <span>
                             @if($doc->file)
                                 <a href="{{ route('admin.student-documents.download', $doc) }}">{{ $doc->type }}</a>
@@ -355,11 +355,40 @@
                             @endif
                             @if($doc->verified_at)<span class="badge bg-success-subtle text-success">verified</span>@endif
                         </span>
-                        <span class="text-muted">{{ $doc->created_at->format('d M Y') }}</span>
+                        <span class="d-flex align-items-center gap-2">
+                            @if(auth()->user()->hasPermission('students.manage'))
+                                @if($doc->verified_at)
+                                    <form method="POST" action="{{ route('admin.students.documents.unverify', [$student, $doc]) }}">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-secondary py-0">Unverify</button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('admin.students.documents.verify', [$student, $doc]) }}">
+                                        @csrf
+                                        <button class="btn btn-sm btn-outline-success py-0">Verify</button>
+                                    </form>
+                                @endif
+                            @endif
+                            <span class="text-muted">{{ $doc->created_at->format('d M Y') }}</span>
+                        </span>
                     </div>
                 @empty
                     <p class="text-muted small">No documents uploaded.</p>
                 @endforelse
+                @if(auth()->user()->hasPermission('students.manage'))
+                    <form method="POST" action="{{ route('admin.students.documents.store', $student) }}" enctype="multipart/form-data" class="row g-2 mt-2">
+                        @csrf
+                        <div class="col-5">
+                            <input type="text" name="type" class="form-control form-control-sm" placeholder="Type (e.g. nid, birth_certificate)" required>
+                        </div>
+                        <div class="col-5">
+                            <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                        </div>
+                        <div class="col-2">
+                            <button class="btn btn-sm btn-outline-primary w-100">Upload</button>
+                        </div>
+                    </form>
+                @endif
             </div>
         </div>
     </div>

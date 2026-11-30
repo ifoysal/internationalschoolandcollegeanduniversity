@@ -29,7 +29,7 @@ class SmsAdminController extends Controller
                 'active' => $key === config('sms.default'),
             ]),
             'balance' => rescue(fn () => $this->sms->balance(), null, false),
-            'logs' => SmsLog::with('user:id,name_en')
+            'logs' => SmsLog::query()
                 ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
                 ->when(request('purpose'), fn ($q, $p) => $q->where('purpose', $p))
                 ->latest()->paginate(25)->withQueryString(),

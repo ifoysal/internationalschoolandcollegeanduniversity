@@ -57,12 +57,18 @@ abstract class AbstractPaymentDriver implements PaymentGateway
     }
 
     /**
+     * Execute a gateway HTTP call, converting connection failures into
+     * PaymentGatewayTimeoutException. Accepts a closure returning the
+     * already-configured PendingRequest call (e.g. fn () => $this->http()->post(...)).
+     *
+     * @param  callable(): Response  $call
+     *
      * @throws PaymentGatewayTimeoutException
      */
-    protected function send(PendingRequest $request): Response
+    protected function send(callable $call): Response
     {
         try {
-            return $request->send();
+            return $call();
         } catch (ConnectionException $e) {
             throw new PaymentGatewayTimeoutException($e->getMessage(), previous: $e);
         }

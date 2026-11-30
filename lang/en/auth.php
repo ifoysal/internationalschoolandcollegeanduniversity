@@ -48,6 +48,7 @@ return [
         'line_code' => 'Your verification code is: :code',
         'line_expiry' => 'This code expires in :minutes minutes.',
         'line_ignore' => 'If you did not attempt to sign in, you can ignore this email.',
+        'sms_body' => 'Your verification code is :code. It expires in :minutes minutes. Do not share it with anyone.',
     ],
 
 ];

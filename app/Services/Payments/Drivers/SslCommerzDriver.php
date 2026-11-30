@@ -28,7 +28,7 @@ class SslCommerzDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['store_id', 'store_password']);
 
-        $response = $this->send($this->http()->asForm()->post('/gwprocess/v4/api.php', [
+        $response = $this->send(fn () => $this->http()->asForm()->post('/gwprocess/v4/api.php', [
             'store_id' => $this->config['store_id'],
             'store_passwd' => $this->config['store_password'],
             'total_amount' => $intent->gatewayAmount(),
@@ -71,7 +71,7 @@ class SslCommerzDriver extends AbstractPaymentDriver
 
         $valId = $payload['val_id'] ?? $gatewayPaymentId;
 
-        $response = $this->send($this->http()->get('/validator/api/validationserverAPI.php', [
+        $response = $this->send(fn () => $this->http()->get('/validator/api/validationserverAPI.php', [
             'val_id' => $valId,
             'store_id' => $this->config['store_id'],
             'store_passwd' => $this->config['store_password'],
@@ -107,7 +107,7 @@ class SslCommerzDriver extends AbstractPaymentDriver
         $valId = $transaction->gateway_payment_id;
         abort_unless($valId, 422, 'Transaction has no SSLCommerz val_id.');
 
-        $response = $this->send($this->http()->asForm()->post('/validator/api/merchantrefundvalidationAPI.php', [
+        $response = $this->send(fn () => $this->http()->asForm()->post('/validator/api/merchantrefundvalidationAPI.php', [
             'val_id' => $valId,
             'store_id' => $this->config['store_id'],
             'store_passwd' => $this->config['store_password'],

@@ -22,7 +22,7 @@ class AlphaSmsDriver extends AbstractSmsDriver
     {
         $this->requireConfigured(['api_key', 'app_name']);
 
-        $response = $this->send($this->authenticated()
+        $response = $this->httpSend(fn () => $this->authenticated()
             ->post('/msgsms', [
                 'to' => $this->normalizeBdNumber($message->to),
                 'message' => $message->body,
@@ -51,7 +51,7 @@ class AlphaSmsDriver extends AbstractSmsDriver
         $this->requireConfigured(['api_key', 'app_name']);
 
         // AlphaSMS exposes a dedicated OTP route when available.
-        $response = $this->send($this->authenticated()
+        $response = $this->httpSend(fn () => $this->authenticated()
             ->post('/otp', [
                 'to' => $this->normalizeBdNumber($otp->to),
                 'otp' => $otp->code,
@@ -72,7 +72,7 @@ class AlphaSmsDriver extends AbstractSmsDriver
     {
         $this->requireConfigured(['api_key', 'app_name']);
 
-        $response = $this->send($this->authenticated()->get('/balance'));
+        $response = $this->httpSend(fn () => $this->authenticated()->get('/balance'));
         $data = $response->json() ?? [];
         $balance = $data['balance'] ?? $data['sms_balance'] ?? null;
 

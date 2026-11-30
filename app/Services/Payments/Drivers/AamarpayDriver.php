@@ -28,7 +28,7 @@ class AamarpayDriver extends AbstractPaymentDriver
     {
         $this->requireConfigured(['store_id', 'signature_key']);
 
-        $response = $this->send($this->http()
+        $response = $this->send(fn () => $this->http()
             ->asJson()
             ->post('/api/v1/tran_init', [
                 'store_id' => $this->config['store_id'],
@@ -71,7 +71,7 @@ class AamarpayDriver extends AbstractPaymentDriver
 
         $paymentId = $payload['paymentID'] ?? $gatewayPaymentId;
 
-        $response = $this->send($this->http()->get(
+        $response = $this->send(fn () => $this->http()->get(
             "/api/v1/tran_details/{$this->config['store_id']}/{$this->config['signature_key']}/{$paymentId}"
         ));
 
@@ -102,7 +102,7 @@ class AamarpayDriver extends AbstractPaymentDriver
         $paymentId = $transaction->gateway_payment_id;
         abort_unless($paymentId, 422, 'Transaction has no aamarPay paymentID.');
 
-        $response = $this->send($this->http()->asJson()->post('/api/v1/refund', [
+        $response = $this->send(fn () => $this->http()->asJson()->post('/api/v1/refund', [
             'store_id' => $this->config['store_id'],
             'signature_key' => $this->config['signature_key'],
             'payment_id' => $paymentId,

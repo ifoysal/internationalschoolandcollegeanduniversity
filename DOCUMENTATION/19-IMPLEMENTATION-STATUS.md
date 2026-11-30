@@ -11,7 +11,7 @@
 | 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | 🟡 Public site live: home, about, programs (list/detail), campuses, notices, contact form; announcements CMS + contact-message inbox in admin. Pages/gallery/news-detail polish pending |
 | 3 | Academic & curriculum engine | ✅ Schema + models + seeders + admin CRUD complete (years/terms, faculties, departments, programs, classes, sections, subjects, shifts, curricula+subject mapping, grading scales+rules, assessment schemes+components, promotion/graduation policies). Minor gaps: groups/combinations/prerequisites UI, calendar events, subject groups/categories admin |
-| 4 | Admission & SIS | 🟡 Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers done; enrollment subjects/course registrations + document upload pending |
+| 4 | Admission & SIS | ✅ Schema complete (33 tables); full admission pipeline incl. merit lists + student conversion; student sub-records, transfers, enrollment subjects, course registrations + student document upload/verify/download done |
 | 5 | Teacher & parent portals | 🟡 Admin-side teaching content done (lesson plans, materials, homework, assignments/submissions); portal dashboards pending portal login work |
 | 6 | Attendance, exams, results | ✅ Schema + models + full admin pipeline: attendance sessions/corrections/employee/devices, class routines, leave, exams→marks→results→publish→corrections→semester results→transcripts |
 | 7 | Fees, payments, accounting | 🟡 Schema complete; fee types/structures/assignments, invoices+payments+allocations+late fees, journals, trial balance/ledger/cashbook, COA admin, expenses/income, scholarships+applications+awards+discount rules, refunds workflow, cash/bank registers + reconciliation done; expense categories admin, online gateways pending |
@@ -472,12 +472,15 @@
   institution-scoped (404 cross-institution) + campus_id checked
   against user's institution. `AdminWebhooksTest` (4) +
   `WebhookDispatchTest` (3).
-  Import pipeline and system settings/integrations UI and provider
-  adapters remain. `background_job_logs` now wired: `JobRunLogger`
-  wraps both scheduled commands (`reports:run-scheduled`,
-  `webhooks:dispatch`) — running→completed/failed rows with
-  started/finished timestamps and truncated errors.
-  **305/305 tests pass.**
+  Import pipeline now wired for reference data: `geo:import {file}`
+  command imports division>district>upazila CSV hierarchy
+  (upsert by name_en, optional `_bn` columns, per-row error capture
+  capped at 50, idempotent) and writes `import_batches` rows
+  (type `geo_reference`, global scope — migration 193 made
+  `institution_id` nullable). `background_job_logs` wired via
+  `JobRunLogger` on both scheduled commands + geo import.
+  System settings/integrations UI and provider adapters remain.
+  **308/308 tests pass.**
 - Phase 11 reports slice: migration `000190` (`scheduled_reports`,
   `export_batches`); `ReportController` report catalog at
   `/admin/reports` — 10 real-query reports across academic
@@ -493,6 +496,45 @@
   **273/273 tests pass.** Remaining: scheduled-delivery runner
   (cron command + channel adapters), saved filter presets, PDF/print
   templates, analytics dashboards beyond the admin KPI dashboard.
+- Public site overhaul + self-service notices: top nav rebuilt
+  (CMS dropdowns now actually toggle — missing `data-bs-toggle`
+  fixed, active states, Apply Online CTA, logo, clickable phone,
+  portals in utility bar, enriched offcanvas); hero gains
+  program-finder search + curricula chips + campus-cover image
+  fallback; new homepage sections — open-admission strip, 6-stat
+  bar (real student/employee counts), why-choose-us band,
+  facilities strip (live library/transport/hostel counts),
+  campuses grid, gallery strip, upcoming events, notice
+  thumbnails (type-colored icon fallback). Announcement
+  `cover_image_id`→`cms_media` (migration 000193) + admin picker.
+  Privacy Policy + Terms seeded as CmsPages with footer links.
+  `DemoDataSeeder` (~1000 lines, idempotent) seeds 3 campuses,
+  12 programs/76 sections, 261 users (40 emp/120 stu/96 guardians,
+  password `password`), attendance, notices+recipients, fee
+  invoices/payments, exams/results, library/transport/hostel,
+  open admission sessions, events — **fixed**: `$mkUser` closure
+  missing `use ($roles)` silently skipped all `user_roles` rows.
+  Self-service `/me` now shows a Notices card (latest 8 published
+  recipients, unread badge, bilingual titles, mark-all-read via
+  `POST /me/notices/read`). `SelfServiceTest` +1 (309 total).
+  **309/309 tests pass.**
+
+- Course registrations (Phase 4 close-out): `CourseRegistrationController`
+  at `/admin/course-registrations` (`enrollments.view`/`enrollments.manage`)
+  — per-term subject registration for active enrollments; term must belong
+  to the enrollment's academic year; subjects validated against the
+  enrollment's curriculum version (`curriculum_version_id` or program
+  fallback); credits snapshotted from `curriculum_subjects.credit_hours`;
+  idempotent upsert per enrollment+term+subject; registered↔dropped
+  transitions; campus scope via `CampusScopeService`. Nav "Course
+  registrations" under Students. `AdminCourseRegistrationTest` (3 tests).
+- Student document pipeline: `students.documents.store` uploads to
+  `local` disk as private `file_uploads` + `student_documents` row
+  (PDF/JPG/PNG/WebP ≤10MB); verify/unverify stamps `verified_by`/
+  `verified_at`; download via existing `FileDownloadController`
+  (institution-scoped + `file_access_logs`). Upload form + verify
+  buttons on student show Documents card. Tests in
+  `AdminCourseRegistrationTest` (2 tests). **331/331 tests pass.**
 
 ## Known limitations / next tasks
 
