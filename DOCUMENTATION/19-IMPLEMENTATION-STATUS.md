@@ -8,7 +8,7 @@
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Repository audit & architecture | ✅ Audit done; 02/03/04/06 docs created; 01,05,07–18 pending as modules land |
-| 1 | Core foundation: org, identity, RBAC, audit | 🟡 Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, CampusPolicy, campus/building/room CRUD done; OTP/2FA, session registry UI, user management UI, portal logins pending |
+| 1 | Core foundation: org, identity, RBAC, audit | ✅ Schema, models, seeders, auth, throttling, forced password change, permission middleware, CampusScopeService, Campus/User policies, campus + user CRUD done; OTP/2FA + session registry UI, portal logins deferred to their phases |
 | 2 | Public website & CMS | ⬜ Not started |
 | 3 | Academic & curriculum engine | ⬜ Not started |
 | 4 | Admission & SIS | ⬜ Not started |
@@ -69,18 +69,27 @@
     building & room creation under each campus; per-route permission
     middleware; Blade views with modals; audit entries on create/update.
   - `AuthorizesRequests` trait restored on base Controller.
-- Tests: `tests/Feature/AdminCampusTest.php` — 8 tests covering permission
-  gates, campus scoping (scoped/unscoped/super-admin), institution binding,
-  audit creation, unique campus code, building scope enforcement.
-  **27/27 tests pass.**
+- User administration (verified):
+  - `App\Policies\UserPolicy` — permission + same-institution + scope
+    (campus-scoped admins manage only users sharing their campuses;
+    cannot edit own account; institution-wide admins unrestricted).
+  - `/admin/users` index (search + scope-filtered), show (profile, roles,
+    campus access, recent logins), create/edit (profile, roles,
+    campus assignments, status, optional password reset).
+  - New users get `must_change_password=true`; password change sets flag.
+  - Role/campus sync is whitelist-filtered to assignable records.
+- Tests: `tests/Feature/AdminUserTest.php` — 7 tests covering permission
+  gates, scoped visibility, cross-campus denial, self-edit denial,
+  cross-institution denial, create/update/audit. **34/34 tests pass.**
 
-## Known limitations / next tasks (Phase 1 remainder)
+## Known limitations / next tasks
 
-- OTP verification, TOTP 2FA, session registry UI (`user_sessions` writes),
-  device revocation not yet wired.
-- Campus scope enforced for campuses/buildings/rooms; other modules will
-  reuse `CampusScopeService` + Policies as they land.
-- No user-management UI yet (create/edit users, assign roles/campuses).
+- OTP verification, TOTP 2FA enrollment, `user_sessions` registry writes,
+  and device revocation UI deferred (schema exists; wire when portals land).
+- Campus scope enforced for campuses/buildings/rooms/users; other modules
+  will reuse `CampusScopeService` + Policies as they land.
+- `user_roles` history is replaced on edit (assignments are current-state,
+  not historical records — documented decision).
 - `user_roles.department_id` FK deferred until `departments` exists (Phase 3).
 - No dedicated portal logins (`/admin/login`, `/teacher/login`, …) yet —
   single `/login` for all identities; portal separation comes with Phase 5.
@@ -92,6 +101,6 @@
 ```
 composer validate          # valid
 php artisan migrate:fresh --seed   # 6 migrations + 3 seeders OK (MySQL)
-php artisan test           # 27 passed
-php artisan route:list     # auth + /admin/campuses/* + /up + storage
+php artisan test           # 34 passed
+php artisan route:list     # auth + /admin/{campuses,users}/* + /up + storage
 ```
