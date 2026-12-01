@@ -27,3 +27,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 nul
+
+# dompdf runtime font cache (canonical fonts live in resources/fonts)
+/storage/fonts/

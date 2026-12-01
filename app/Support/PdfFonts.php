@@ -7,7 +7,7 @@ namespace App\Support;
  *
  * dompdf only embeds fonts listed in its installed-fonts cache, so the
  * TTFs in resources/fonts must be registered once per environment; the
- * generated metrics then live in storage/fonts.
+ * generated font copies and metrics then live in storage/fonts.
  */
 class PdfFonts
 {
@@ -25,12 +25,13 @@ class PdfFonts
         $done = true;
 
         $metrics = app('dompdf')->getFontMetrics();
+        $options = app('dompdf')->getOptions();
         $registered = $metrics->getFontFamilies()[mb_strtolower('Noto Sans Bengali')] ?? [];
 
         foreach (self::FONTS as [$family, $file, $weight]) {
             $path = resource_path('fonts/'.$file);
             $type = $weight === 'bold' ? 'bold' : 'normal';
-            if (! is_file($path) || isset($registered[$type])) {
+            if (! is_file($path) || self::isUsable($registered[$type] ?? null, $options->getFontDir())) {
                 continue;
             }
             $metrics->registerFont(
@@ -38,5 +39,18 @@ class PdfFonts
                 'file://'.str_replace('\\', '/', $path),
             );
         }
+    }
+
+    private static function isUsable(?string $entry, string $fontDir): bool
+    {
+        if ($entry === null) {
+            return false;
+        }
+        // Entries are either absolute paths or bare filenames inside font_dir.
+        $path = (str_contains($entry, '/') || str_contains($entry, '\\') || preg_match('/^[A-Za-z]:/', $entry))
+            ? $entry
+            : $fontDir.'/'.$entry;
+
+        return is_file($path) || is_file($path.'.ttf');
     }
 }
