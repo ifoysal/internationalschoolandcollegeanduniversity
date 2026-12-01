@@ -35,7 +35,7 @@
             <tbody>
                 @forelse ($items as $h)
                     <tr>
-                        <td class="fw-semibold">{{ $h->title }}</td>
+                        <td class="fw-semibold"><a href="{{ route('admin.homework.show', $h) }}">{{ $h->title }}</a></td>
                         <td>{{ $h->section?->class?->name_en }} / {{ $h->section?->name }}</td>
                         <td>{{ $h->subject?->name_en }}</td>
                         <td>{{ $h->employee?->user?->profile?->full_name_en ?? '—' }}</td>

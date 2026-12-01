@@ -716,9 +716,11 @@
   teachers grade the section roster at `GET/POST
   /teacher/homework/{id}` — access enforced by the same
   (section, subject) teacher-assignment coverage rule as attendance.
+  Admins get the same roster + per-student record/grade modals at
+  `/admin/homework/{id}` (campus-scoped, `teaching.view`/`teaching.manage`).
   Student/parent academics card now shows homework submission status
   + submit button (student portal only). EN+BN keys.
-  `HomeworkSubmissionTest` (5 tests); suite 416/416.
+  `HomeworkSubmissionTest` (6 tests); suite 417/417.
 
 ## Known limitations / next tasks
 

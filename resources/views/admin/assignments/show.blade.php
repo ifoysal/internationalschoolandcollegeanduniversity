@@ -58,7 +58,7 @@
                                             <div class="modal-header"><h5 class="modal-title">Submission — {{ $enrollment->student?->profile?->name_en }}</h5>
                                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                             <div class="modal-body">
-                                                <p class="small text-muted">Submissions are recorded by staff on behalf of students in this deployment; student-side upload arrives with the portal phase.</p>
+                                                <p class="small text-muted">Students submit from the student portal; staff can also record or correct submissions here.</p>
                                                 <div class="mb-3">
                                                     <label class="form-label">Marks (max {{ $assignment->max_marks ?? '—' }})</label>
                                                     <input type="number" step="0.01" min="0" name="marks" class="form-control" value="{{ $sub?->marks }}">

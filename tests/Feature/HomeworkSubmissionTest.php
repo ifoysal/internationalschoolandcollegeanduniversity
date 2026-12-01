@@ -9,7 +9,9 @@ use App\Models\Employee;
 use App\Models\Homework;
 use App\Models\HomeworkSubmission;
 use App\Models\Institution;
+use App\Models\Permission;
 use App\Models\Program;
+use App\Models\Role;
 use App\Models\SchoolClass;
 use App\Models\Section;
 use App\Models\Student;
@@ -17,6 +19,7 @@ use App\Models\StudentEnrollment;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Models\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -168,5 +171,55 @@ class HomeworkSubmissionTest extends TestCase
         $this->actingAs($other)
             ->post('/student/homework/'.$this->homework->id.'/submit')
             ->assertNotFound();
+    }
+
+    public function test_admin_can_view_and_grade_homework_submissions(): void
+    {
+        HomeworkSubmission::create([
+            'homework_id' => $this->homework->id,
+            'enrollment_id' => $this->enrollment->id,
+            'status' => 'submitted', 'submitted_at' => now(),
+        ]);
+
+        $admin = $this->userWithPermissions(['teaching.view', 'teaching.manage']);
+
+        $this->actingAs($admin)->get('/admin/homework/'.$this->homework->id)
+            ->assertOk()->assertSee('Ch 4 exercises');
+
+        $sub = HomeworkSubmission::where('homework_id', $this->homework->id)->firstOrFail();
+        $this->actingAs($admin)->post('/admin/homework/'.$this->homework->id.'/submissions/'.$sub->id.'/grade', [
+            'marks' => 20, 'status' => 'graded',
+        ])->assertRedirect();
+
+        $this->assertSame('graded', $sub->fresh()->status);
+        $this->assertSame('20.00', $sub->fresh()->marks);
+    }
+
+    private function userWithPermissions(array $keys): User
+    {
+        $role = Role::create([
+            'institution_id' => null, 'key' => 'test_'.uniqid(),
+            'name' => 'Test Role', 'is_system' => false,
+        ]);
+        foreach ($keys as $key) {
+            $permission = Permission::firstOrCreate(
+                ['key' => $key],
+                ['module' => explode('.', $key)[0], 'description' => $key],
+            );
+            $role->permissions()->attach($permission->id);
+        }
+        $campus = Campus::where('code', 'A')->firstOrFail();
+        $user = User::factory()->create([
+            'institution_id' => $campus->institution_id,
+            'password' => Hash::make('secret-password'),
+            'must_change_password' => false,
+        ]);
+        UserRole::create([
+            'user_id' => $user->id, 'role_id' => $role->id,
+            'campus_id' => $campus->id,
+            'starts_on' => now()->subDay()->toDateString(),
+        ]);
+
+        return $user;
     }
 }
