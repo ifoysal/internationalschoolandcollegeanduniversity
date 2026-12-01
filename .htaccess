@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# Institutional ERP — shared-hosting front controller
+#
+# Use this when the web server's document root CANNOT be pointed at public/
+# (typical cPanel/shared hosting). Upload the whole project and point the
+# domain/addon-domain document root at this folder — every request is then
+# routed through public/, which Laravel's own .htaccess forwards to index.php.
+#
+# If you CAN set the document root, point it at public/ instead and delete
+# this file — it is only needed for the rewrite-to-public setup.
+# ---------------------------------------------------------------------------
+
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Canonical URLs: never serve the app through a /public/ prefix.
+    # (Relative substitution keeps subdirectory installs working.)
+    RewriteCond %{THE_REQUEST} \s/+public/?(\?[^\s]*)?\s [NC]
+    RewriteRule ^public/?$ ./ [L,R=301]
+    RewriteCond %{THE_REQUEST} \s/+public/([^\s?]*) [NC]
+    RewriteRule ^public/(.*)$ $1 [L,R=301]
+
+    # Route every request into public/. Existing files (css/js/images) are
+    # served directly; everything else hits public/index.php via
+    # public/.htaccess. Requests like /app, /.env or /storage/logs therefore
+    # resolve inside public/ and can never expose application code.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Defence in depth when mod_rewrite is unavailable: deny dotfiles
+# (.env, .git, ...) — .well-known stays reachable for SSL renewals.
+<FilesMatch "^\.(?!well-known)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# No directory listing if a folder is ever reachable without rewriting.
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>

@@ -36,6 +36,37 @@ php artisan event:cache               # if events are used
 
 After code changes: `php artisan optimize:clear` then re-cache.
 
+### Shared hosting / cPanel variant (document root cannot be `public/`)
+
+When the host only lets you point a domain at the project folder itself
+(typical cPanel "Addon Domain" without docroot override):
+
+1. Upload the project so that `public/index.php`, `app/`, `.htaccess`
+   (repo root) all sit in the domain's document root.
+2. The root `.htaccess` rewrites every request into `public/` — Laravel's
+   `public/.htaccess` then routes non-file requests to `index.php`.
+   Canonical `/public/...` URLs are 301-redirected away automatically.
+3. **Do NOT delete the root `.htaccess`.** If the host DOES allow setting
+   the document root, point it at `public/` instead and remove the root
+   `.htaccess` — that is the preferred setup.
+4. Create `.env` from `.env.example` on the server (never upload the local
+   one), run `php artisan key:generate`, then `migrate --force` and the
+   cache commands above via SSH or cPanel Terminal/cron.
+5. File permissions: `storage/` and `bootstrap/cache/` must be writable by
+   the PHP user (755/775 typically; `chmod -R ug+rwx storage bootstrap/cache`
+   over SSH). `public/storage` symlink via `php artisan storage:link`.
+6. Set in `.env`: `APP_ENV=production`, `APP_DEBUG=false`,
+   `APP_URL=https://your-domain`, `SESSION_SECURE_COOKIE=true`,
+   `SESSION_DOMAIN` = your domain (or leave `null` for host-only), and
+   `TRUSTED_PROXIES` if the host runs a reverse proxy / Cloudflare.
+7. Ensure `mod_rewrite` is enabled (cPanel: it is, by default). Without it
+   the dotfile block still applies but routing will not — check with a
+   request to `/login` (should render, not 404 a directory listing).
+8. Exclude from upload if hand-copying via FTP: `.git/`, `tests/`,
+   `DOCUMENTATION/`, `*.md` at root, `.phpunit.result.cache`, `.kilo/`,
+   `.env` (create fresh on server). `vendor/` can be uploaded or rebuilt
+   with `composer install --no-dev --optimize-autoloader` over SSH.
+
 ## 3. Long-running processes
 
 | Process | Command | Why |
