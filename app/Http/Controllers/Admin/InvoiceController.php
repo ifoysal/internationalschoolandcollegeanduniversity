@@ -11,6 +11,7 @@ use App\Services\CampusScopeService;
 use App\Services\JournalService;
 use App\Support\Audit;
 use App\Support\Money;
+use App\Support\PdfFonts;
 use App\Support\Settings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -131,6 +132,7 @@ class InvoiceController extends Controller
         $this->assertCampusAllowed($invoice->campus_id);
         $invoice->load(['student.profile', 'campus', 'enrollment.program', 'items.feeType', 'allocations.payment.method', 'institution']);
 
+        PdfFonts::ensure();
         $pdf = Pdf::loadView('admin.invoices.pdf', [
             'invoice' => $invoice,
         ])->setPaper('a4');

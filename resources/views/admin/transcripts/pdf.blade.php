@@ -28,12 +28,18 @@
     $student = $enrollment->student;
     $profile = $student?->profile;
     $latestCgpa = $results->last()?->cgpa;
+    $bn = app()->getLocale() === 'bn';
+    $instName = ($bn ? ($inst?->name_bn ?: $inst?->name_en) : $inst?->name_en) ?? config('app.name');
+    $studentName = $bn
+        ? ($profile?->name_bn ?: $profile?->name_en)
+        : ($profile?->name_en ?: $profile?->name_bn);
 @endphp
 <table class="head"><tr>
     <td>
-        <div class="inst-name">{{ $inst?->name_en ?? config('app.name') }}</div>
-        @if ($inst?->name_bn)<div class="inst-sub">{{ $inst->name_bn }}</div>@endif
-        <div class="inst-sub">{{ $enrollment->campus?->name_en }}</div>
+        <div class="inst-name">{{ $instName }}</div>
+        @if ($inst?->name_bn && ! $bn)<div class="inst-sub">{{ $inst->name_bn }}</div>@endif
+        @if ($inst?->name_en && $bn)<div class="inst-sub">{{ $inst->name_en }}</div>@endif
+        <div class="inst-sub">{{ $bn ? ($enrollment->campus?->name_bn ?: $enrollment->campus?->name_en) : $enrollment->campus?->name_en }}</div>
     </td>
     <td class="doc-title">
         <div class="t">ACADEMIC TRANSCRIPT</div>
@@ -42,9 +48,9 @@
 </tr></table>
 
 <table class="meta">
-    <tr><td class="lbl">Student name</td><td><strong>{{ $profile?->full_name_en ?? $profile?->name_en ?? '—' }}</strong></td>
+    <tr><td class="lbl">Student name</td><td><strong>{{ $studentName ?? '—' }}</strong></td>
         <td class="lbl">Student ID</td><td>{{ $student?->student_no ?? '—' }}</td></tr>
-    <tr><td class="lbl">Program</td><td>{{ $enrollment->program?->name_en ?? '—' }}</td>
+    <tr><td class="lbl">Program</td><td>{{ $enrollment->program ? ($bn ? ($enrollment->program->name_bn ?: $enrollment->program->name_en) : $enrollment->program->name_en) : '—' }}</td>
         <td class="lbl">Academic year</td><td>{{ $enrollment->academicYear?->name ?? '—' }}</td></tr>
     <tr><td class="lbl">Roll no.</td><td>{{ $enrollment->roll_no ?? '—' }}</td>
         <td class="lbl">Issued on</td><td>{{ $record->issued_at?->format('d M Y') }}</td></tr>
@@ -83,11 +89,11 @@
 <div class="verify">
     This is a computer-generated transcript issued under document no.
     <strong>{{ $record->document_no }}</strong>
-    @if ($record->issuedBy) by {{ $record->issuedBy->profile?->full_name_en ?? $record->issuedBy->email }}@endif.
+    @if ($record->issuedBy) by {{ $bn ? ($record->issuedBy->profile?->full_name_bn ?: $record->issuedBy->profile?->full_name_en) : ($record->issuedBy->profile?->full_name_en ?: $record->issuedBy->profile?->full_name_bn) ?? $record->issuedBy->email }}@endif.
 </div>
 
 <div class="foot">
-    {{ $inst?->name_en ?? config('app.name') }} · Generated {{ now()->format('d M Y H:i') }} ({{ config('app.timezone') }})
+    {{ $instName }} · Generated {{ now()->format('d M Y H:i') }} ({{ config('app.timezone') }})
 </div>
 </body>
 </html>

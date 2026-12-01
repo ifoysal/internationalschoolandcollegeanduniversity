@@ -34,13 +34,16 @@
 @php
     $inst = $invoice->institution;
     $statusClass = 's-'.strtolower($invoice->status);
+    $bn = app()->getLocale() === 'bn';
+    $instName = ($bn ? ($inst?->name_bn ?: $inst?->name_en) : $inst?->name_en) ?? config('app.name');
 @endphp
 <table class="head"><tr>
     <td>
-        <div class="inst-name">{{ $inst?->name_en ?? config('app.name') }}</div>
-        @if ($inst?->name_bn)<div class="inst-sub">{{ $inst->name_bn }}</div>@endif
+        <div class="inst-name">{{ $instName }}</div>
+        @if ($inst?->name_bn && ! $bn)<div class="inst-sub">{{ $inst->name_bn }}</div>@endif
+        @if ($inst?->name_en && $bn)<div class="inst-sub">{{ $inst->name_en }}</div>@endif
         @if ($inst?->eiin)<div class="inst-sub">EIIN: {{ $inst->eiin }}</div>@endif
-        <div class="inst-sub">{{ $invoice->campus?->name_en }}</div>
+        <div class="inst-sub">{{ $bn ? ($invoice->campus?->name_bn ?: $invoice->campus?->name_en) : $invoice->campus?->name_en }}</div>
     </td>
     <td class="doc-title">
         <div class="t">INVOICE</div>
@@ -51,7 +54,7 @@
 
 <table class="meta"><tr>
     <td class="lbl">Bill to</td>
-    <td><strong>{{ $invoice->billing_name_snapshot ?? $invoice->student?->profile?->name_en ?? '—' }}</strong>
+    <td><strong>{{ $invoice->billing_name_snapshot ?? ($bn ? ($invoice->student?->profile?->name_bn ?: $invoice->student?->profile?->name_en) : $invoice->student?->profile?->name_en) ?? '—' }}</strong>
         @if ($invoice->student?->student_no)<br><span style="color:#64748B">ID: {{ $invoice->student->student_no }}</span>@endif
     </td>
     <td class="lbl">Issue date</td><td>{{ $invoice->issue_date?->toDateString() ?? '—' }}</td>
@@ -68,7 +71,7 @@
         <tr>
             <td>{{ $i + 1 }}</td>
             <td>{{ $item->description }}</td>
-            <td>{{ $item->feeType?->name_en ?? '—' }}</td>
+            <td>{{ $item->feeType ? ($bn ? ($item->feeType->name_bn ?: $item->feeType->name_en) : $item->feeType->name_en) : '—' }}</td>
             <td class="num">{{ number_format($item->total_poisha / 100, 2) }}</td>
         </tr>
         @endforeach
@@ -91,7 +94,7 @@
             <tr>
                 <td>{{ $alloc->payment?->receipt_no ?? '—' }}</td>
                 <td>{{ $alloc->payment?->received_at?->format('Y-m-d') ?? '—' }}</td>
-                <td>{{ $alloc->payment?->method?->name_en ?? '—' }}</td>
+                <td>{{ $alloc->payment?->method ? ($bn ? ($alloc->payment->method->name_bn ?: $alloc->payment->method->name_en) : $alloc->payment->method->name_en) : '—' }}</td>
                 <td class="num">{{ number_format($alloc->amount_poisha / 100, 2) }}</td>
             </tr>
             @endforeach
@@ -101,7 +104,7 @@
 @endif
 
 <div class="foot">
-    {{ $inst?->name_en ?? config('app.name') }} · Generated {{ now()->format('d M Y H:i') }} ({{ config('app.timezone') }})
+    {{ $instName }} · Generated {{ now()->format('d M Y H:i') }} ({{ config('app.timezone') }})
 </div>
 </body>
 </html>

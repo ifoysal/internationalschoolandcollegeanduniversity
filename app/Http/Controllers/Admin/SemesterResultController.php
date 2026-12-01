@@ -16,6 +16,7 @@ use App\Models\StudentSubjectResult;
 use App\Models\TranscriptRecord;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
+use App\Support\PdfFonts;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,6 +165,7 @@ class SemesterResultController extends Controller
             ->sortBy(fn ($r) => $r->term?->academicYear?->starts_on?->toDateString() ?? '')
             ->values();
 
+        PdfFonts::ensure();
         $pdf = Pdf::loadView('admin.transcripts.pdf', [
             'record' => $record,
             'enrollment' => $enrollment,

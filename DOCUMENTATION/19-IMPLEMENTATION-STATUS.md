@@ -635,6 +635,40 @@
   (`audit.export`). Nav items: Audit Logs + Search under System.
   `SmsCampaignCenterTest` (12 tests).
 
+- Admin gap-fill modules (schema existed, no admin UI — now covered):
+  - Academic calendar (`/admin/calendar`, `academic_years.view/manage`):
+    CRUD for `academic_calendar_events` with year/type/campus filters,
+    campus-scoped visibility, audit-logged.
+  - Subject taxonomy (`/admin/subject-taxonomy`, `subjects.view/manage`):
+    `subject_categories` + `subject_groups` CRUD; delete blocked (422)
+    when a category is referenced by subjects.
+  - Subject combinations (`/admin/subject-combinations`,
+    `subjects.view/manage`): `groups` (program elective groups) +
+    `subject_combinations` + items — create group per program,
+    combination with multi-subject picker, rename/resync items;
+    campus scope enforced via the parent program.
+  - Promotions (`/admin/promotions`, `enrollments.view/manage`):
+    year-end promotion run — source/destination academic-year +
+    section selects with live active-enrollment preview, optional
+    `promotion_policies` link; creates the new-year enrollment,
+    closes the old one (`completed` + `ended_on`), writes
+    `enrollment_status_histories` + `enrollment_promotions` audit
+    rows; students already enrolled in the target year are skipped;
+    section↔year consistency validated; campus scope enforced.
+  - System jobs (`/admin/system-jobs`, `audit.view`): read-only
+    observability for `background_job_logs` + `import_batches`.
+  - Integrations registry (`/admin/integrations`,
+    `integrations.manage`): `system_integrations` list with
+    activate/deactivate toggle + JSON `settings` editor (credentials
+    stay encrypted, never rendered); invalid JSON rejected.
+  - Nav: new items under Students (Promotions), Academic (Calendar,
+    Subjects ▸ Taxonomy/Combinations), System (System Jobs,
+    Integrations); `NavBadges` now wired into `PortalNavigation` +
+    sidebar rendering (pending leave/refunds/corrections/messages
+    counts as red pills, permission-gated, computed once per menu).
+  - EN+BN lang keys for all new pages. `AdminGapModulesTest`
+    (7 tests).
+
 - Admin portal chrome completion (1 Dec 2026):
   - Dark/light theme: `<html data-bs-theme>` persisted in
     `localStorage('erp-theme')`, applied pre-paint; topbar toggle;
@@ -684,9 +718,9 @@
   not historical records — documented decision).
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a
   dedicated CI check before release.
-- PDF documents render Latin text via bundled DejaVu fonts; Bangla
-  glyphs are not embedded — Bangla names fall back to the English
-  fields in generated PDFs.
+- PDF documents embed Noto Sans Bengali (regular + bold, bundled in
+  `resources/fonts`, registered with dompdf via `App\Support\PdfFonts`)
+  and render names in the active locale (Bangla fields when `bn`).
 - No dedicated portal logins (`/admin/login`, `/teacher/login`, …) —
   single `/login` for all identities; portals are role-routed workspaces
   (intentional design, not a gap).
@@ -696,8 +730,8 @@
 ```
 composer validate                 # valid
 php artisan migrate:status        # 103 migrations, 0 pending (MySQL)
-php artisan route:list            # 659 routes
-php artisan test                  # 370 tests
+php artisan route:list            # 686 routes
+php artisan test                  # 387 tests
 ```
 
 UAT checklist: `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` §7.

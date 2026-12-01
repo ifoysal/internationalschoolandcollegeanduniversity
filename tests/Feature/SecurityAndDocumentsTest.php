@@ -19,6 +19,7 @@ use App\Models\TranscriptRecord;
 use App\Models\User;
 use App\Models\UserRole;
 use App\Models\UserSession;
+use App\Support\PdfFonts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -196,6 +197,16 @@ class SecurityAndDocumentsTest extends TestCase
         $response = $this->actingAs($user)->get(route('admin.transcripts.pdf', $record));
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', $response->headers->get('content-type'));
+    }
+
+    public function test_bengali_pdf_fonts_register_with_dompdf(): void
+    {
+        PdfFonts::ensure();
+
+        $families = app('dompdf')->getFontMetrics()->getFontFamilies();
+        $this->assertArrayHasKey('noto sans bengali', $families);
+        $this->assertArrayHasKey('normal', $families['noto sans bengali']);
+        $this->assertArrayHasKey('bold', $families['noto sans bengali']);
     }
 
     public function test_transcript_pdf_denied_without_permission(): void
