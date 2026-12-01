@@ -104,6 +104,46 @@
     </div>
 
     <div class="col-lg-5">
+        @if (! empty($dashboard['finance']))
+            @php($fin = $dashboard['finance'])
+            @php($finMax = max(1, ...array_column($fin['trend'], 'value')))
+            <div class="card erp-card mb-4">
+                <div class="card-header bg-transparent fw-semibold d-flex justify-content-between align-items-center">
+                    <span>{{ __('portal.dashboard.finance.title') }}</span>
+                    @if (\Illuminate\Support\Facades\Route::has('admin.invoices.index'))
+                        <a href="{{ route('admin.invoices.index') }}" class="small">{{ __('portal.dashboard.finance.view') }}</a>
+                    @endif
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3 text-center">
+                        <div class="col-4">
+                            <div class="small text-muted">{{ __('portal.dashboard.finance.month_collected') }}</div>
+                            <div class="fw-bold text-success">{{ \App\Support\Money::format($fin['month_collected']) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="small text-muted">{{ __('portal.dashboard.finance.outstanding') }}</div>
+                            <div class="fw-bold text-danger">{{ \App\Support\Money::format($fin['outstanding']) }}</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="small text-muted">{{ __('portal.dashboard.finance.open_invoices') }}</div>
+                            <div class="fw-bold">{{ $fin['open_invoices'] }}</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-end gap-1" style="height:56px">
+                        @foreach ($fin['trend'] as $point)
+                            <div class="flex-fill d-flex flex-column align-items-center">
+                                <div class="w-100 rounded-top" style="height:{{ max(2, $point['value'] / $finMax * 48) }}px;background:var(--erp-gold);opacity:.9" title="{{ $point['label'] }}: {{ \App\Support\Money::format($point['value']) }}"></div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        @foreach ($fin['trend'] as $point)
+                            <small class="text-muted" style="font-size:.65rem">{{ $point['label'] }}</small>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @endif
         <div class="card erp-card">
             <div class="card-header bg-transparent fw-semibold">{{ __('portal.dashboard.actions.title') }}</div>
             <div class="list-group list-group-flush">

@@ -143,6 +143,7 @@ return [
         'year_active' => 'সক্রিয়',
         'language' => 'ভাষা',
         'toggle_theme' => 'ডার্ক / লাইট থিম পরিবর্তন',
+        'quick_actions' => 'দ্রুত কার্যক্রম',
     ],
 
     'footer' => [
@@ -300,6 +301,13 @@ return [
             'sms_today' => 'আজকের এসএমএস',
             'sms_failed_suffix' => 'আজ ব্যর্থ',
             'sms_queued_suffix' => 'সারিতে',
+        ],
+        'finance' => [
+            'title' => 'আর্থিক সংক্ষিপ্ত বিবরণ',
+            'view' => 'ইনভয়েস',
+            'month_collected' => 'এই মাসে সংগৃহীত',
+            'outstanding' => 'বকেয়া',
+            'open_invoices' => 'খোলা ইনভয়েস',
         ],
         'activity' => [
             'title' => 'সাম্প্রতিক কার্যকলাপ',

@@ -244,6 +244,19 @@ class AdminDashboardTest extends TestCase
         $this->assertNull(session('portal.academic_year_id'));
     }
 
+    public function test_finance_widget_gated_by_permission(): void
+    {
+        $viewer = $this->userWithPermissions(['campus.view'], null);
+        $dashboard = $this->actingAs($viewer)->get(route('admin.dashboard'))->viewData('dashboard');
+        $this->assertNull($dashboard['finance']);
+
+        $accountant = $this->userWithPermissions(['payments.view', 'invoices.view'], null);
+        $dashboard = $this->actingAs($accountant)->get(route('admin.dashboard'))->viewData('dashboard');
+        $this->assertNotNull($dashboard['finance']);
+        $this->assertSame(0, $dashboard['finance']['month_collected']);
+        $this->assertCount(6, $dashboard['finance']['trend']);
+    }
+
     public function test_system_info_page_requires_permission(): void
     {
         $viewer = $this->userWithPermissions(['campus.view'], null);

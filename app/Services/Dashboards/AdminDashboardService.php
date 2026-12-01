@@ -8,13 +8,16 @@ use App\Models\AuditLog;
 use App\Models\Campus;
 use App\Models\Employee;
 use App\Models\Expense;
+use App\Models\Invoice;
 use App\Models\LeaveApplication;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\ResultCorrection;
 use App\Models\SmsLog;
 use App\Models\StudentEnrollment;
 use App\Models\User;
 use App\Services\CampusScopeService;
+use App\Support\QuickActions;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +41,7 @@ class AdminDashboardService
             'kpis' => $this->kpis($user, $campusIds, $academicYearId),
             'attention' => $this->attentionItems($user, $campusIds, $academicYearId),
             'ops' => $this->opsItems($user, $campusIds),
+            'finance' => $this->financeItems($user, $campusIds, $academicYearId),
             'activity' => $this->recentActivity($user, $campusIds),
             'quickActions' => $this->quickActions($user),
         ];
@@ -150,6 +154,41 @@ class AdminDashboardService
         return $items;
     }
 
+    /**
+     * Financial snapshot widget: month collections, outstanding invoices
+     * and a 6-month collection trend. Only shown to users with finance
+     * read permission; amounts are integer poisha.
+     *
+     * @return array{month_collected: int, outstanding: int, open_invoices: int, trend: array<int, array{label: string, value: int}>}|null
+     */
+    private function financeItems(User $user, ?array $campusIds, ?string $academicYearId): ?array
+    {
+        if (! ($user->hasPermission('payments.view') || $user->hasPermission('invoices.view') || $user->hasPermission('accounts.view'))) {
+            return null;
+        }
+
+        $payments = fn () => Payment::query()
+            ->where('status', 'verified')
+            ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds));
+
+        $invoices = fn () => Invoice::query()
+            ->where('status', '!=', 'paid')
+            ->when($academicYearId !== null, fn ($q) => $q->where('academic_year_id', $academicYearId))
+            ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds));
+
+        $months = collect(range(5, 0))->map(fn ($i) => now()->subMonths($i)->startOfMonth());
+
+        return [
+            'month_collected' => (int) $payments()->whereMonth('received_at', now()->month)->whereYear('received_at', now()->year)->sum('amount_poisha'),
+            'outstanding' => (int) $invoices()->sum('balance_poisha'),
+            'open_invoices' => $invoices()->count(),
+            'trend' => $months->map(fn ($m) => [
+                'label' => $m->format('M'),
+                'value' => (int) $payments()->whereYear('received_at', $m->year)->whereMonth('received_at', $m->month)->sum('amount_poisha'),
+            ])->all(),
+        ];
+    }
+
     private function recentActivity(User $user, ?array $campusIds)
     {
         return AuditLog::query()
@@ -162,16 +201,7 @@ class AdminDashboardService
 
     private function quickActions(User $user): array
     {
-        $actions = [
-            ['label' => 'portal.dashboard.actions.new_student', 'route' => 'admin.students.create', 'permission' => 'students.manage', 'icon' => 'mortarboard'],
-            ['label' => 'portal.dashboard.actions.new_user', 'route' => 'admin.users.create', 'permission' => 'users.create', 'icon' => 'person-plus'],
-            ['label' => 'portal.dashboard.actions.new_campus', 'route' => 'admin.campuses.create', 'permission' => 'campus.create', 'icon' => 'building'],
-            ['label' => 'portal.dashboard.actions.new_announcement', 'route' => 'admin.announcements.create', 'permission' => 'announcements.manage', 'icon' => 'megaphone'],
-        ];
-
-        return array_values(array_filter($actions, function ($a) use ($user) {
-            return $user->hasPermission($a['permission']) && Route::has($a['route']);
-        }));
+        return QuickActions::for($user);
     }
 
     private function scopeCampusColumn($query, ?array $campusIds): void

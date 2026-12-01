@@ -22,6 +22,7 @@
 
     // Topbar: unread internal notices + admin global search.
     $noticeBell = \App\Support\NoticeBell::forUser(auth()->user());
+    $quickActions = $portalKey === 'admin' ? \App\Support\QuickActions::for(auth()->user()) : [];
     $noticesRoute = match ($portalKey) {
         'student' => 'student.notices.index',
         'teacher' => 'teacher.notices.index',
@@ -192,6 +193,24 @@
                             </button>
                         </div>
                     </form>
+                @endif
+
+                @if ($quickActions !== [])
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span class="d-none d-md-inline">{{ __('portal.topbar.quick_actions') }}</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @foreach ($quickActions as $action)
+                                <li>
+                                    <a class="dropdown-item" href="{{ route($action['route']) }}">
+                                        <i class="bi bi-{{ $action['icon'] }} me-2" aria-hidden="true"></i>{{ __($action['label']) }}
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
 
                 <div class="dropdown">

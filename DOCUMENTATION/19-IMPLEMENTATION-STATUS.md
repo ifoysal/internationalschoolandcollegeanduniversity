@@ -649,8 +649,14 @@
     persistence (`localStorage('erp-nav-collapsed')`).
   - System info page `/admin/system` (`institution.manage`):
     institution/software/health/record-count/modules/recent-activity.
+  - Dashboard finance widget (payments.view/invoices.view/accounts.view):
+    month collections, outstanding balance, open-invoice count and a
+    6-month collection trend — real `payments`/`invoices` data,
+    campus- and academic-year-scoped.
+  - Topbar quick-actions dropdown (`App\Support\QuickActions`, shared
+    with the dashboard widget list).
   - Tests: year-switch filtering + foreign-year 403 + system-info
-    permission gate in `AdminDashboardTest`.
+    permission gate + finance-widget gating in `AdminDashboardTest`.
 
 ## Known limitations / next tasks
 
@@ -671,7 +677,7 @@
 ```
 composer validate                 # valid
 php artisan migrate:status        # 103 migrations, 0 pending (MySQL)
-php artisan route:list            # 660+ routes
+php artisan route:list            # 659 routes
 php artisan test                  # 370 tests
 ```
 

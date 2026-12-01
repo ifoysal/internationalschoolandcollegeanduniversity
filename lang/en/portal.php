@@ -143,6 +143,7 @@ return [
         'year_active' => 'active',
         'language' => 'Language',
         'toggle_theme' => 'Toggle dark / light theme',
+        'quick_actions' => 'Quick actions',
     ],
 
     'footer' => [
@@ -300,6 +301,13 @@ return [
             'sms_today' => 'SMS today',
             'sms_failed_suffix' => 'failed today',
             'sms_queued_suffix' => 'queued',
+        ],
+        'finance' => [
+            'title' => 'Finance snapshot',
+            'view' => 'Invoices',
+            'month_collected' => 'Collected this month',
+            'outstanding' => 'Outstanding',
+            'open_invoices' => 'Open invoices',
         ],
         'activity' => [
             'title' => 'Recent activity',
