@@ -3,12 +3,14 @@
 @section('title', 'Users — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Users</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Users</h1>
+    </x-slot>
     @can('create', \App\Models\User::class)
-        <a href="{{ route('admin.users.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New user</a>
+        <a href="{{ route('admin.users.create') }}" class="btn btn-primary">New user</a>
     @endcan
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body py-2">
@@ -51,7 +53,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No users found.</td></tr>
+                    <x-table-empty :colspan="7">
+                        No users found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

@@ -3,12 +3,14 @@
 @section('title', 'Campuses — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Campuses</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Campuses</h1>
+    </x-slot>
     @can('create', \App\Models\Campus::class)
-        <a href="{{ route('admin.campuses.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New campus</a>
+        <a href="{{ route('admin.campuses.create') }}" class="btn btn-primary">New campus</a>
     @endcan
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="table-responsive">
@@ -41,7 +43,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No campuses found.</td></tr>
+                    <x-table-empty :colspan="7">
+                        No campuses found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

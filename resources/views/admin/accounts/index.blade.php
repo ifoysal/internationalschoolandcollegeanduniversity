@@ -3,13 +3,15 @@
 @section('title', 'Chart of accounts — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Chart of accounts</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Chart of accounts</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.journals.index') }}" class="btn btn-outline-secondary btn-sm">Journals</a>
         <a href="{{ route('admin.reports.trial-balance') }}" class="btn btn-outline-secondary btn-sm">Trial balance</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -50,7 +52,7 @@
                             <input class="form-check-input" type="checkbox" name="is_postable" value="1" id="postable" checked>
                             <label class="form-check-label" for="postable">Postable (accepts journal lines)</label>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add account</button>
+                        <button class="btn btn-sm btn-primary">Add account</button>
                     </form>
                 </div>
             </div>
@@ -72,7 +74,9 @@
                                 <td>{!! $a->is_postable ? '<span class="badge bg-success">yes</span>' : '<span class="badge bg-dark">no</span>' !!}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-4">No accounts.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No accounts.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

@@ -3,10 +3,12 @@
 @section('title', 'Expenses — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Expenses</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Expenses</h1>
+    </x-slot>
     <a href="{{ route('admin.income.index') }}" class="btn btn-outline-secondary btn-sm">Other income</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -54,7 +56,7 @@
                                 <option value="nagad">Nagad</option>
                             </select>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record</button>
+                        <button class="btn btn-sm btn-primary">Record</button>
                     </form>
                 </div>
             </div>
@@ -148,7 +150,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No expenses.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No expenses.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

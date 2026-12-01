@@ -117,7 +117,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $book ? 'Save changes' : 'Create book' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $book ? 'Save changes' : 'Create book' }}</button>
                         <a href="{{ route('admin.books.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
@@ -162,7 +162,7 @@
                         <input type="date" class="form-control form-control-sm" name="acquired_on">
                     </div>
                     <div class="col-md-2">
-                        <button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add copy</button>
+                        <button class="btn btn-sm btn-primary w-100">Add copy</button>
                     </div>
                 </form>
                 @endif
@@ -189,7 +189,9 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-center text-muted py-3">No copies yet.</td></tr>
+                                <x-table-empty :colspan="7">
+                                    No copies yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>

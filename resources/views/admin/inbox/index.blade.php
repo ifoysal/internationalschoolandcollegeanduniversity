@@ -4,9 +4,11 @@
 
 @section('content')
 @php $canSend = auth()->user()->hasPermission('messaging.send'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.messaging.title') }}</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.messaging.title') }}</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -75,7 +77,7 @@
                         <label class="form-label small">{{ __('portal.messaging.message') }}</label>
                         <textarea name="body" class="form-control form-control-sm" rows="3" required maxlength="10000"></textarea>
                     </div>
-                    <button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.messaging.send') }}</button>
+                    <button class="btn btn-sm btn-primary w-100">{{ __('portal.messaging.send') }}</button>
                 </form>
             </div>
         </div>

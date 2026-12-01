@@ -3,9 +3,11 @@
 @section('title', 'Admission Inquiries — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Admission Inquiries</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Admission Inquiries</h1>
+    </x-slot>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body border-bottom">
@@ -36,7 +38,9 @@
                     <td><a href="{{ route('admin.inquiries.show', $inquiry) }}" class="btn btn-sm btn-outline-primary">View</a></td>
                 </tr>
                 @empty
-                <tr><td colspan="8" class="text-center text-muted py-4">No inquiries yet.</td></tr>
+                <x-table-empty :colspan="8">
+                    No inquiries yet.
+                </x-table-empty>
                 @endforelse
             </tbody>
         </table>

@@ -32,7 +32,7 @@
                             </select>
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save draft</button>
+                    <button class="btn btn-primary btn-sm">Save draft</button>
                     <a href="{{ route('admin.notices.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
                 </form>
             </div>

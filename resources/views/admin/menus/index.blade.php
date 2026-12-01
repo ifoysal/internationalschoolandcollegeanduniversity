@@ -3,9 +3,11 @@
 @section('title', 'Website Menus — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Website Menus</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Website Menus</h1>
+    </x-slot>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="table-responsive">
@@ -23,7 +25,9 @@
                         <td class="text-end"><a href="{{ route('admin.menus.edit', $menu) }}" class="btn btn-sm btn-outline-secondary">Manage items</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">No menus yet. Create the <code>header</code> and <code>footer</code> menus to drive public navigation.</td></tr>
+                    <x-table-empty :colspan="5">
+                        No menus yet. Create the <code>header</code> and <code>footer</code> menus to drive public navigation.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -48,7 +52,7 @@
                 <input type="text" class="form-control" name="name" required>
             </div>
             <div class="col-md-4">
-                <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create menu</button>
+                <button class="btn btn-primary">Create menu</button>
             </div>
         </form>
         <p class="small text-muted mt-2 mb-0">Menu creation requires the <code>website.menus.manage</code> permission. Locations: header, footer, utility, mobile.</p>

@@ -4,12 +4,14 @@
 
 @section('content')
 @php $canManage = auth()->user()->hasPermission('notices.manage'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Internal notices</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Internal notices</h1>
+    </x-slot>
     @if($canManage)
-        <a href="{{ route('admin.notices.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New notice</a>
+        <a href="{{ route('admin.notices.create') }}" class="btn btn-sm btn-primary">New notice</a>
     @endif
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -79,7 +81,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No notices.</td></tr>
+                    <x-table-empty :colspan="7">
+                        No notices.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

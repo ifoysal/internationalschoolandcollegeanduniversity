@@ -3,9 +3,11 @@
 @section('title', 'Fee assignments — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Student fee assignments</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Student fee assignments</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -48,7 +50,7 @@
                             <label class="form-label mb-1">Effective to</label>
                             <input type="date" name="effective_to" class="form-control">
                         </div>
-                        <div class="col-auto"><button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Assign</button></div>
+                        <div class="col-auto"><button class="btn btn-primary">Assign</button></div>
                     </form>
                 @endif
             </div>
@@ -92,7 +94,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">No fee assignments.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No fee assignments.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -143,7 +147,7 @@
                         <div class="col-12">
                             <input type="text" name="reason" class="form-control" placeholder="Reason">
                         </div>
-                        <div class="col-auto"><button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record</button></div>
+                        <div class="col-auto"><button class="btn btn-sm btn-primary">Record</button></div>
                     </form>
                 @endif
             </div>
@@ -163,7 +167,9 @@
                                 <td>{{ $adj->approver?->email ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">No adjustments.</td></tr>
+                            <x-table-empty :colspan="4">
+                                No adjustments.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

@@ -4,12 +4,14 @@
 
 @section('content')
 @php $canManage = auth()->user()->hasPermission('events.manage'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.events.title') }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.events.title') }}</h1>
+    </x-slot>
     @if($canManage)
-        <a href="{{ route('admin.internal-events.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.events.new') }}</a>
+        <a href="{{ route('admin.internal-events.create') }}" class="btn btn-sm btn-primary">{{ __('portal.events.new') }}</a>
     @endif
-</div>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -49,7 +51,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">{{ __('portal.events.empty') }}</td></tr>
+                    <x-table-empty :colspan="6">
+                        {{ __('portal.events.empty') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

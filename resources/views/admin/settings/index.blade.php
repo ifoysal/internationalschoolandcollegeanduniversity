@@ -3,12 +3,14 @@
 @section('title', __('portal.settings.title').' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ __('portal.settings.title') }}</h1>
-        <p class="text-muted mb-0 small">{{ $institution->name_en }}</p>
-    </div>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-1">{{ __('portal.settings.title') }}</h1>
+            <p class="text-muted mb-0 small">{{ $institution->name_en }}</p>
+        </div>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -77,7 +79,7 @@
             @endforeach
 
             <div class="d-flex justify-content-end gap-2 mt-4">
-                <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                <button type="submit" class="btn btn-primary">
                     {{ __('portal.settings.save') }}
                 </button>
             </div>

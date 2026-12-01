@@ -123,7 +123,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $editing ? 'Save changes' : 'Create user' }}
                         </button>
                         <a href="{{ $editing ? route('admin.users.show', $user) : route('admin.users.index') }}"

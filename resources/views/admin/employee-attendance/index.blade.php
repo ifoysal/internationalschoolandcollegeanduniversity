@@ -3,10 +3,12 @@
 @section('title', 'Employee attendance — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Employee attendance</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Employee attendance</h1>
+    </x-slot>
     <a href="{{ route('admin.attendance.index') }}" class="btn btn-outline-secondary">Student attendance</a>
-</div>
+</x-page-header>
 
 <div class="row g-3">
     <div class="col-lg-4">
@@ -46,7 +48,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save</button>
+                    <button class="btn btn-primary w-100">Save</button>
                 </form>
             </div>
         </div>
@@ -88,7 +90,9 @@
                                 <td><span class="badge bg-secondary">{{ str_replace('_', ' ', ucfirst($r->status)) }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">No employee attendance records.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No employee attendance records.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

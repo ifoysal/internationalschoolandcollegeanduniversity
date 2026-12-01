@@ -4,14 +4,16 @@
 
 @section('content')
 @php $canManage = auth()->user()->hasPermission('documents.manage'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Issued documents</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Issued documents</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.notifications.index') }}" class="btn btn-outline-secondary btn-sm">Notifications</a>
         <a href="{{ route('admin.transcripts.index') }}" class="btn btn-outline-secondary btn-sm">Transcripts</a>
         <a href="{{ route('admin.documents.index') }}" class="btn btn-outline-secondary btn-sm">CMS documents</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -72,7 +74,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No documents issued.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No documents issued.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -127,7 +131,7 @@
                             </select>
                         </div>
                         <div class="mb-3"><input type="date" name="issued_at" class="form-control" value="{{ now()->toDateString() }}"></div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Issue</button>
+                        <button class="btn btn-sm btn-primary">Issue</button>
                     </form>
                 </div>
             </div>

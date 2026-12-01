@@ -60,7 +60,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No allocations found.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No allocations found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -129,7 +131,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Allocate</button>
+                    <button class="btn btn-primary btn-sm">Allocate</button>
                 </form>
             </div>
         </div>

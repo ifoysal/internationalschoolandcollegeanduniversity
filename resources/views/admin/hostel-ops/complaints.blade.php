@@ -76,13 +76,15 @@
                                                 <label class="form-label small mb-1">Resolution note</label>
                                                 <input type="text" class="form-control form-control-sm" name="resolution" maxlength="2000">
                                             </div>
-                                            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save</button></div>
+                                            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Save</button></div>
                                         </form>
                                     </td>
                                 </tr>
                             @endif
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No complaints found.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No complaints found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -134,7 +136,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Log complaint</button>
+                    <button class="btn btn-primary btn-sm">Log complaint</button>
                 </form>
             </div>
         </div>

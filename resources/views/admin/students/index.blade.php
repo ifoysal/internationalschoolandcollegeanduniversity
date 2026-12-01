@@ -3,12 +3,14 @@
 @section('title', 'Students — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Students</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Students</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('students.manage'))
-        <a href="{{ route('admin.students.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New student</a>
+        <a href="{{ route('admin.students.create') }}" class="btn btn-primary">New student</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body py-2">
@@ -53,7 +55,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No students found.</td></tr>
+                    <x-table-empty :colspan="6">
+                        No students found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

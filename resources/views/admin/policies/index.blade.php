@@ -3,15 +3,17 @@
 @section('title', 'Academic policies — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Promotion &amp; graduation policies</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Promotion &amp; graduation policies</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         @if(auth()->user()->hasPermission('programs.manage'))
-            <a href="{{ route('admin.policies.create', 'promotion') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New promotion policy</a>
+            <a href="{{ route('admin.policies.create', 'promotion') }}" class="btn btn-primary">New promotion policy</a>
             <a href="{{ route('admin.policies.create', 'graduation') }}" class="btn btn-outline-primary">New graduation policy</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="table-responsive">
@@ -40,7 +42,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-center text-muted py-4">No programs found.</td></tr>
+                    <x-table-empty :colspan="4">
+                        No programs found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

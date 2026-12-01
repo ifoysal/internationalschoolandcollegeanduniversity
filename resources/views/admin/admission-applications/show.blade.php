@@ -3,17 +3,19 @@
 @section('title', 'Application '.$application->reference.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ $application->applicant_name }}</h1>
-        <div class="text-muted small">
-            <code>{{ $application->reference }}</code> · {{ $application->session?->name }} · {{ $application->circular?->program?->name_en }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-1">{{ $application->applicant_name }}</h1>
+            <div class="text-muted small">
+                <code>{{ $application->reference }}</code> · {{ $application->session?->name }} · {{ $application->circular?->program?->name_en }}
+            </div>
         </div>
-    </div>
+    </x-slot>
     <span class="badge text-bg-{{ in_array($application->status, ['approved', 'enrolled']) ? 'success' : (in_array($application->status, ['rejected', 'withdrawn']) ? 'danger' : 'info') }} fs-6">
         {{ ucfirst(str_replace('_', ' ', $application->status)) }}
     </span>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -75,7 +77,7 @@
                             <option value="{{ $st }}" @selected($application->status === $st)>{{ ucfirst(str_replace('_', ' ', $st)) }}</option>
                         @endforeach
                     </select>
-                    <button class="btn btn-primary text-nowrap" style="background:var(--erp-teal);border-color:var(--erp-teal)">Set</button>
+                    <button class="btn btn-primary text-nowrap">Set</button>
                 </form>
             </div>
         </div>
@@ -97,7 +99,7 @@
                         <label class="form-label">Note</label>
                         <textarea name="note" class="form-control" rows="3"></textarea>
                     </div>
-                    <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record review</button>
+                    <button class="btn btn-primary">Record review</button>
                 </form>
             </div>
         </div>
@@ -194,7 +196,7 @@
                 <form method="POST" action="{{ route('admin.admission-applications.offers.store', $application) }}" class="d-flex gap-2 flex-grow-1">
                     @csrf
                     <input type="date" name="expires_at" class="form-control form-control-sm" title="Offer expiry">
-                    <button class="btn btn-sm btn-primary text-nowrap" style="background:var(--erp-teal);border-color:var(--erp-teal)">Send offer</button>
+                    <button class="btn btn-sm btn-primary text-nowrap">Send offer</button>
                 </form>
                 <form method="POST" action="{{ route('admin.admission-applications.waitlist.store', $application) }}" class="d-flex gap-2">
                     @csrf
@@ -228,7 +230,7 @@
                             </select>
                         </div>
                     </div>
-                    <button class="btn btn-sm btn-primary mt-2" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create student record</button>
+                    <button class="btn btn-sm btn-primary mt-2">Create student record</button>
                 </form>
             </div>
         </div>

@@ -4,10 +4,12 @@
 @section('page_heading', 'Goods Receipts')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Goods Receipts</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Goods Receipts</h1>
+    </x-slot>
     <a href="{{ route('admin.purchase-orders.index') }}" class="btn btn-sm btn-outline-secondary">Purchase Orders</a>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body py-2">
@@ -50,7 +52,9 @@
                         <td class="small text-muted">{{ \Illuminate\Support\Str::limit($gr->notes, 40) ?: '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No goods receipts yet — receive against a sent purchase order.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No goods receipts yet — receive against a sent purchase order.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

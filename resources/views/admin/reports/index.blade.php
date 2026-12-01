@@ -8,14 +8,16 @@
     $grouped = collect($reports)->groupBy(fn ($r, $k) => explode('.', $k)[0]);
     $domainNames = ['academic' => 'Academic', 'finance' => 'Finance', 'hr' => 'HR', 'ops' => 'Operations'];
 @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Reports &amp; analytics</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Reports &amp; analytics</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.reports.trial-balance') }}" class="btn btn-outline-secondary btn-sm">Trial balance</a>
         <a href="{{ route('admin.reports.ledger') }}" class="btn btn-outline-secondary btn-sm">Ledger</a>
         <a href="{{ route('admin.reports.cashbook') }}" class="btn btn-outline-secondary btn-sm">Cashbook</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -67,7 +69,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-3">No scheduled reports.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No scheduled reports.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -100,7 +104,7 @@
                         </div>
                         <div class="col-6"><input type="text" name="recipients" class="form-control" placeholder="Recipients (emails, comma-sep)"></div>
                     </div>
-                    <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Schedule</button>
+                    <button class="btn btn-sm btn-primary">Schedule</button>
                 </form>
                 <p class="text-muted small mt-2 mb-0">Delivery runs via the scheduler; exports are logged in export batches.</p>
             </div>

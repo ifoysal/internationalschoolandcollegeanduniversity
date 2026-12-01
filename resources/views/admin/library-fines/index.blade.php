@@ -38,7 +38,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No fines found.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No fines found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -81,7 +83,7 @@
                         <label class="form-label">Reason</label>
                         <input type="text" class="form-control" name="reason">
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record fine</button>
+                    <button class="btn btn-primary btn-sm">Record fine</button>
                 </form>
             </div>
         </div>

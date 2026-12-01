@@ -61,7 +61,7 @@
                                name="current_password" required autocomplete="current-password">
                     </div>
                     <button type="submit" class="btn btn-primary"
-                            style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                           >
                         {{ __('auth.otp.save') }}
                     </button>
                 </form>

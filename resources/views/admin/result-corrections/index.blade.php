@@ -3,13 +3,15 @@
 @section('title', 'Result corrections — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Result corrections — {{ $exam->name }}</h1>
-        <div class="text-muted small">{{ $session->name }}</div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Result corrections — {{ $exam->name }}</h1>
+            <div class="text-muted small">{{ $session->name }}</div>
+        </div>
+    </x-slot>
     <a href="{{ route('admin.results.index', [$session, $exam]) }}" class="btn btn-outline-secondary">Back to results</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -107,7 +109,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-4">No correction requests.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No correction requests.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

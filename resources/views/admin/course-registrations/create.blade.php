@@ -3,10 +3,12 @@
 @section('title', 'Register courses — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Register courses</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Register courses</h1>
+    </x-slot>
     <a href="{{ route('admin.course-registrations.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body">
@@ -59,7 +61,7 @@
                         </div>
                     @endforeach
                 </div>
-                <button class="btn btn-primary mt-3" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save registrations</button>
+                <button class="btn btn-primary mt-3">Save registrations</button>
             </form>
         </div>
     </div>

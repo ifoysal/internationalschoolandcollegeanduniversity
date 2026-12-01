@@ -53,7 +53,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No visitors logged.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No visitors logged.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -103,7 +105,7 @@
                             <input type="text" class="form-control" name="relation" maxlength="60" placeholder="e.g. Father">
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Log in</button>
+                    <button class="btn btn-primary btn-sm">Log in</button>
                 </form>
             </div>
         </div>

@@ -3,21 +3,23 @@
 @section('title', $session->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ $session->name }}</h1>
-        <div class="text-muted small">
-            {{ $session->academicYear?->name }} · {{ $session->campus?->name_en }}
-            · {{ $session->opens_on?->format('d M Y') ?? '—' }} → {{ $session->closes_on?->format('d M Y') ?? '—' }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-1">{{ $session->name }}</h1>
+            <div class="text-muted small">
+                {{ $session->academicYear?->name }} · {{ $session->campus?->name_en }}
+                · {{ $session->opens_on?->format('d M Y') ?? '—' }} → {{ $session->closes_on?->format('d M Y') ?? '—' }}
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2 align-items-center">
         <span class="badge text-bg-{{ $session->status === 'open' ? 'success' : ($session->status === 'closed' ? 'secondary' : 'warning') }}">{{ ucfirst($session->status) }}</span>
         @if(auth()->user()->hasPermission('admissions.manage'))
             <a href="{{ route('admin.admission-sessions.edit', $session) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -56,7 +58,9 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">No circulars yet.</td></tr>
+                <x-table-empty :colspan="7">
+                    No circulars yet.
+                </x-table-empty>
             @endforelse
             </tbody>
         </table>
@@ -77,7 +81,9 @@
                     <td>{{ $t->max_marks }}</td>
                 </tr>
             @empty
-                <tr><td colspan="4" class="text-center text-muted py-3">No tests scheduled.</td></tr>
+                <x-table-empty :colspan="4">
+                    No tests scheduled.
+                </x-table-empty>
             @endforelse
             </tbody>
         </table>
@@ -103,7 +109,7 @@
                 <input type="number" name="max_marks" min="1" value="100" class="form-control" required>
             </div>
             <div class="col-md-1">
-                <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                <button class="btn btn-primary w-100">Add</button>
             </div>
         </form>
     </div>
@@ -132,7 +138,9 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-muted py-3">No merit lists.</td></tr>
+                <x-table-empty :colspan="5">
+                    No merit lists.
+                </x-table-empty>
             @endforelse
             </tbody>
         </table>
@@ -155,7 +163,7 @@
                 </select>
             </div>
             <div class="col-md-1">
-                <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create</button>
+                <button class="btn btn-primary w-100">Create</button>
             </div>
         </form>
     </div>
@@ -194,7 +202,7 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add circular</button>
+                <button class="btn btn-primary">Add circular</button>
             </div>
             <div class="col-12">
                 <label class="form-label">Rules / eligibility notes</label>

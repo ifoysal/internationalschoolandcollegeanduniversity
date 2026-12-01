@@ -3,10 +3,12 @@
 @section('title', 'Employee — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Employee {{ $employee->employee_no }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Employee {{ $employee->employee_no }}</h1>
+    </x-slot>
     <a href="{{ route('admin.employees.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 <div class="row g-4">
     <div class="col-lg-5">
@@ -42,7 +44,9 @@
                                     <td><span class="badge {{ $a->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ $a->status }}</span></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-muted py-3">No assignments.</td></tr>
+                                <x-table-empty :colspan="6">
+                                    No assignments.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -76,7 +80,9 @@
                                 <td><span class="badge {{ $c->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ $c->status }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No contracts.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No contracts.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -110,7 +116,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No salary assignments — payroll will skip this employee.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No salary assignments — payroll will skip this employee.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -194,7 +202,9 @@
                                 <td>{{ $lb->carried_over }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No balances set.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No balances set.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

@@ -3,10 +3,12 @@
 @section('title', 'Refunds — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Refunds</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Refunds</h1>
+    </x-slot>
     <a href="{{ route('admin.payments.index') }}" class="btn btn-outline-secondary btn-sm">Payments</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -56,7 +58,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No refunds.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No refunds.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -89,7 +93,7 @@
                     <label class="form-label mb-1">Reason</label>
                     <input type="text" name="reason" class="form-control" maxlength="500">
                 </div>
-                <div class="col-auto"><button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Request</button></div>
+                <div class="col-auto"><button class="btn btn-primary">Request</button></div>
             </form>
         </div>
     </div>

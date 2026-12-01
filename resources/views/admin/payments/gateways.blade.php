@@ -3,9 +3,11 @@
 @section('title', __('portal.payments.title').' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.payments.title') }}</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.payments.title') }}</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -181,7 +183,9 @@
                         </tr>
                     @endif
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">{{ __('portal.payments.no_transactions') }}</td></tr>
+                    <x-table-empty :colspan="7">
+                        {{ __('portal.payments.no_transactions') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -215,7 +219,9 @@
                         <td class="small">{{ $cb->received_at?->format('d M H:i') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">{{ __('portal.payments.no_callbacks') }}</td></tr>
+                    <x-table-empty :colspan="5">
+                        {{ __('portal.payments.no_callbacks') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

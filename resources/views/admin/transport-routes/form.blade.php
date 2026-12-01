@@ -67,7 +67,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $route ? 'Save changes' : 'Create route' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $route ? 'Save changes' : 'Create route' }}</button>
                         <a href="{{ route('admin.transport-routes.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
@@ -100,7 +100,9 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center text-muted py-3">No stops yet.</td></tr>
+                                <x-table-empty :colspan="5">
+                                    No stops yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -126,7 +128,7 @@
                         <div class="col-3"><input type="text" class="form-control form-control-sm" name="pickup_time" placeholder="Pickup HH:MM" value="{{ old('pickup_time') }}"></div>
                         <div class="col-3"><input type="text" class="form-control form-control-sm" name="drop_time" placeholder="Drop HH:MM" value="{{ old('drop_time') }}"></div>
                         <div class="col-4"><input type="number" class="form-control form-control-sm" name="sequence" placeholder="Sequence" min="0" value="{{ old('sequence') }}"></div>
-                        <div class="col-2"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                        <div class="col-2"><button class="btn btn-sm btn-primary w-100">Add</button></div>
                     </div>
                 </form>
                 @endif

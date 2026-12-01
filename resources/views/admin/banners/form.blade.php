@@ -106,7 +106,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save banner</button>
+                        <button type="submit" class="btn btn-primary">Save banner</button>
                         <a href="{{ route('admin.banners.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

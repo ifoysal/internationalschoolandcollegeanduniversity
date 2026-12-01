@@ -3,21 +3,23 @@
 @section('title', 'Teacher assignment — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $assignment->employee?->user?->profile?->full_name_en ?? $assignment->employee?->employee_no ?? 'Teacher' }}</h1>
-        <div class="text-muted small">
-            {{ $assignment->class?->name_en }} / {{ $assignment->section?->name }} · {{ $assignment->subject?->name_en }}
-            · {{ $assignment->academicYear?->name }} · {{ $assignment->campus?->name_en }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $assignment->employee?->user?->profile?->full_name_en ?? $assignment->employee?->employee_no ?? 'Teacher' }}</h1>
+            <div class="text-muted small">
+                {{ $assignment->class?->name_en }} / {{ $assignment->section?->name }} · {{ $assignment->subject?->name_en }}
+                · {{ $assignment->academicYear?->name }} · {{ $assignment->campus?->name_en }}
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.teacher-assignments.index') }}" class="btn btn-outline-secondary">Back</a>
         @if(auth()->user()->hasPermission('teaching.manage'))
             <a href="{{ route('admin.teacher-assignments.edit', $assignment) }}" class="btn btn-outline-primary">Edit</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -61,7 +63,7 @@
                             </select>
                         </div>
                         <div class="col-md-4"><input type="text" name="description" class="form-control" placeholder="Description"></div>
-                        <div class="col-12"><button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add lesson plan</button></div>
+                        <div class="col-12"><button class="btn btn-sm btn-primary">Add lesson plan</button></div>
                     </form>
                 </div>
             @endif
@@ -95,7 +97,7 @@
                         @csrf
                         <div class="col-md-7"><input type="text" name="title" class="form-control" placeholder="Title *" required maxlength="255"></div>
                         <div class="col-md-3"><input type="text" name="type" class="form-control" placeholder="Type (note, pdf…)"></div>
-                        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Add</button></div>
                     </form>
                 </div>
             @endif

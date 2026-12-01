@@ -7,16 +7,18 @@
 @php $canPurchase = auth()->user()->hasPermission('inventory.purchase'); @endphp
 <div class="row">
     <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h4 mb-0">Purchase Orders</h1>
-            <div class="d-flex gap-2">
+                <x-page-header>
+            <x-slot name="heading">
+        <h1 class="h4 mb-0">Purchase Orders</h1>
+            </x-slot>
+    <div class="d-flex gap-2">
                 <a href="{{ route('admin.purchase-requests.index') }}" class="btn btn-sm btn-outline-secondary">Requests</a>
                 <a href="{{ route('admin.goods-receipts.index') }}" class="btn btn-sm btn-outline-secondary">Receipts</a>
                 @if ($canPurchase)
-                    <a href="{{ route('admin.purchase-orders.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New PO</a>
+                    <a href="{{ route('admin.purchase-orders.create') }}" class="btn btn-sm btn-primary">New PO</a>
                 @endif
             </div>
-        </div>
+        </x-page-header>
 
         <div class="card erp-card mb-3">
             <div class="card-body py-2">
@@ -59,7 +61,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No purchase orders.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No purchase orders.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

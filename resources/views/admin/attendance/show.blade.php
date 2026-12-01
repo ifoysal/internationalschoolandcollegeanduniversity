@@ -3,11 +3,13 @@
 @section('title', 'Attendance — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">
-        Attendance — {{ $session->section?->class?->name_en }} / {{ $session->section?->name }}
-        <span class="badge {{ $session->status === 'open' ? 'bg-success' : 'bg-secondary' }} align-middle">{{ $session->status }}</span>
-    </h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">
+            Attendance — {{ $session->section?->class?->name_en }} / {{ $session->section?->name }}
+            <span class="badge {{ $session->status === 'open' ? 'bg-success' : 'bg-secondary' }} align-middle">{{ $session->status }}</span>
+        </h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.attendance.index') }}" class="btn btn-outline-secondary">Back</a>
         @if($editable)
@@ -17,7 +19,7 @@
             </form>
         @endif
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body">
@@ -76,14 +78,16 @@
                                 @endif
                             </tr>
                         @empty
-                            <tr><td colspan="{{ 3 + count($statuses) + ($canRequestCorrection ? 1 : 0) }}" class="text-center text-muted py-4">No active enrollments in this section.</td></tr>
+                            <x-table-empty :colspan="3 + count($statuses) + ($canRequestCorrection ? 1 : 0)">
+                                No active enrollments in this section.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($editable && $enrollments->isNotEmpty())
                 <div class="card-body border-top d-flex gap-2">
-                    <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save attendance</button>
+                    <button type="submit" class="btn btn-primary">Save attendance</button>
                 </div>
             @endif
         </form>

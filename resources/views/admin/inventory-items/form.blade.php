@@ -62,7 +62,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $item ? 'Save changes' : 'Create item' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $item ? 'Save changes' : 'Create item' }}</button>
                         <a href="{{ route('admin.inventory-items.index') }}" class="btn btn-outline-secondary">Cancel</a>
                         @if ($item)
                             <button type="submit" form="delete-item" class="btn btn-outline-danger ms-auto">Delete</button>

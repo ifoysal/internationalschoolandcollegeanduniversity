@@ -88,7 +88,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $asset?->exists ? 'Save changes' : 'Create asset' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $asset?->exists ? 'Save changes' : 'Create asset' }}</button>
                         <a href="{{ route('admin.assets.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

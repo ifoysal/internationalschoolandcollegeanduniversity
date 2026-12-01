@@ -3,13 +3,15 @@
 @section('title', 'Cash & bank registers — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Cash &amp; bank registers</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Cash &amp; bank registers</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.reports.cashbook') }}" class="btn btn-outline-secondary btn-sm">Cashbook</a>
         <a href="{{ route('admin.accounts.index') }}" class="btn btn-outline-secondary btn-sm">Accounts</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -36,7 +38,9 @@
                                 <td><span class="badge {{ $c->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ $c->status }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">No cash accounts.</td></tr>
+                            <x-table-empty :colspan="4">
+                                No cash accounts.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -59,7 +63,9 @@
                                 <td class="text-end"><a href="{{ route('admin.registers.bank.show', $b) }}" class="btn btn-sm btn-outline-primary">Register</a></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-3">No bank accounts.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No bank accounts.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -91,7 +97,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create</button>
+                        <button class="btn btn-sm btn-primary">Create</button>
                     </form>
                 </div>
             </div>
@@ -122,7 +128,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create</button>
+                        <button class="btn btn-sm btn-primary">Create</button>
                     </form>
                 </div>
             </div>

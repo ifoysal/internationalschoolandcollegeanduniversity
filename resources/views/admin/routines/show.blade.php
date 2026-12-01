@@ -3,20 +3,22 @@
 @section('title', 'Class routine — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $routine->name }}</h1>
-        <div class="text-muted small">
-            {{ $routine->campus?->name_en }} · {{ $routine->academicYear?->name }} · {{ $routine->section?->class?->name_en }} / {{ $routine->section?->name }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $routine->name }}</h1>
+            <div class="text-muted small">
+                {{ $routine->campus?->name_en }} · {{ $routine->academicYear?->name }} · {{ $routine->section?->class?->name_en }} / {{ $routine->section?->name }}
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.routines.index') }}" class="btn btn-outline-secondary">Back</a>
         @if(auth()->user()->hasPermission('teaching.manage'))
             <a href="{{ route('admin.routines.edit', $routine) }}" class="btn btn-outline-secondary">Edit</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -128,7 +130,7 @@
                 <input type="time" class="form-control form-control-sm" name="ends_at">
             </div>
             <div class="col-md-1">
-                <button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                <button class="btn btn-sm btn-primary w-100">Add</button>
             </div>
         </form>
     </div>

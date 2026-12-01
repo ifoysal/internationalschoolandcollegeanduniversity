@@ -3,10 +3,12 @@
 @section('title', 'Grading scale '.$scale->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ $scale->name }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ $scale->name }}</h1>
+    </x-slot>
     <a href="{{ route('admin.grading-scales.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
-</div>
+</x-page-header>
 
 <div class="row g-4">
     <div class="col-lg-7">
@@ -28,7 +30,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-muted text-center py-3">No versions yet.</td></tr>
+                            <x-table-empty :colspan="4">
+                                No versions yet.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -60,7 +64,7 @@
                             <input type="date" class="form-control" name="effective_to" value="{{ old('effective_to') }}">
                         </div>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add version</button>
+                    <button class="btn btn-primary btn-sm">Add version</button>
                     <p class="text-muted small mt-2 mb-0">Add grade rules after creating the version.</p>
                 </form>
             </div>

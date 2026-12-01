@@ -3,17 +3,19 @@
 @section('title', $title.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $title }}</h1>
-        <div class="text-muted small"><code>{{ $key }}</code></div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $title }}</h1>
+            <div class="text-muted small"><code>{{ $key }}</code></div>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2 no-print">
         <a href="{{ route('admin.reports.index') }}" class="btn btn-outline-secondary btn-sm">All reports</a>
         <a href="{{ route('admin.reports.export', array_merge(['key' => $key], request()->query())) }}" class="btn btn-outline-primary btn-sm">Export CSV</a>
         <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3 no-print">
     <div class="card-body py-2">
@@ -67,7 +69,9 @@
                         @endforeach
                     </tr>
                 @empty
-                    <tr><td colspan="{{ count($columns) }}" class="text-center text-muted py-4">No data for these filters.</td></tr>
+                    <x-table-empty :colspan="count($columns)">
+                        No data for these filters.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

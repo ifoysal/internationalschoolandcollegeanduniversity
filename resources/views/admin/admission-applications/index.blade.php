@@ -3,12 +3,14 @@
 @section('title', 'Admission applications — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Admission applications</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Admission applications</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('admissions.manage') && $openCirculars->isNotEmpty())
-        <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)" data-bs-toggle="modal" data-bs-target="#newApplicationModal">Record application</button>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newApplicationModal">Record application</button>
     @endif
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -68,7 +70,9 @@
                     <td></td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="text-center text-muted py-4">No applications found.</td></tr>
+                <x-table-empty :colspan="8">
+                    No applications found.
+                </x-table-empty>
             @endforelse
             </tbody>
         </table>
@@ -120,7 +124,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save</button>
+                    <button class="btn btn-primary">Save</button>
                 </div>
             </form>
         </div>

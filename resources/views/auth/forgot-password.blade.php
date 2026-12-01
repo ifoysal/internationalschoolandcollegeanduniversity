@@ -25,7 +25,7 @@
                     <input type="email" class="form-control" id="email" name="email"
                            value="{{ old('email') }}" required autofocus>
                 </div>
-                <button type="submit" class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                <button type="submit" class="btn btn-primary w-100">
                     {{ __('portal.auth.send_link') }}
                 </button>
             </form>

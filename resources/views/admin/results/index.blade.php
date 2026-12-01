@@ -3,11 +3,13 @@
 @section('title', 'Results — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Results — {{ $exam->name }}</h1>
-        <div class="text-muted small">{{ $session->name }} · {{ $exam->examType?->name_en }}</div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Results — {{ $exam->name }}</h1>
+            <div class="text-muted small">{{ $session->name }} · {{ $exam->examType?->name_en }}</div>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.exams.show', [$session, $exam]) }}" class="btn btn-outline-secondary">Back to exam</a>
         <a href="{{ route('admin.result-corrections.index', [$session, $exam]) }}" class="btn btn-outline-warning">Corrections</a>
@@ -20,13 +22,13 @@
         @if(auth()->user()->hasPermission('results.approve') && $results->isNotEmpty())
             <form method="POST" action="{{ route('admin.results.publish', [$session, $exam]) }}" onsubmit="return confirm('Publish results for this exam?')">
                 @csrf
-                <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                <button class="btn btn-primary">
                     {{ $publication?->published_at ? 'Republish' : 'Publish results' }}
                 </button>
             </form>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -80,7 +82,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ 4 + $exam->subjects->count() }}" class="text-center text-muted py-4">No candidates.</td></tr>
+                    <x-table-empty :colspan="4 + $exam->subjects->count()">
+                        No candidates.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

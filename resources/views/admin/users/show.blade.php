@@ -3,20 +3,22 @@
 @section('title', 'User — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $user->profile?->full_name_en ?? 'User' }}</h1>
-        <p class="text-muted mb-0">
-            {{ $user->phone ?? '—' }} · {{ $user->email ?? '—' }}
-        </p>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $user->profile?->full_name_en ?? 'User' }}</h1>
+            <p class="text-muted mb-0">
+                {{ $user->phone ?? '—' }} · {{ $user->email ?? '—' }}
+            </p>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         @can('update', $user)
             <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-outline-secondary">Edit</a>
         @endcan
         <a href="{{ route('admin.users.index') }}" class="btn btn-outline-primary">All users</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>

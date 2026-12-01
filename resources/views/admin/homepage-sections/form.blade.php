@@ -126,7 +126,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save section</button>
+                        <button type="submit" class="btn btn-primary">Save section</button>
                         <a href="{{ route('admin.homepage-sections.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

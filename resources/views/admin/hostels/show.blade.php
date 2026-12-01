@@ -9,22 +9,24 @@
     $occupancy = $totalBeds > 0 ? round($occupiedBeds / $totalBeds * 100) : 0;
 @endphp
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <a href="{{ route('admin.hostels.index') }}" class="small text-muted text-decoration-none">&larr; {{ __('portal.nav.hostels') }}</a>
-        <h1 class="h4 mb-1 mt-1">{{ $hostel->name_en }} <code class="fs-6">{{ $hostel->code }}</code></h1>
-        <div class="text-muted small">
-            {{ ucfirst($hostel->type) }}@if ($hostel->name_bn) · {{ $hostel->name_bn }}@endif
-            @if ($hostel->campus) · {{ $hostel->campus->name_en }}@endif
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <a href="{{ route('admin.hostels.index') }}" class="small text-muted text-decoration-none">&larr; {{ __('portal.nav.hostels') }}</a>
+            <h1 class="h4 mb-1 mt-1">{{ $hostel->name_en }} <code class="fs-6">{{ $hostel->code }}</code></h1>
+            <div class="text-muted small">
+                {{ ucfirst($hostel->type) }}@if ($hostel->name_bn) · {{ $hostel->name_bn }}@endif
+                @if ($hostel->campus) · {{ $hostel->campus->name_en }}@endif
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <span class="badge {{ $hostel->status === 'active' ? 'bg-success' : 'bg-secondary' }} align-self-center">{{ ucfirst($hostel->status) }}</span>
         @if ($canManage)
             <a href="{{ route('admin.hostels.edit', $hostel) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if ($hostel->warden_name || $hostel->warden_phone || $hostel->address)
 <div class="card erp-card mb-4">
@@ -72,7 +74,7 @@
             <div class="col-md-3"><input type="text" name="name_en" class="form-control form-control-sm" placeholder="Name (English) *" required maxlength="120"></div>
             <div class="col-md-3"><input type="text" name="name_bn" class="form-control form-control-sm" placeholder="Name (বাংলা)" maxlength="120"></div>
             <div class="col-md-2"><input type="number" name="floors" class="form-control form-control-sm" placeholder="Floors" min="1"></div>
-            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Add</button></div>
         </form>
     </div>
 </div>

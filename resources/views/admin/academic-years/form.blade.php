@@ -47,7 +47,7 @@
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="addTerm()">Add term</button>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $year ? 'Save changes' : 'Create year' }}
                         </button>
                         <a href="{{ route('admin.academic-years.index') }}" class="btn btn-outline-secondary">Cancel</a>

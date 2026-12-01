@@ -50,7 +50,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save gallery</button>
+                        <button type="submit" class="btn btn-primary">Save gallery</button>
                         <a href="{{ route('admin.galleries.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>
@@ -74,7 +74,7 @@
                     </div>
                     <div class="col-md-3"><input type="text" name="caption_en" class="form-control" placeholder="Caption EN"></div>
                     <div class="col-md-3"><input type="text" name="caption_bn" class="form-control" placeholder="Caption BN"></div>
-                    <div class="col-md-2"><button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                    <div class="col-md-2"><button class="btn btn-primary w-100">Add</button></div>
                 </form>
 
                 <div class="row g-2">

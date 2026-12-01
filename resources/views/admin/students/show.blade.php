@@ -3,18 +3,20 @@
 @section('title', 'Student '.$student->student_no.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $student->profile?->name_en ?? 'Student' }}</h1>
-        <div class="text-muted small"><code>{{ $student->student_no }}</code> · {{ ucfirst($student->status) }}</div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $student->profile?->name_en ?? 'Student' }}</h1>
+            <div class="text-muted small"><code>{{ $student->student_no }}</code> · {{ ucfirst($student->status) }}</div>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.students.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
         @if(auth()->user()->hasPermission('students.manage'))
             <a href="{{ route('admin.students.edit', $student) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 <div class="row g-4">
     <div class="col-lg-7">
@@ -51,7 +53,9 @@
                                 <td><span class="badge bg-secondary">{{ $e->status }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-muted text-center py-3">No enrollments.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No enrollments.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -73,7 +77,9 @@
                                 <td>{{ $h->changed_at->format('d M Y H:i') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-muted text-center py-3">No history.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No history.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -106,7 +112,7 @@
                                 <div class="col-6"><input type="text" class="form-control form-control-sm" name="full_name_en" placeholder="Full name (optional)" value="{{ $student->profile?->name_en }}"></div>
                                 <div class="col-6"><input type="text" class="form-control form-control-sm" name="password" placeholder="Temp password (auto if blank)"></div>
                             </div>
-                            <button class="btn btn-sm btn-primary mt-2" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create portal login</button>
+                            <button class="btn btn-sm btn-primary mt-2">Create portal login</button>
                             <div class="form-text">Phone or email is required. A random password is generated when left blank.</div>
                         </form>
                     @endif
@@ -147,7 +153,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-muted text-center py-3">No guardians linked.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No guardians linked.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -174,7 +182,7 @@
                             <div class="col-4 form-check"><input class="form-check-input" type="checkbox" name="is_emergency" value="1" id="ge"><label class="form-check-label small" for="ge">Emergency</label></div>
                             <div class="col-4 form-check"><input class="form-check-input" type="checkbox" name="can_pay" value="1" id="gc"><label class="form-check-label small" for="gc">Can pay</label></div>
                         </div>
-                        <button class="btn btn-sm btn-primary mt-2" style="background:var(--erp-teal);border-color:var(--erp-teal)">Link guardian</button>
+                        <button class="btn btn-sm btn-primary mt-2">Link guardian</button>
                     </form>
                 @endif
             </div>

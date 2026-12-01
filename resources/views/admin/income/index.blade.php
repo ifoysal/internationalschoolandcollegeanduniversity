@@ -3,10 +3,12 @@
 @section('title', 'Other income — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Other income</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Other income</h1>
+    </x-slot>
     <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary btn-sm">Expenses</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -53,7 +55,7 @@
                                 <option value="nagad">Nagad</option>
                             </select>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record &amp; post</button>
+                        <button class="btn btn-sm btn-primary">Record &amp; post</button>
                     </form>
                 </div>
             </div>
@@ -76,7 +78,9 @@
                                 <td class="fw-semibold">৳{{ number_format($r->amount_poisha / 100, 2) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">No income records.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No income records.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

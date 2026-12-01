@@ -30,7 +30,7 @@
                             </label>
                         @endforeach
                     </div>
-                    <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                    <button class="btn btn-primary w-100">
                         {{ __('portal.payments.pay_now') }}
                     </button>
                 </form>

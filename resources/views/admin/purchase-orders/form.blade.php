@@ -11,20 +11,22 @@
     $statusBadge = $order ? ['draft' => 'secondary', 'sent' => 'primary', 'partial' => 'warning', 'received' => 'success', 'cancelled' => 'danger'][$order->status] ?? 'secondary' : null;
 @endphp
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <a href="{{ route('admin.purchase-orders.index') }}" class="small text-muted text-decoration-none">&larr; Purchase Orders</a>
-        <h1 class="h4 mb-1 mt-1">
-            {{ $order ? $order->po_no : 'New Purchase Order' }}
-            @if ($order)<span class="badge bg-{{ $statusBadge }} ms-2">{{ ucfirst($order->status) }}</span>@endif
-        </h1>
-        @if ($order)
-            <div class="text-muted small">
-                {{ $order->supplier?->name }} · {{ $order->order_date?->format('d M Y') }}
-                @if ($order->request) · from {{ $order->request->pr_no }}@endif
-            </div>
-        @endif
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <a href="{{ route('admin.purchase-orders.index') }}" class="small text-muted text-decoration-none">&larr; Purchase Orders</a>
+            <h1 class="h4 mb-1 mt-1">
+                {{ $order ? $order->po_no : 'New Purchase Order' }}
+                @if ($order)<span class="badge bg-{{ $statusBadge }} ms-2">{{ ucfirst($order->status) }}</span>@endif
+            </h1>
+            @if ($order)
+                <div class="text-muted small">
+                    {{ $order->supplier?->name }} · {{ $order->order_date?->format('d M Y') }}
+                    @if ($order->request) · from {{ $order->request->pr_no }}@endif
+                </div>
+            @endif
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         @if ($order && $canPurchase)
             @if ($order->status === 'draft')
@@ -39,7 +41,7 @@
             @endif
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if ($order && $order->receipts->isNotEmpty())
 <div class="card erp-card mb-4">
@@ -137,7 +139,7 @@
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="po-add">+ Add line</button>
                     <div>
-                        <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $order ? 'Save changes' : 'Create PO' }}</button>
+                        <button class="btn btn-primary btn-sm">{{ $order ? 'Save changes' : 'Create PO' }}</button>
                         <a href="{{ route('admin.purchase-orders.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
                     </div>
                 </form>
@@ -199,7 +201,7 @@
                         <label class="form-label">Notes</label>
                         <input type="text" class="form-control" name="notes" maxlength="1000">
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Post receipt</button>
+                    <button class="btn btn-primary btn-sm">Post receipt</button>
                     <div class="form-text">Leave a quantity blank to receive the full remaining amount. Linked inventory items update stock automatically.</div>
                 </form>
             </div>

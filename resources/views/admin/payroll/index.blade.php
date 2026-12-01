@@ -3,9 +3,11 @@
 @section('title', 'Payroll — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Payroll</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Payroll</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -34,7 +36,7 @@
                             <div class="col-6"><input type="date" name="starts_on" class="form-control" required></div>
                             <div class="col-6"><input type="date" name="ends_on" class="form-control" required></div>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create period</button>
+                        <button class="btn btn-sm btn-primary">Create period</button>
                     </form>
                 </div>
             </div>
@@ -58,7 +60,7 @@
                                     <option value="{{ $c->id }}">{{ $c->name_en }}</option>
                                 @endforeach
                             </select>
-                            <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Generate run</button>
+                            <button class="btn btn-sm btn-primary">Generate run</button>
                         </form>
                     @endif
                 </div>
@@ -76,8 +78,9 @@
                                     <td class="text-end"><a href="{{ route('admin.payroll.show', $run) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="text-center text-muted py-3">No runs yet.</td>
-                            </tr>
+                                <x-table-empty :colspan="6">
+                                    No runs yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>

@@ -31,7 +31,7 @@
                     <input type="password" class="form-control" id="password_confirmation" name="password_confirmation"
                            required autocomplete="new-password">
                 </div>
-                <button type="submit" class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                <button type="submit" class="btn btn-primary w-100">
                     {{ __('portal.auth.reset_button') }}
                 </button>
             </form>

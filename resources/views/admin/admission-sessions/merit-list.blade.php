@@ -3,18 +3,20 @@
 @section('title', $list->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ $list->name }}</h1>
-        <div class="text-muted small">
-            {{ $session->name }} · {{ $list->circular?->program?->name_en ?? 'All circulars' }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-1">{{ $list->name }}</h1>
+            <div class="text-muted small">
+                {{ $session->name }} · {{ $list->circular?->program?->name_en ?? 'All circulars' }}
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2 align-items-center">
         <span class="badge text-bg-{{ $list->status === 'published' ? 'success' : 'secondary' }}">{{ ucfirst($list->status) }}</span>
         <a href="{{ route('admin.admission-sessions.show', $session) }}" class="btn btn-outline-secondary btn-sm">Back</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -38,7 +40,9 @@
                     <td><span class="badge text-bg-info">{{ $a ? ucfirst(str_replace('_', ' ', $a->status)) : '—' }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="text-center text-muted py-4">No entries — generate the list first.</td></tr>
+                <x-table-empty :colspan="6">
+                    No entries — generate the list first.
+                </x-table-empty>
             @endforelse
             </tbody>
         </table>

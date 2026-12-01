@@ -3,10 +3,12 @@
 @section('title', ($endpoint->exists ? __('portal.webhooks.edit') : __('portal.webhooks.new')).' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ $endpoint->exists ? __('portal.webhooks.edit') : __('portal.webhooks.new') }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ $endpoint->exists ? __('portal.webhooks.edit') : __('portal.webhooks.new') }}</h1>
+    </x-slot>
     <a href="{{ route('admin.webhooks.index') }}" class="btn btn-sm btn-outline-secondary">{{ __('portal.webhooks.back') }}</a>
-</div>
+</x-page-header>
 
 @if ($errors->any())
     <div class="alert alert-danger py-2">{{ $errors->first() }}</div>
@@ -43,7 +45,7 @@
         </div>
     </div>
     <div class="card-footer bg-white">
-        <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.webhooks.save') }}</button>
+        <button class="btn btn-primary">{{ __('portal.webhooks.save') }}</button>
     </div>
 </form>
 @endsection

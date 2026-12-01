@@ -7,12 +7,14 @@
 @endphp
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $menu->name }} <span class="badge bg-secondary">{{ $menu->location }}</span></h1>
-        <a href="{{ route('admin.menus.index') }}" class="small">&larr; All menus</a>
-    </div>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $menu->name }} <span class="badge bg-secondary">{{ $menu->location }}</span></h1>
+            <a href="{{ route('admin.menus.index') }}" class="small">&larr; All menus</a>
+        </div>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))<div class="alert alert-success py-2">{{ session('status') }}</div>@endif
 @if ($errors->any())<div class="alert alert-danger py-2">{{ $errors->first() }}</div>@endif
@@ -62,7 +64,7 @@
                             <form method="POST" action="{{ route('admin.menus.items.update', [$menu, $item]) }}" class="row g-2 py-2">
                                 @csrf @method('PUT')
                                 @include('admin.menus._item-fields', ['item' => $item, 'pages' => $pages, 'routes' => $routes, 'menu' => $menu])
-                                <div class="col-12"><button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save item</button></div>
+                                <div class="col-12"><button class="btn btn-sm btn-primary">Save item</button></div>
                             </form>
                         </td>
                     </tr>
@@ -92,7 +94,9 @@
                         </tr>
                     @endforeach
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No items yet.</td></tr>
+                    <x-table-empty :colspan="7">
+                        No items yet.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -105,7 +109,7 @@
         <form method="POST" action="{{ route('admin.menus.items.store', $menu) }}" class="row g-2">
             @csrf
             @include('admin.menus._item-fields', ['item' => null, 'pages' => $pages, 'routes' => $routes, 'menu' => $menu])
-            <div class="col-12"><button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add item</button></div>
+            <div class="col-12"><button class="btn btn-primary">Add item</button></div>
         </form>
     </div>
 </div>

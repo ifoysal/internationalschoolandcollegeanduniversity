@@ -3,16 +3,18 @@
 @section('title', 'Payroll run — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Payroll — {{ $run->period?->name }} · {{ $run->campus?->name_en }}</h1>
-        <div class="text-muted small">
-            {{ $run->period?->starts_on?->toDateString() }} → {{ $run->period?->ends_on?->toDateString() }}
-            · <span class="badge {{ ['draft' => 'bg-secondary', 'approved' => 'bg-primary', 'paid' => 'bg-success'][$run->status] ?? 'bg-secondary' }}">{{ ucfirst($run->status) }}</span>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Payroll — {{ $run->period?->name }} · {{ $run->campus?->name_en }}</h1>
+            <div class="text-muted small">
+                {{ $run->period?->starts_on?->toDateString() }} → {{ $run->period?->ends_on?->toDateString() }}
+                · <span class="badge {{ ['draft' => 'bg-secondary', 'approved' => 'bg-primary', 'paid' => 'bg-success'][$run->status] ?? 'bg-secondary' }}">{{ ucfirst($run->status) }}</span>
+            </div>
         </div>
-    </div>
+    </x-slot>
     <a href="{{ route('admin.payroll.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -33,7 +35,7 @@
                 </form>
                 <form method="POST" action="{{ route('admin.payroll.approve', $run) }}" onsubmit="return confirm('Approve this payroll run?')">
                     @csrf
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Approve</button>
+                    <button class="btn btn-primary btn-sm">Approve</button>
                 </form>
             @endif
             @if($canManage && $run->status === 'approved')
@@ -81,7 +83,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No payroll items — no active salary assignments in this period.</td></tr>
+                    <x-table-empty :colspan="6">
+                        No payroll items — no active salary assignments in this period.
+                    </x-table-empty>
                 @endforelse
             </tbody>
             @if ($run->items->isNotEmpty())

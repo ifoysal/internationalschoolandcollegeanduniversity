@@ -34,7 +34,7 @@
                     </div>
                     <a href="{{ route('password.request') }}" class="small">{{ __('portal.auth.forgot_password') }}</a>
                 </div>
-                <button type="submit" class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                <button type="submit" class="btn btn-primary w-100">
                     Sign in
                 </button>
             </form>

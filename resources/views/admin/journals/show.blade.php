@@ -3,16 +3,18 @@
 @section('title', 'Journal '.$entry->entry_no.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Journal <code>{{ $entry->entry_no }}</code></h1>
-        <div class="text-muted small">
-            {{ $entry->posted_on->toDateString() }} · {{ $entry->source_type ?? 'manual' }}
-            · <span class="badge bg-success">{{ ucfirst($entry->status) }}</span>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Journal <code>{{ $entry->entry_no }}</code></h1>
+            <div class="text-muted small">
+                {{ $entry->posted_on->toDateString() }} · {{ $entry->source_type ?? 'manual' }}
+                · <span class="badge bg-success">{{ ucfirst($entry->status) }}</span>
+            </div>
         </div>
-    </div>
+    </x-slot>
     <a href="{{ route('admin.journals.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body">

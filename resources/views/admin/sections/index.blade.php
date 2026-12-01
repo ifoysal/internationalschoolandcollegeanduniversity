@@ -3,12 +3,14 @@
 @section('title', 'Sections — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Sections</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Sections</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('classes.manage'))
-        <a href="{{ route('admin.sections.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New section</a>
+        <a href="{{ route('admin.sections.create') }}" class="btn btn-primary">New section</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="table-responsive">
@@ -44,7 +46,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">No sections found.</td></tr>
+                    <x-table-empty :colspan="9">
+                        No sections found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

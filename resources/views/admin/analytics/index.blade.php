@@ -3,8 +3,10 @@
 @section('title', __('portal.analytics.title').' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.analytics.title') }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.analytics.title') }}</h1>
+    </x-slot>
     <form method="GET" class="d-flex gap-2">
         <select name="campus_id" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">{{ __('portal.analytics.all_campuses') }}</option>
@@ -13,7 +15,7 @@
             @endforeach
         </select>
     </form>
-</div>
+</x-page-header>
 
 <div class="row g-3 mb-4">
     @foreach($kpis as $kpi)

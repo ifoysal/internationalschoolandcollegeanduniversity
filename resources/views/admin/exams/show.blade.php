@@ -3,15 +3,17 @@
 @section('title', $exam->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $exam->name }}</h1>
-        <div class="text-muted small">
-            {{ $session->name }} · {{ $exam->examType?->name_en }}
-            @if($exam->class) · {{ $exam->class->name_en }} @endif
-            <span class="badge bg-secondary">{{ $exam->status }}</span>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $exam->name }}</h1>
+            <div class="text-muted small">
+                {{ $session->name }} · {{ $exam->examType?->name_en }}
+                @if($exam->class) · {{ $exam->class->name_en }} @endif
+                <span class="badge bg-secondary">{{ $exam->status }}</span>
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.exam-sessions.show', $session) }}" class="btn btn-outline-secondary">Back</a>
         @if(auth()->user()->hasPermission('results.view'))
@@ -25,7 +27,7 @@
             </form>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -41,7 +43,7 @@
                 <div class="card-body border-bottom d-flex justify-content-between align-items-center">
                     <h2 class="h6 mb-0">Exam subjects</h2>
                     @if(auth()->user()->hasPermission('exams.manage'))
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)" data-bs-toggle="modal" data-bs-target="#addSubjectModal">Add subject</button>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addSubjectModal">Add subject</button>
                     @endif
                 </div>
                 <div class="table-responsive">
@@ -69,7 +71,9 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center text-muted py-4">No subjects added yet.</td></tr>
+                                <x-table-empty :colspan="5">
+                                    No subjects added yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -92,7 +96,9 @@
                                     <td><code>{{ $c->admit_card_no ?? '—' }}</code></td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="text-center text-muted py-3">No candidates yet.</td></tr>
+                                <x-table-empty :colspan="3">
+                                    No candidates yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -135,7 +141,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                    <button type="submit" class="btn btn-primary">Add</button>
                 </div>
             </form>
         </div>

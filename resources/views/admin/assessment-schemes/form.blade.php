@@ -39,7 +39,7 @@
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="addComponent()">Add component</button>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $scheme ? 'Save changes' : 'Create scheme' }}
                         </button>
                         <a href="{{ route('admin.assessment-schemes.index') }}" class="btn btn-outline-secondary">Cancel</a>

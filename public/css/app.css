@@ -189,6 +189,27 @@ body {
         overflow: hidden;
     }
 
+    /* Undo Bootstrap's offcanvas-lg resets inside the fixed sidebar:
+       transparent background, hidden .offcanvas-header, and a flattened
+       .offcanvas-body (overflow-y:visible !important + flex-grow:0)
+       that clips overflowing nav items instead of scrolling them. */
+    .erp-sidebar.offcanvas-lg {
+        background-color: var(--erp-sidebar-bg) !important;
+    }
+
+    .erp-sidebar .offcanvas-header {
+        display: flex;
+    }
+
+    .erp-sidebar .offcanvas-header .btn-close {
+        display: none;
+    }
+
+    .erp-sidebar .offcanvas-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+    }
+
     .erp-main {
         height: 100vh;
         min-height: 0;

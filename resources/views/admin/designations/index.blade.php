@@ -3,12 +3,14 @@
 @section('title', 'Designations — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Designations</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Designations</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('employees.manage'))
-        <a href="{{ route('admin.designations.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New designation</a>
+        <a href="{{ route('admin.designations.create') }}" class="btn btn-primary">New designation</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="table-responsive">
@@ -34,7 +36,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-center text-muted py-4">No designations found.</td></tr>
+                    <x-table-empty :colspan="4">
+                        No designations found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

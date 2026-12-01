@@ -59,7 +59,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save FAQ</button>
+                        <button type="submit" class="btn btn-primary">Save FAQ</button>
                         <a href="{{ route('admin.faqs.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

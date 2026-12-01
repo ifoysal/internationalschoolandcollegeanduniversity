@@ -3,21 +3,23 @@
 @section('title', 'Semester results — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Semester results — {{ $term->name }}</h1>
-        <div class="text-muted small">{{ $term->academicYear?->name }} · sequence {{ $term->sequence }}</div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Semester results — {{ $term->name }}</h1>
+            <div class="text-muted small">{{ $term->academicYear?->name }} · sequence {{ $term->sequence }}</div>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.transcripts.index') }}" class="btn btn-outline-secondary">Transcripts</a>
         @if(auth()->user()->hasPermission('results.approve'))
             <form method="POST" action="{{ route('admin.semester-results.calculate', $term) }}" onsubmit="return confirm('Recompute semester results for this term from published exam results?')">
                 @csrf
-                <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Calculate</button>
+                <button class="btn btn-primary">Calculate</button>
             </form>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -43,7 +45,9 @@
                         <td><span class="badge bg-secondary">{{ $r->standing ? str_replace('_', ' ', ucfirst($r->standing)) : '—' }}</span></td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No semester results yet — run Calculate after publishing exam results.</td></tr>
+                    <x-table-empty :colspan="6">
+                        No semester results yet — run Calculate after publishing exam results.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

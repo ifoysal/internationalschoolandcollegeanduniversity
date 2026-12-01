@@ -3,10 +3,12 @@
 @section('title', 'Attendance corrections — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Attendance corrections</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Attendance corrections</h1>
+    </x-slot>
     <a href="{{ route('admin.attendance.index') }}" class="btn btn-outline-secondary">Back to attendance</a>
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body border-bottom">
@@ -57,7 +59,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">No correction requests found.</td></tr>
+                    <x-table-empty :colspan="9">
+                        No correction requests found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

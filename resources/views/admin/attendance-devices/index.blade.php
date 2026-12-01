@@ -3,10 +3,12 @@
 @section('title', 'Attendance devices — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Attendance devices</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Attendance devices</h1>
+    </x-slot>
     <a href="{{ route('admin.attendance.index') }}" class="btn btn-outline-secondary">Student attendance</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -53,7 +55,7 @@
                             <option value="inactive">Inactive</option>
                         </select>
                     </div>
-                    <div class="col-auto"><button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                    <div class="col-auto"><button class="btn btn-primary">Add</button></div>
                 </form>
             </div>
         </div>
@@ -139,7 +141,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-center text-muted py-4">No attendance devices registered.</td></tr>
+                            <x-table-empty :colspan="6">
+                                No attendance devices registered.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -163,7 +167,9 @@
                                 <td>{{ $log->importedBy?->email ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No imports yet.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No imports yet.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

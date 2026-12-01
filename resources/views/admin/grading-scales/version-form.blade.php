@@ -34,7 +34,7 @@
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="addRule()">Add rule</button>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save version</button>
+                        <button type="submit" class="btn btn-primary">Save version</button>
                         <a href="{{ route('admin.grading-scales.show', $scale) }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

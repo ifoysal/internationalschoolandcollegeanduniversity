@@ -6,12 +6,14 @@
 @php $canManage = auth()->user()->hasPermission('inventory.manage'); @endphp
 <div class="row">
     <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h4 mb-0">Suppliers</h1>
-            @if ($canManage)
-                <a href="{{ route('admin.suppliers.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New supplier</a>
+                <x-page-header>
+            <x-slot name="heading">
+        <h1 class="h4 mb-0">Suppliers</h1>
+            </x-slot>
+    @if ($canManage)
+                <a href="{{ route('admin.suppliers.create') }}" class="btn btn-sm btn-primary">New supplier</a>
             @endif
-        </div>
+        </x-page-header>
 
         <div class="card erp-card mb-3">
             <div class="card-body py-2">
@@ -56,7 +58,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No suppliers found.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No suppliers found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

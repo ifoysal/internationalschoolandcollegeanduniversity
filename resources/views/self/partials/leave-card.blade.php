@@ -45,7 +45,7 @@
                         </div>
                         <div class="col-md-3"><input type="date" name="from_date" class="form-control form-control-sm" required></div>
                         <div class="col-md-3"><input type="date" name="to_date" class="form-control form-control-sm" required></div>
-                        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.self.submit') }}</button></div>
+                        <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">{{ __('portal.self.submit') }}</button></div>
                         <div class="col-12"><input type="text" name="reason" class="form-control form-control-sm" placeholder="{{ __('portal.self.reason') }}"></div>
                     </div>
                 </form>

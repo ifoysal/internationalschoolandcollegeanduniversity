@@ -90,7 +90,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $assignment ? 'Save changes' : 'Create assignment' }}
                         </button>
                         <a href="{{ route('admin.teacher-assignments.index') }}" class="btn btn-outline-secondary">Cancel</a>

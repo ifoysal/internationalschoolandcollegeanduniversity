@@ -3,10 +3,12 @@
 @section('title', __('portal.webhooks.title').' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.webhooks.title') }}</h1>
-    <a href="{{ route('admin.webhooks.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.webhooks.new') }}</a>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.webhooks.title') }}</h1>
+    </x-slot>
+    <a href="{{ route('admin.webhooks.create') }}" class="btn btn-sm btn-primary">{{ __('portal.webhooks.new') }}</a>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -42,7 +44,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-4">{{ __('portal.webhooks.empty') }}</td></tr>
+                    <x-table-empty :colspan="5">
+                        {{ __('portal.webhooks.empty') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -66,7 +70,9 @@
                         <td class="small text-muted">{{ $we->created_at->diffForHumans() }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-center text-muted py-3">{{ __('portal.webhooks.no_events') }}</td></tr>
+                    <x-table-empty :colspan="5">
+                        {{ __('portal.webhooks.no_events') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

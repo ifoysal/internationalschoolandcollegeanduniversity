@@ -3,12 +3,14 @@
 @section('title', 'Fee structures — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Fee structures</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Fee structures</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('fees.manage'))
-        <a href="{{ route('admin.fee-structures.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New structure</a>
+        <a href="{{ route('admin.fee-structures.create') }}" class="btn btn-primary">New structure</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body border-bottom">
@@ -60,7 +62,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No fee structures found.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No fee structures found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

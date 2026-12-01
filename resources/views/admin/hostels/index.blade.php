@@ -8,8 +8,10 @@
     $canAllocate = auth()->user()->hasPermission('hostel.allocate');
     $canServices = auth()->user()->hasPermission('hostel.services');
 @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Hostels</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Hostels</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.hostel-allocations.index') }}" class="btn btn-outline-secondary btn-sm">Allocations</a>
         @if($canServices)
@@ -18,10 +20,10 @@
             <a href="{{ route('admin.hostel-ops.complaints') }}" class="btn btn-outline-secondary btn-sm">Complaints</a>
         @endif
         @if($canManage)
-            <a href="{{ route('admin.hostels.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New hostel</a>
+            <a href="{{ route('admin.hostels.create') }}" class="btn btn-sm btn-primary">New hostel</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -58,7 +60,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No hostels.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No hostels.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

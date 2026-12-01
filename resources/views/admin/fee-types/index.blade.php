@@ -3,9 +3,11 @@
 @section('title', 'Fee types — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Fee types &amp; categories</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Fee types &amp; categories</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -23,7 +25,7 @@
                     @csrf
                     <div class="mb-2"><input type="text" name="name_en" class="form-control" placeholder="Name (EN) *" required maxlength="120"></div>
                     <div class="mb-2"><input type="text" name="name_bn" class="form-control" placeholder="Name (BN)"></div>
-                    <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add category</button>
+                    <button class="btn btn-sm btn-primary">Add category</button>
                 </form>
             </div>
         </div>
@@ -49,7 +51,7 @@
                         <input class="form-check-input" type="checkbox" name="is_recurring" value="1" id="rec">
                         <label class="form-check-label" for="rec">Recurring fee</label>
                     </div>
-                    <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add type</button>
+                    <button class="btn btn-sm btn-primary">Add type</button>
                 </form>
             </div>
         </div>

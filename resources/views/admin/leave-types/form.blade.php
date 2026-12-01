@@ -52,7 +52,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $type ? 'Save changes' : 'Create leave type' }}
                         </button>
                         <a href="{{ route('admin.leave-types.index') }}" class="btn btn-outline-secondary">Cancel</a>

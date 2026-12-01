@@ -32,7 +32,9 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="text-center text-muted py-3">No branches yet.</td></tr>
+                                <x-table-empty :colspan="5">
+                                    No branches yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -53,7 +55,7 @@
                     </div>
                     <div class="col-4"><input type="number" class="form-control form-control-sm" name="fine_per_day" placeholder="Fine/day (BDT)" min="0" step="0.01"></div>
                     <div class="col-4 form-check ms-2 mt-2"><input class="form-check-input" type="checkbox" name="is_main" value="1" id="is_main"><label class="form-check-label small" for="is_main">Main branch</label></div>
-                    <div class="col-4"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add branch</button></div>
+                    <div class="col-4"><button class="btn btn-sm btn-primary w-100">Add branch</button></div>
                 </form>
                 @endif
             </div>
@@ -99,7 +101,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-12"><button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add category</button></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary">Add category</button></div>
                 </form>
                 @endif
             </div>
@@ -137,7 +139,7 @@
                     @csrf
                     <div class="col-5"><input type="text" class="form-control form-control-sm" name="name" placeholder="Name *" required></div>
                     <div class="col-4"><input type="text" class="form-control form-control-sm" name="name_bn" placeholder="Name (BN)"></div>
-                    <div class="col-3"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                    <div class="col-3"><button class="btn btn-sm btn-primary w-100">Add</button></div>
                 </form>
                 @endif
             </div>
@@ -175,7 +177,7 @@
                     @csrf
                     <div class="col-5"><input type="text" class="form-control form-control-sm" name="name" placeholder="Name *" required></div>
                     <div class="col-4"><input type="text" class="form-control form-control-sm" name="name_bn" placeholder="Name (BN)"></div>
-                    <div class="col-3"><button class="btn btn-sm btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button></div>
+                    <div class="col-3"><button class="btn btn-sm btn-primary w-100">Add</button></div>
                 </form>
                 @endif
             </div>

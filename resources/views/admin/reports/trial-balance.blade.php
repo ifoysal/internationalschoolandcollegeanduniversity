@@ -3,14 +3,16 @@
 @section('title', 'Trial balance — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Trial balance</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Trial balance</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.journals.index') }}" class="btn btn-outline-secondary btn-sm">Journals</a>
         <a href="{{ route('admin.reports.ledger') }}" class="btn btn-outline-secondary btn-sm">Ledger</a>
         <a href="{{ route('admin.reports.cashbook') }}" class="btn btn-outline-secondary btn-sm">Cashbook</a>
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body">
@@ -45,7 +47,9 @@
                         <td class="text-end fw-semibold">৳{{ number_format($bal / 100, 2) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No posted entries in range.</td></tr>
+                    <x-table-empty :colspan="6">
+                        No posted entries in range.
+                    </x-table-empty>
                 @endforelse
             </tbody>
             @if ($rows->isNotEmpty())

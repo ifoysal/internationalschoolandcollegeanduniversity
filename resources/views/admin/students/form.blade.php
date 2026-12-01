@@ -93,7 +93,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $student ? 'Save changes' : 'Create student' }}
                         </button>
                         <a href="{{ $student ? route('admin.students.show', $student) : route('admin.students.index') }}" class="btn btn-outline-secondary">Cancel</a>

@@ -7,9 +7,11 @@
 @php $canPurchase = auth()->user()->hasPermission('inventory.purchase'); @endphp
 <div class="row">
     <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h4 mb-0">Purchase Requests</h1>
-        </div>
+                <x-page-header>
+            <x-slot name="heading">
+        <h1 class="h4 mb-0">Purchase Requests</h1>
+            </x-slot>
+        </x-page-header>
 
         <div class="card erp-card mb-3">
             <div class="card-body py-2">
@@ -65,7 +67,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-4">No purchase requests.</td></tr>
+                            <x-table-empty :colspan="8">
+                                No purchase requests.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -105,7 +109,7 @@
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="pr-add">+ Add item</button>
-                    <div><button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Submit request</button></div>
+                    <div><button class="btn btn-primary btn-sm">Submit request</button></div>
                 </form>
             </div>
         </div>

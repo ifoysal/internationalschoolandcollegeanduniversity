@@ -3,16 +3,18 @@
 @section('title', 'Mark entry — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Mark entry — {{ $examSubject->subject?->name_en }}</h1>
-        <div class="text-muted small">
-            {{ $exam->name }} · {{ $session->name }}
-            @if($submission) · Sheet submitted {{ $submission->submitted_at?->diffForHumans() }} @endif
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Mark entry — {{ $examSubject->subject?->name_en }}</h1>
+            <div class="text-muted small">
+                {{ $exam->name }} · {{ $session->name }}
+                @if($submission) · Sheet submitted {{ $submission->submitted_at?->diffForHumans() }} @endif
+            </div>
         </div>
-    </div>
+    </x-slot>
     <a href="{{ route('admin.exams.show', [$session, $exam]) }}" class="btn btn-outline-secondary">Back to exam</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -79,7 +81,7 @@
 
     @if($editable && auth()->user()->hasPermission('marks.enter'))
         <div class="mt-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save marks</button>
+            <button type="submit" class="btn btn-primary">Save marks</button>
         </div>
     @endif
 </form>

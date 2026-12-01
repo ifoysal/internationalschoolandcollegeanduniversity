@@ -3,12 +3,14 @@
 @section('title', 'Invoices — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Invoices</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Invoices</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('invoices.manage'))
-        <a href="{{ route('admin.invoices.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New invoice</a>
+        <a href="{{ route('admin.invoices.create') }}" class="btn btn-primary">New invoice</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body border-bottom">
@@ -45,7 +47,9 @@
                         <td class="text-end"><a href="{{ route('admin.invoices.show', $inv) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="10" class="text-center text-muted py-4">No invoices found.</td></tr>
+                    <x-table-empty :colspan="10">
+                        No invoices found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

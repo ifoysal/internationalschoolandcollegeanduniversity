@@ -4,18 +4,20 @@
 
 @section('content')
 @php $canManage = auth()->user()->hasPermission('events.manage'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <a href="{{ route('admin.internal-events.index') }}" class="text-muted small">&larr; {{ __('portal.events.title') }}</a>
-        <h1 class="h5 mb-0 mt-1">{{ $event->title }}
-            <span class="badge bg-{{ $event->status === 'published' ? 'success' : ($event->status === 'cancelled' ? 'danger' : 'secondary') }}">{{ __('portal.events.status_'.$event->status) }}</span>
-        </h1>
-        <small class="text-muted">
-            {{ $event->starts_at->format('d M Y, h:i A') }}@if($event->ends_at) — {{ $event->ends_at->format('h:i A') }}@endif
-            @if($event->venue) · {{ $event->venue }}@endif
-            @if($event->capacity) · {{ __('portal.events.capacity_of', ['count' => $event->capacity]) }}@endif
-        </small>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <a href="{{ route('admin.internal-events.index') }}" class="text-muted small">&larr; {{ __('portal.events.title') }}</a>
+            <h1 class="h5 mb-0 mt-1">{{ $event->title }}
+                <span class="badge bg-{{ $event->status === 'published' ? 'success' : ($event->status === 'cancelled' ? 'danger' : 'secondary') }}">{{ __('portal.events.status_'.$event->status) }}</span>
+            </h1>
+            <small class="text-muted">
+                {{ $event->starts_at->format('d M Y, h:i A') }}@if($event->ends_at) — {{ $event->ends_at->format('h:i A') }}@endif
+                @if($event->venue) · {{ $event->venue }}@endif
+                @if($event->capacity) · {{ __('portal.events.capacity_of', ['count' => $event->capacity]) }}@endif
+            </small>
+        </div>
+    </x-slot>
     @if($canManage && $event->status !== 'cancelled')
         <div class="d-flex gap-2">
             @if($event->status === 'draft')
@@ -32,7 +34,7 @@
             </form>
         </div>
     @endif
-</div>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -83,7 +85,9 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-center text-muted py-4">{{ __('portal.events.no_registrations') }}</td></tr>
+                    <x-table-empty :colspan="4">
+                        {{ __('portal.events.no_registrations') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>
@@ -105,7 +109,7 @@
                     <option value="{{ $u['id'] }}" @disabled(in_array($u['id'], $registeredIds))>{{ $u['name'] }}</option>
                 @endforeach
             </select>
-            <button class="btn btn-primary text-nowrap" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.events.register') }}</button>
+            <button class="btn btn-primary text-nowrap">{{ __('portal.events.register') }}</button>
         </form>
     </div>
 </div>

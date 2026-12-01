@@ -59,7 +59,7 @@
                     @endif
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Create policy</button>
+                        <button type="submit" class="btn btn-primary">Create policy</button>
                         <a href="{{ route('admin.policies.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

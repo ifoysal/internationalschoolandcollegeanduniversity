@@ -50,7 +50,7 @@
                         </div>
                     </div>
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Issue book</button>
+                        <button type="submit" class="btn btn-primary">Issue book</button>
                         <a href="{{ route('admin.book-issues.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

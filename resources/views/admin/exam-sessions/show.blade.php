@@ -3,22 +3,24 @@
 @section('title', $examinationSession->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $examinationSession->name }}</h1>
-        <div class="text-muted small">
-            {{ $examinationSession->campus?->name_en }} · {{ $examinationSession->academicYear?->name }} · {{ $examinationSession->term?->name }}
-            <span class="badge {{ $examinationSession->status === 'open' ? 'bg-success' : ($examinationSession->status === 'draft' ? 'bg-warning text-dark' : 'bg-secondary') }}">{{ $examinationSession->status }}</span>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $examinationSession->name }}</h1>
+            <div class="text-muted small">
+                {{ $examinationSession->campus?->name_en }} · {{ $examinationSession->academicYear?->name }} · {{ $examinationSession->term?->name }}
+                <span class="badge {{ $examinationSession->status === 'open' ? 'bg-success' : ($examinationSession->status === 'draft' ? 'bg-warning text-dark' : 'bg-secondary') }}">{{ $examinationSession->status }}</span>
+            </div>
         </div>
-    </div>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.exam-sessions.index') }}" class="btn btn-outline-secondary">Back</a>
         @if(auth()->user()->hasPermission('exams.manage'))
             <a href="{{ route('admin.exam-sessions.edit', $examinationSession) }}" class="btn btn-outline-secondary">Edit session</a>
-            <a href="{{ route('admin.exams.create', $examinationSession) }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New exam</a>
+            <a href="{{ route('admin.exams.create', $examinationSession) }}" class="btn btn-primary">New exam</a>
         @endif
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body p-0">
@@ -52,7 +54,9 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted py-4">No exams in this session yet.</td></tr>
+                        <x-table-empty :colspan="7">
+                            No exams in this session yet.
+                        </x-table-empty>
                     @endforelse
                 </tbody>
             </table>

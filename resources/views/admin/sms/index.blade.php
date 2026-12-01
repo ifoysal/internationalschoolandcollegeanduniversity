@@ -3,10 +3,12 @@
 @section('title', __('portal.sms.title').' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ __('portal.sms.title') }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ __('portal.sms.title') }}</h1>
+    </x-slot>
     <a href="{{ route('admin.sms.campaigns.index') }}" class="btn btn-sm btn-outline-primary">{{ __('portal.sms.campaigns_link') }}</a>
-</div>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -116,7 +118,9 @@
                         <td class="small">{{ $log->sent_at?->format('d M H:i') ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">{{ __('portal.sms.no_logs') }}</td></tr>
+                    <x-table-empty :colspan="6">
+                        {{ __('portal.sms.no_logs') }}
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

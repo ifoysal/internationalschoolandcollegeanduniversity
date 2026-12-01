@@ -4,16 +4,18 @@
 
 @section('content')
 @php $canSend = auth()->user()->hasPermission('messaging.send'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <a href="{{ route('admin.inbox.index') }}" class="text-muted small">&larr; {{ __('portal.messaging.title') }}</a>
-        <h1 class="h5 mb-0 mt-1">{{ $thread->subject }}</h1>
-        <small class="text-muted">
-            {{ __('portal.messaging.participants') }}:
-            {{ $thread->participants->map(fn ($p) => $p->user ? ($p->user->profile?->full_name_en ?? $p->user->email) : '—')->implode(', ') }}
-        </small>
-    </div>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <a href="{{ route('admin.inbox.index') }}" class="text-muted small">&larr; {{ __('portal.messaging.title') }}</a>
+            <h1 class="h5 mb-0 mt-1">{{ $thread->subject }}</h1>
+            <small class="text-muted">
+                {{ __('portal.messaging.participants') }}:
+                {{ $thread->participants->map(fn ($p) => $p->user ? ($p->user->profile?->full_name_en ?? $p->user->email) : '—')->implode(', ') }}
+            </small>
+        </div>
+    </x-slot>
+</x-page-header>
 
 @if (session('success'))
     <div class="alert alert-success py-2">{{ session('success') }}</div>
@@ -44,7 +46,7 @@
         <form method="POST" action="{{ route('admin.inbox.reply', $thread) }}">
             @csrf
             <textarea name="body" class="form-control mb-2" rows="3" required maxlength="10000" placeholder="{{ __('portal.messaging.reply_placeholder') }}"></textarea>
-            <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.messaging.reply') }}</button>
+            <button class="btn btn-sm btn-primary">{{ __('portal.messaging.reply') }}</button>
         </form>
     </div>
 </div>

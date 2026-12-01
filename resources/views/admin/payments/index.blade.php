@@ -3,12 +3,14 @@
 @section('title', 'Payments — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Payments</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Payments</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('payments.manage'))
-        <a href="{{ route('admin.payments.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Record payment</a>
+        <a href="{{ route('admin.payments.create') }}" class="btn btn-primary">Record payment</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card">
     <div class="card-body border-bottom">
@@ -43,7 +45,9 @@
                         <td>{{ $p->received_at?->format('Y-m-d H:i') ?? '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No payments recorded.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No payments recorded.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

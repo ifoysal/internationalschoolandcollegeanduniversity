@@ -3,10 +3,12 @@
 @section('title', 'Leadership Messages — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Leadership Messages</h1>
-    <a href="{{ route('admin.leadership.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New message</a>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Leadership Messages</h1>
+    </x-slot>
+    <a href="{{ route('admin.leadership.create') }}" class="btn btn-primary">New message</a>
+</x-page-header>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 
@@ -30,7 +32,9 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="text-center text-muted py-4">No leadership messages yet.</td></tr>
+                <x-table-empty :colspan="5">
+                    No leadership messages yet.
+                </x-table-empty>
                 @endforelse
             </tbody>
         </table>

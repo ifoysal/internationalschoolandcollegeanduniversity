@@ -74,7 +74,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $vehicle ? 'Save changes' : 'Create vehicle' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $vehicle ? 'Save changes' : 'Create vehicle' }}</button>
                         <a href="{{ route('admin.vehicles.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

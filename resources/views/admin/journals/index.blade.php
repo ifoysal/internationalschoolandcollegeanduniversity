@@ -3,14 +3,16 @@
 @section('title', 'Journal entries — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Journal entries</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Journal entries</h1>
+    </x-slot>
     <div class="d-flex gap-2">
         <a href="{{ route('admin.reports.trial-balance') }}" class="btn btn-outline-secondary btn-sm">Trial balance</a>
         <a href="{{ route('admin.reports.ledger') }}" class="btn btn-outline-secondary btn-sm">Ledger</a>
         <a href="{{ route('admin.reports.cashbook') }}" class="btn btn-outline-secondary btn-sm">Cashbook</a>
     </div>
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body">
@@ -50,7 +52,9 @@
                         <td class="text-end"><a href="{{ route('admin.journals.show', $e) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted py-4">No journal entries.</td></tr>
+                    <x-table-empty :colspan="8">
+                        No journal entries.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

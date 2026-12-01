@@ -142,7 +142,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2 flex-wrap">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save page</button>
+                        <button type="submit" class="btn btn-primary">Save page</button>
                         @if ($page)
                             @if(auth()->user()->hasPermission('website.pages.update') && $page->status !== 'pending_review')
                                 <form method="POST" action="{{ route('admin.cms-pages.submit-review', $page) }}" class="d-inline">

@@ -10,10 +10,12 @@
 @endphp
 <div class="row">
     <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h4 mb-0">Hostel — Bed Allocations</h1>
-            <a href="{{ route('admin.hostels.index') }}" class="btn btn-sm btn-outline-secondary">Hostels</a>
-        </div>
+                <x-page-header>
+            <x-slot name="heading">
+        <h1 class="h4 mb-0">Hostel — Bed Allocations</h1>
+            </x-slot>
+    <a href="{{ route('admin.hostels.index') }}" class="btn btn-sm btn-outline-secondary">Hostels</a>
+        </x-page-header>
 
         <div class="card erp-card mb-3">
             <div class="card-body py-2">
@@ -74,7 +76,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No allocations found.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No allocations found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -127,7 +131,7 @@
                         <label class="form-label">Notes</label>
                         <input type="text" class="form-control" name="notes" maxlength="500">
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Allocate bed</button>
+                    <button class="btn btn-primary btn-sm">Allocate bed</button>
                 </form>
             </div>
         </div>

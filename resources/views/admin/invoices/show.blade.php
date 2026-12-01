@@ -3,16 +3,18 @@
 @section('title', 'Invoice '.$invoice->invoice_no.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">Invoice <code>{{ $invoice->invoice_no }}</code></h1>
-        <div class="text-muted small">
-            {{ $invoice->student?->profile?->name_en }} · {{ $invoice->campus?->name_en }}
-            · <span class="badge {{ ['draft' => 'bg-secondary', 'issued' => 'bg-primary', 'partial' => 'bg-warning text-dark', 'paid' => 'bg-success', 'cancelled' => 'bg-dark'][$invoice->status] ?? 'bg-secondary' }}">{{ ucfirst($invoice->status) }}</span>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">Invoice <code>{{ $invoice->invoice_no }}</code></h1>
+            <div class="text-muted small">
+                {{ $invoice->student?->profile?->name_en }} · {{ $invoice->campus?->name_en }}
+                · <span class="badge {{ ['draft' => 'bg-secondary', 'issued' => 'bg-primary', 'partial' => 'bg-warning text-dark', 'paid' => 'bg-success', 'cancelled' => 'bg-dark'][$invoice->status] ?? 'bg-secondary' }}">{{ ucfirst($invoice->status) }}</span>
+            </div>
         </div>
-    </div>
+    </x-slot>
     <a href="{{ route('admin.invoices.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -57,7 +59,9 @@
                                 <td class="text-end">৳{{ number_format($alloc->amount_poisha / 100, 2) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">No payments yet.</td></tr>
+                            <x-table-empty :colspan="4">
+                                No payments yet.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -78,7 +82,7 @@
                         @if($invoice->status === 'draft')
                             <form method="POST" action="{{ route('admin.invoices.issue', $invoice) }}" onsubmit="return confirm('Issue this invoice? A journal entry will be posted.')">
                                 @csrf
-                                <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Issue invoice</button>
+                                <button class="btn btn-primary">Issue invoice</button>
                             </form>
                         @endif
                         @if(in_array($invoice->status, ['draft', 'issued']) && $invoice->paid_poisha == 0)

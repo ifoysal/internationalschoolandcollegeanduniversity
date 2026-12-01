@@ -57,7 +57,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save</button>
+                        <button class="btn btn-primary">Save</button>
                         <a href="{{ route('admin.admission-sessions.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

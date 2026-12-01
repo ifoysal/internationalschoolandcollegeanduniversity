@@ -58,7 +58,7 @@
                     </div>
 
                     <div class="mt-4">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ $driver ? 'Save changes' : 'Create driver' }}</button>
+                        <button type="submit" class="btn btn-primary">{{ $driver ? 'Save changes' : 'Create driver' }}</button>
                         <a href="{{ route('admin.drivers.index') }}" class="btn btn-outline-secondary">Cancel</a>
                     </div>
                 </form>

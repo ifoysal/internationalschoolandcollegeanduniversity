@@ -73,7 +73,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $campus ? 'Save changes' : 'Create campus' }}
                         </button>
                         <a href="{{ $campus ? route('admin.campuses.show', $campus) : route('admin.campuses.index') }}"

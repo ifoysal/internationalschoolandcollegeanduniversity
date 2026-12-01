@@ -3,18 +3,20 @@
 @section('title', $campus->name_en.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $campus->name_en }} <code class="fs-6">{{ $campus->code }}</code></h1>
-        <p class="text-muted mb-0">{{ ucfirst($campus->type) }} · {{ $campus->status }}</p>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $campus->name_en }} <code class="fs-6">{{ $campus->code }}</code></h1>
+            <p class="text-muted mb-0">{{ ucfirst($campus->type) }} · {{ $campus->status }}</p>
+        </div>
+    </x-slot>
     <div class="d-flex gap-2">
         @can('update', $campus)
             <a href="{{ route('admin.campuses.edit', $campus) }}" class="btn btn-outline-secondary">Edit</a>
         @endcan
         <a href="{{ route('admin.campuses.index') }}" class="btn btn-outline-primary">All campuses</a>
     </div>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -41,7 +43,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h2 class="h6 mb-0">Buildings &amp; rooms</h2>
                     @can('manage', $campus)
-                    <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)"
+                    <button class="btn btn-sm btn-primary"
                             data-bs-toggle="modal" data-bs-target="#addBuildingModal">+ Building</button>
                     @endcan
                 </div>
@@ -95,7 +97,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                <button type="submit" class="btn btn-primary">Add</button>
             </div>
         </form>
     </div>
@@ -141,7 +143,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                <button type="submit" class="btn btn-primary">Add</button>
             </div>
         </form>
     </div>

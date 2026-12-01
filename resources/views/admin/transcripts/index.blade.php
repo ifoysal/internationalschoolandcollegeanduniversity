@@ -3,9 +3,11 @@
 @section('title', 'Transcripts — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Transcripts</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Transcripts</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -27,7 +29,7 @@
                             <input type="text" name="enrollment_id" class="form-control" required placeholder="Student enrollment ULID">
                             <div class="form-text">Find the enrollment ID on the student record.</div>
                         </div>
-                        <button class="btn btn-primary w-100" style="background:var(--erp-teal);border-color:var(--erp-teal)">Issue transcript</button>
+                        <button class="btn btn-primary w-100">Issue transcript</button>
                     </form>
                 @else
                     <p class="text-muted mb-0">You do not have permission to issue transcripts.</p>
@@ -53,7 +55,9 @@
                                 <td>{{ $r->issuedBy?->profile?->full_name_en ?? $r->issuedBy?->email ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-4">No transcripts issued.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No transcripts issued.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

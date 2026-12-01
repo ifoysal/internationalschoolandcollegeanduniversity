@@ -4,25 +4,27 @@
 
 @section('content')
 @php($ctx = $portalContext ?? null)
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-1">{{ __('portal.dashboard.title') }}</h1>
-        <p class="text-muted mb-0">
-            {{ __('portal.dashboard.welcome') }}, {{ $user->profile?->full_name_en ?? $user->email ?? $user->phone }}.
-            @if ($ctx['grant'] ?? null)
-                · {{ $ctx['grant']->role->name }}
-                @if (($portalCampus ?? null))
-                    · {{ $portalCampus->name_en }}
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-1">{{ __('portal.dashboard.title') }}</h1>
+            <p class="text-muted mb-0">
+                {{ __('portal.dashboard.welcome') }}, {{ $user->profile?->full_name_en ?? $user->email ?? $user->phone }}.
+                @if ($ctx['grant'] ?? null)
+                    · {{ $ctx['grant']->role->name }}
+                    @if (($portalCampus ?? null))
+                        · {{ $portalCampus->name_en }}
+                    @endif
                 @endif
-            @endif
-        </p>
-    </div>
+            </p>
+        </div>
+    </x-slot>
     @if (($portalGrants ?? collect())->count() > 1)
         <a href="{{ route('portal.select') }}" class="btn btn-sm btn-outline-primary">
             {{ __('portal.topbar.switch_workspace') }}
         </a>
     @endif
-</div>
+</x-page-header>
 
 <div class="row g-3 mb-4">
     @foreach ($dashboard['kpis'] as $kpi)

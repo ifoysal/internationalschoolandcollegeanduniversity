@@ -3,10 +3,12 @@
 @section('title', ($event->exists ? __('portal.events.edit') : __('portal.events.new')).' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ $event->exists ? __('portal.events.edit') : __('portal.events.new') }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ $event->exists ? __('portal.events.edit') : __('portal.events.new') }}</h1>
+    </x-slot>
     <a href="{{ $event->exists ? route('admin.internal-events.show', $event) : route('admin.internal-events.index') }}" class="btn btn-sm btn-outline-secondary">{{ __('portal.events.back') }}</a>
-</div>
+</x-page-header>
 
 @if ($errors->any())
     <div class="alert alert-danger py-2">{{ $errors->first() }}</div>
@@ -76,7 +78,7 @@
         </div>
     </div>
     <div class="card-footer bg-white">
-        <button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">{{ __('portal.events.save') }}</button>
+        <button class="btn btn-primary">{{ __('portal.events.save') }}</button>
     </div>
 </form>
 @endsection

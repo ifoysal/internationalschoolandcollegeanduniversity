@@ -3,10 +3,12 @@
 @section('title', 'Semester results — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Semester results</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Semester results</h1>
+    </x-slot>
     <a href="{{ route('admin.transcripts.index') }}" class="btn btn-outline-secondary">Transcripts</a>
-</div>
+</x-page-header>
 
 @foreach ($termsByYear as $yearName => $terms)
     <div class="card erp-card mb-3">

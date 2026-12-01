@@ -4,12 +4,14 @@
 
 @section('content')
 @php $canCirculate = auth()->user()->hasPermission('library.circulate'); @endphp
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Library — Book Issues</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Library — Book Issues</h1>
+    </x-slot>
     @if($canCirculate)
-        <a href="{{ route('admin.book-issues.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Issue book</a>
+        <a href="{{ route('admin.book-issues.create') }}" class="btn btn-primary">Issue book</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body py-2">
@@ -90,7 +92,9 @@
                     </div>
                     @endif
                 @empty
-                    <tr><td colspan="7" class="text-center text-muted py-4">No issues found.</td></tr>
+                    <x-table-empty :colspan="7">
+                        No issues found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

@@ -3,10 +3,12 @@
 @section('title', 'Leave application — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Leave application</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Leave application</h1>
+    </x-slot>
     <a href="{{ route('admin.leave-applications.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 <div class="row g-4">
     <div class="col-lg-6">
@@ -56,7 +58,7 @@
                         <div class="col-md-8">
                             <input type="text" class="form-control" name="note" placeholder="Note (optional)">
                         </div>
-                        <div class="col-12"><button class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Submit decision</button></div>
+                        <div class="col-12"><button class="btn btn-primary">Submit decision</button></div>
                     </form>
                 @endif
             </div>

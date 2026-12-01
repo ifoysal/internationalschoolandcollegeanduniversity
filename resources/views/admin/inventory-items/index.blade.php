@@ -9,12 +9,14 @@
 @endphp
 <div class="row">
     <div class="col-lg-8">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="h4 mb-0">Inventory — Items &amp; Stock</h1>
-            @if ($canManage)
-                <a href="{{ route('admin.inventory-items.create') }}" class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New item</a>
+                <x-page-header>
+            <x-slot name="heading">
+        <h1 class="h4 mb-0">Inventory — Items &amp; Stock</h1>
+            </x-slot>
+    @if ($canManage)
+                <a href="{{ route('admin.inventory-items.create') }}" class="btn btn-sm btn-primary">New item</a>
             @endif
-        </div>
+        </x-page-header>
 
         @if ($lowStock->isNotEmpty())
             <div class="alert alert-warning py-2">
@@ -82,7 +84,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="text-center text-muted py-4">No items found.</td></tr>
+                            <x-table-empty :colspan="9">
+                                No items found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

@@ -33,7 +33,7 @@
                                name="password_confirmation" required autocomplete="new-password">
                     </div>
                     <button type="submit" class="btn btn-primary w-100"
-                            style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                           >
                         Update password
                     </button>
                 </form>

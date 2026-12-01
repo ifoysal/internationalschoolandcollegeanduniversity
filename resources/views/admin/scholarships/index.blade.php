@@ -3,9 +3,11 @@
 @section('title', 'Scholarships & discounts — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Scholarships &amp; discounts</h1>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Scholarships &amp; discounts</h1>
+    </x-slot>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -22,7 +24,7 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h2 class="h6 mb-0">Scholarships</h2>
                 @if($canManage)
-                    <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)" data-bs-toggle="modal" data-bs-target="#new-scholarship">New</button>
+                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#new-scholarship">New</button>
                 @endif
             </div>
             <div class="table-responsive">
@@ -51,7 +53,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No scholarships.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No scholarships.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -88,7 +92,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="text-center text-muted py-3">No pending applications.</td></tr>
+                            <x-table-empty :colspan="4">
+                                No pending applications.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -144,7 +150,7 @@
                             <div class="col-6"><input type="date" name="effective_from" class="form-control" value="{{ now()->toDateString() }}" required></div>
                             <div class="col-6"><input type="date" name="effective_to" class="form-control"></div>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Grant award</button>
+                        <button class="btn btn-sm btn-primary">Grant award</button>
                     </form>
                 </div>
             </div>
@@ -205,7 +211,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No awards yet.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No awards yet.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>

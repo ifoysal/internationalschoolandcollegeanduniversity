@@ -91,7 +91,7 @@
                     </div>
 
                     <div class="mt-4 d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                        <button type="submit" class="btn btn-primary">
                             {{ $enrollment ? 'Save changes' : 'Create enrollment' }}
                         </button>
                         <a href="{{ route('admin.enrollments.index') }}" class="btn btn-outline-secondary">Cancel</a>
@@ -125,7 +125,7 @@
                             </div>
                         @endforeach
                     </div>
-                    <button class="btn btn-sm btn-primary mt-3" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save subjects</button>
+                    <button class="btn btn-sm btn-primary mt-3">Save subjects</button>
                 </form>
             </div>
         </div>

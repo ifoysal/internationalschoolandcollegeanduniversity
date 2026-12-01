@@ -3,12 +3,14 @@
 @section('title', 'Enrollments — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Enrollments</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Enrollments</h1>
+    </x-slot>
     @if(auth()->user()->hasPermission('enrollments.manage'))
-        <a href="{{ route('admin.enrollments.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New enrollment</a>
+        <a href="{{ route('admin.enrollments.create') }}" class="btn btn-primary">New enrollment</a>
     @endif
-</div>
+</x-page-header>
 
 <div class="card erp-card mb-3">
     <div class="card-body py-2">
@@ -60,7 +62,9 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">No enrollments found.</td></tr>
+                    <x-table-empty :colspan="9">
+                        No enrollments found.
+                    </x-table-empty>
                 @endforelse
             </tbody>
         </table>

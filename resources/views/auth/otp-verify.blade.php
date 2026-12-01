@@ -30,7 +30,7 @@
                     <div class="form-text">{{ __('auth.otp.code_hint') }}</div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100 mb-3"
-                        style="background:var(--erp-teal);border-color:var(--erp-teal)">
+                       >
                     {{ __('auth.otp.verify_button') }}
                 </button>
             </form>

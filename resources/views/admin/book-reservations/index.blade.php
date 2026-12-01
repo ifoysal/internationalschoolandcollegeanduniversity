@@ -32,7 +32,9 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">No reservations found.</td></tr>
+                            <x-table-empty :colspan="7">
+                                No reservations found.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -72,7 +74,7 @@
                         <label class="form-label">Expires at</label>
                         <input type="datetime-local" class="form-control" name="expires_at">
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Reserve</button>
+                    <button class="btn btn-primary btn-sm">Reserve</button>
                 </form>
             </div>
         </div>

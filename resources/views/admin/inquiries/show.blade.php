@@ -3,10 +3,12 @@
 @section('title', 'Inquiry — '.$inquiry->name.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Inquiry: {{ $inquiry->name }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Inquiry: {{ $inquiry->name }}</h1>
+    </x-slot>
     <a href="{{ route('admin.inquiries.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
-</div>
+</x-page-header>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif

@@ -3,13 +3,15 @@
 @section('title', 'Bank register — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h4 mb-0">{{ $bank->bank_name }} — {{ $bank->account_no }}</h1>
-        <div class="text-muted small">{{ $bank->campus?->name_en }} · <code>{{ $bank->account?->code }}</code> {{ $bank->account?->name_en }}</div>
-    </div>
+<x-page-header>
+    <x-slot name="heading">
+        <div>
+            <h1 class="h4 mb-0">{{ $bank->bank_name }} — {{ $bank->account_no }}</h1>
+            <div class="text-muted small">{{ $bank->campus?->name_en }} · <code>{{ $bank->account?->code }}</code> {{ $bank->account?->name_en }}</div>
+        </div>
+    </x-slot>
     <a href="{{ route('admin.registers.index') }}" class="btn btn-outline-secondary">Back</a>
-</div>
+</x-page-header>
 
 @if (session('status'))
     <div class="alert alert-success py-2">{{ session('status') }}</div>
@@ -37,7 +39,9 @@
                                 <td class="text-end fw-semibold">৳{{ number_format($t->running_balance / 100, 2) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-4">No transactions yet.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No transactions yet.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                     @if ($transactions->isNotEmpty())
@@ -65,7 +69,9 @@
                                 <td><span class="badge bg-secondary">{{ ucfirst($rec->status) }}</span></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="text-center text-muted py-3">No reconciliations.</td></tr>
+                            <x-table-empty :colspan="5">
+                                No reconciliations.
+                            </x-table-empty>
                         @endforelse
                     </tbody>
                 </table>
@@ -86,7 +92,7 @@
                             <div class="col-6"><input type="number" step="0.01" min="0" name="debit" class="form-control" placeholder="In (৳)"></div>
                             <div class="col-6"><input type="number" step="0.01" min="0" name="credit" class="form-control" placeholder="Out (৳)"></div>
                         </div>
-                        <button class="btn btn-sm btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add</button>
+                        <button class="btn btn-sm btn-primary">Add</button>
                     </form>
                 </div>
             </div>

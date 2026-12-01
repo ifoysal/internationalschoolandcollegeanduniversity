@@ -3,10 +3,12 @@
 @section('title', 'Banners — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">Banners</h1>
-    <a href="{{ route('admin.banners.create') }}" class="btn btn-primary" style="background:var(--erp-teal);border-color:var(--erp-teal)">New banner</a>
-</div>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">Banners</h1>
+    </x-slot>
+    <a href="{{ route('admin.banners.create') }}" class="btn btn-primary">New banner</a>
+</x-page-header>
 
 @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 
@@ -34,7 +36,9 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6" class="text-center text-muted py-4">No banners yet.</td></tr>
+                <x-table-empty :colspan="6">
+                    No banners yet.
+                </x-table-empty>
                 @endforelse
             </tbody>
         </table>

@@ -60,14 +60,16 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="3" class="text-center text-muted py-4">No active residents found.</td></tr>
+                                <x-table-empty :colspan="3">
+                                    No active residents found.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
                 @if ($canManage && $allocations->isNotEmpty())
                     <div class="card-body border-top">
-                        <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save attendance</button>
+                        <button class="btn btn-primary btn-sm">Save attendance</button>
                     </div>
                 @endif
             </form>

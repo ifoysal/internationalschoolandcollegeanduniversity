@@ -3,10 +3,12 @@
 @section('title', 'Curriculum '.$version->version.' — '.config('app.name'))
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4 mb-0">{{ $version->curriculum?->name_en }} — version {{ $version->version }}</h1>
+<x-page-header>
+    <x-slot name="heading">
+        <h1 class="h4 mb-0">{{ $version->curriculum?->name_en }} — version {{ $version->version }}</h1>
+    </x-slot>
     <a href="{{ route('admin.curricula.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
-</div>
+</x-page-header>
 
 <div class="row g-4">
     <div class="col-lg-7">
@@ -37,7 +39,9 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-muted text-center py-3">No subjects mapped yet.</td></tr>
+                                <x-table-empty :colspan="7">
+                                    No subjects mapped yet.
+                                </x-table-empty>
                             @endforelse
                         </tbody>
                     </table>
@@ -87,7 +91,7 @@
                         <input class="form-check-input" type="checkbox" name="is_compulsory" id="is_compulsory" value="1" @checked(old('is_compulsory', true))>
                         <label class="form-check-label" for="is_compulsory">Compulsory</label>
                     </div>
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Add subject</button>
+                    <button class="btn btn-primary btn-sm">Add subject</button>
                 </form>
             </div>
         </div>

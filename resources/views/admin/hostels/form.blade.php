@@ -45,7 +45,7 @@
                             </select>
                         </div>
                     @endif
-                    <button class="btn btn-primary btn-sm" style="background:var(--erp-teal);border-color:var(--erp-teal)">Save</button>
+                    <button class="btn btn-primary btn-sm">Save</button>
                     <a href="{{ $hostel->exists ? route('admin.hostels.show', $hostel) : route('admin.hostels.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
                 </form>
             </div>
