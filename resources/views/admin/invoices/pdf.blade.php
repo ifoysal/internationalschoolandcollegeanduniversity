@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
-    body { font-family: DejaVu Sans, sans-serif; font-size: 12px; color: #1c2733; }
+    body { font-family: 'Noto Sans Bengali', 'DejaVu Sans', sans-serif; font-size: 12px; color: #1c2733; }
     .head { width: 100%; border-bottom: 3px solid #102B46; padding-bottom: 10px; margin-bottom: 16px; }
     .head td { vertical-align: top; }
     .inst-name { font-size: 18px; font-weight: bold; color: #102B46; }

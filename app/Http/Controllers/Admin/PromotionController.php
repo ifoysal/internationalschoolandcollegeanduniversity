@@ -26,10 +26,10 @@ class PromotionController extends Controller
 {
     public function __construct(private CampusScopeService $scope) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $user = request()->user();
-        $campusIds = $this->scope->campusIdsFor($user)?->all();
+        $campusIds = $this->scope->campusIdsFor($user);
 
         return view('admin.promotions.index', [
             'years' => AcademicYear::where('institution_id', $user->institution_id)->orderByDesc('starts_on')->get(['id', 'name', 'starts_on', 'ends_on']),

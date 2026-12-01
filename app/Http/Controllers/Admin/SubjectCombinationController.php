@@ -27,7 +27,7 @@ class SubjectCombinationController extends Controller
     public function index(): View
     {
         $user = request()->user();
-        $campusIds = $this->scope->campusIdsFor($user)?->all();
+        $campusIds = $this->scope->campusIdsFor($user);
 
         $programs = Program::with(['campus:id,name_en'])
             ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds))

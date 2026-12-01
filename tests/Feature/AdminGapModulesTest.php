@@ -67,6 +67,7 @@ class AdminGapModulesTest extends TestCase
         ]);
         UserRole::create([
             'user_id' => $user->id, 'role_id' => $role->id,
+            'campus_id' => $this->campus->id,
             'starts_on' => now()->subDay()->toDateString(),
         ]);
 
