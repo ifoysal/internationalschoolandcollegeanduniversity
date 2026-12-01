@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
 use App\Models\Campus;
 use App\Services\CampusScopeService;
@@ -67,6 +68,28 @@ class PortalContext
 
             View::share('portalAcademicYears', $years);
             View::share('portalAcademicYear', $years->firstWhere('id', $yearId));
+
+            // Terms belong to the selected year; without a year the term
+            // selector is hidden and the session value is cleared.
+            $terms = $yearId !== null
+                ? AcademicTerm::query()
+                    ->where('academic_year_id', $yearId)
+                    ->orderBy('sequence')
+                    ->get(['id', 'name', 'kind', 'starts_on', 'ends_on'])
+                : collect();
+
+            $termId = $session->get('portal.academic_term_id');
+            if ($termId !== null && ! $terms->contains('id', $termId)) {
+                $termId = null;
+                $session->put('portal.academic_term_id', null);
+            }
+            if ($yearId === null) {
+                $session->put('portal.academic_term_id', null);
+                $termId = null;
+            }
+
+            View::share('portalAcademicTerms', $terms);
+            View::share('portalAcademicTerm', $terms->firstWhere('id', $termId));
         }
 
         return $next($request);

@@ -57,6 +57,14 @@ use App\Http\Controllers\Admin\TeacherAssignmentController;
             Route::post('/course-registrations/{courseRegistration}/status', [\App\Http\Controllers\Admin\CourseRegistrationController::class, 'updateStatus'])->name('course-registrations.status');
         });
 
+        // Year-end promotions.
+        Route::middleware('permission:enrollments.view')->group(function () {
+            Route::get('/promotions', [\App\Http\Controllers\Admin\PromotionController::class, 'index'])->name('promotions.index');
+        });
+        Route::middleware('permission:enrollments.manage')->group(function () {
+            Route::post('/promotions/run', [\App\Http\Controllers\Admin\PromotionController::class, 'run'])->name('promotions.run');
+        });
+
         // Admissions (Phase 4)
         Route::middleware('permission:admissions.manage')->group(function () {
             Route::get('/admission-sessions/create', [AdmissionSessionController::class, 'create'])->name('admission-sessions.create');

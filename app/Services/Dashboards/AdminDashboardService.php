@@ -4,15 +4,19 @@ namespace App\Services\Dashboards;
 
 use App\Models\AdmissionApplication;
 use App\Models\Announcement;
+use App\Models\AttendanceSession;
 use App\Models\AuditLog;
 use App\Models\Campus;
+use App\Models\CourseRegistration;
 use App\Models\Employee;
+use App\Models\ExaminationSession;
 use App\Models\Expense;
 use App\Models\Invoice;
 use App\Models\LeaveApplication;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\ResultCorrection;
+use App\Models\SemesterResult;
 use App\Models\SmsLog;
 use App\Models\StudentEnrollment;
 use App\Models\User;
@@ -33,7 +37,7 @@ class AdminDashboardService
     /**
      * @return array{kpis: array<int, array{label: string, value: int|string, icon: string, route: ?string}>, attention: array<int, array{label: string, count: int, route: ?string}>, activity: Collection<int, AuditLog>, quickActions: array<int, array{label: string, route: string, icon: string}>}
      */
-    public function data(User $user, ?string $academicYearId = null): array
+    public function data(User $user, ?string $academicYearId = null, ?string $academicTermId = null): array
     {
         $campusIds = $this->campusScope->campusIdsFor($user);
 
@@ -42,6 +46,7 @@ class AdminDashboardService
             'attention' => $this->attentionItems($user, $campusIds, $academicYearId),
             'ops' => $this->opsItems($user, $campusIds),
             'finance' => $this->financeItems($user, $campusIds, $academicYearId),
+            'academic' => $this->academicItems($user, $campusIds, $academicYearId, $academicTermId),
             'activity' => $this->recentActivity($user, $campusIds),
             'quickActions' => $this->quickActions($user),
         ];
@@ -187,6 +192,69 @@ class AdminDashboardService
                 'value' => (int) $payments()->whereYear('received_at', $m->year)->whereMonth('received_at', $m->month)->sum('amount_poisha'),
             ])->all(),
         ];
+    }
+
+    /**
+     * Academic-ops widget: examination sessions, course registrations,
+     * semester results and today's attendance — each row permission-
+     * gated and scoped by the active campus/year/term context.
+     *
+     * @return array<int, array{label: string, count: int, route: ?string, tone: string}>
+     */
+    private function academicItems(User $user, ?array $campusIds, ?string $academicYearId, ?string $academicTermId): array
+    {
+        $items = [];
+
+        if ($user->hasPermission('exams.view')) {
+            $items[] = [
+                'label' => 'portal.dashboard.academic.exam_sessions',
+                'count' => ExaminationSession::query()
+                    ->when($academicYearId !== null, fn ($q) => $q->where('academic_year_id', $academicYearId))
+                    ->when($academicTermId !== null, fn ($q) => $q->where('term_id', $academicTermId))
+                    ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds))
+                    ->count(),
+                'route' => 'admin.exam-sessions.index',
+                'tone' => 'primary',
+            ];
+        }
+
+        if ($user->hasPermission('enrollments.view')) {
+            $items[] = [
+                'label' => 'portal.dashboard.academic.course_registrations',
+                'count' => CourseRegistration::query()
+                    ->when($academicTermId !== null, fn ($q) => $q->where('term_id', $academicTermId))
+                    ->when($campusIds !== null, fn ($q) => $q->whereHas('enrollment', fn ($e) => $e->whereIn('campus_id', $campusIds)))
+                    ->count(),
+                'route' => 'admin.course-registrations.index',
+                'tone' => 'primary',
+            ];
+        }
+
+        if ($user->hasPermission('results.view')) {
+            $items[] = [
+                'label' => 'portal.dashboard.academic.semester_results',
+                'count' => SemesterResult::query()
+                    ->when($academicTermId !== null, fn ($q) => $q->where('term_id', $academicTermId))
+                    ->when($campusIds !== null, fn ($q) => $q->whereHas('enrollment', fn ($e) => $e->whereIn('campus_id', $campusIds)))
+                    ->count(),
+                'route' => 'admin.semester-results.terms',
+                'tone' => 'primary',
+            ];
+        }
+
+        if ($user->hasPermission('attendance.view')) {
+            $items[] = [
+                'label' => 'portal.dashboard.academic.attendance_today',
+                'count' => AttendanceSession::query()
+                    ->whereDate('session_date', today())
+                    ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds))
+                    ->count(),
+                'route' => 'admin.attendance.index',
+                'tone' => 'success',
+            ];
+        }
+
+        return $items;
     }
 
     private function recentActivity(User $user, ?array $campusIds)

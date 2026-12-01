@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Campus;
-use App\Models\FeeStructure;
 use App\Models\Invoice;
 use App\Models\StudentEnrollment;
 use App\Models\StudentFeeAssignment;
@@ -13,6 +12,7 @@ use App\Services\JournalService;
 use App\Support\Audit;
 use App\Support\Money;
 use App\Support\Settings;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +72,7 @@ class InvoiceController extends Controller
         $dueDays = Settings::int('finance_invoice_due_days', 0, $request->user()->institution_id);
         $dueDate = $data['due_date'] ?? ($dueDays > 0 ? now()->addDays($dueDays)->toDateString() : null);
 
-        $invoice = DB::transaction(function () use ($enrollment, $structure, $data, $dueDate, $request) {
+        $invoice = DB::transaction(function () use ($enrollment, $structure, $dueDate, $request) {
             $invoice = Invoice::create([
                 'institution_id' => $request->user()->institution_id,
                 'campus_id' => $enrollment->campus_id,
@@ -124,6 +124,18 @@ class InvoiceController extends Controller
             'invoice' => $invoice,
             'canManage' => request()->user()->hasPermission('invoices.manage'),
         ]);
+    }
+
+    public function pdf(Invoice $invoice)
+    {
+        $this->assertCampusAllowed($invoice->campus_id);
+        $invoice->load(['student.profile', 'campus', 'enrollment.program', 'items.feeType', 'allocations.payment.method', 'institution']);
+
+        $pdf = Pdf::loadView('admin.invoices.pdf', [
+            'invoice' => $invoice,
+        ])->setPaper('a4');
+
+        return $pdf->stream($invoice->invoice_no.'.pdf');
     }
 
     public function issue(Invoice $invoice): RedirectResponse

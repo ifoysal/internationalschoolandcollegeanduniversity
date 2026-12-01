@@ -13,7 +13,10 @@
             </div>
         </div>
     </x-slot>
-    <a href="{{ route('admin.invoices.index') }}" class="btn btn-outline-secondary">Back</a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.invoices.pdf', $invoice) }}" target="_blank" class="btn btn-outline-secondary">PDF</a>
+        <a href="{{ route('admin.invoices.index') }}" class="btn btn-outline-secondary">Back</a>
+    </div>
 </x-page-header>
 
 @if (session('status'))

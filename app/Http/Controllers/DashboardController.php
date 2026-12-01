@@ -36,7 +36,8 @@ class DashboardController extends Controller
                 'portalTarget' => $target,
                 'dashboard' => $this->adminDashboard->data(
                     $user,
-                    $request->session()->get('portal.academic_year_id')
+                    $request->session()->get('portal.academic_year_id'),
+                    $request->session()->get('portal.academic_term_id')
                 ),
             ]);
         }

@@ -83,6 +83,25 @@
             </div>
         @endif
 
+        @if (! empty($dashboard['academic']))
+            <div class="card erp-card mt-4">
+                <div class="card-header bg-transparent fw-semibold">{{ __('portal.dashboard.academic.title') }}</div>
+                <ul class="list-group list-group-flush">
+                    @foreach ($dashboard['academic'] as $item)
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ __($item['label']) }}</span>
+                            <span>
+                                <span class="badge bg-{{ $item['tone'] }}">{{ $item['count'] }}</span>
+                                @if ($item['route'] && \Illuminate\Support\Facades\Route::has($item['route']))
+                                    <a href="{{ route($item['route']) }}" class="btn btn-sm btn-outline-primary ms-2">{{ __('portal.dashboard.attention.review') ?? 'Review' }}</a>
+                                @endif
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if (! empty($dashboard['attention']))
             <div class="card erp-card">
                 <div class="card-header bg-transparent fw-semibold">{{ __('portal.dashboard.attention.title') }}</div>

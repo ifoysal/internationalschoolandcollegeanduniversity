@@ -56,4 +56,21 @@ return [
         'requires_contact' => 'An email address or phone number is required to enable OTP sign-in.',
     ],
 
+    'sessions' => [
+        'title' => 'Active sessions',
+        'subtitle' => 'Devices currently signed in to your account.',
+        'this_device' => 'This device',
+        'device' => 'Device',
+        'ip' => 'IP address',
+        'last_active' => 'Last active',
+        'revoke' => 'Revoke',
+        'revoke_others' => 'Sign out all other devices',
+        'empty' => 'No active sessions found.',
+        'revoked' => 'Session revoked.',
+        'revoked_self' => 'You have been signed out.',
+        'others_revoked' => 'All other sessions were signed out.',
+        'confirm_revoke' => 'Revoke this session? The device will be signed out.',
+        'confirm_revoke_others' => 'Sign out all other devices?',
+    ],
+
 ];

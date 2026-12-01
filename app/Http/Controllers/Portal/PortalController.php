@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicTerm;
 use App\Models\AcademicYear;
 use App\Models\Campus;
 use App\Models\UserRole;
@@ -135,7 +136,40 @@ class PortalController extends Controller
         $old = $request->session()->get('portal.academic_year_id');
         $request->session()->put('portal.academic_year_id', $yearId);
 
+        // A term only exists inside its year — reset it on year change.
+        if ($yearId !== $old) {
+            $request->session()->put('portal.academic_term_id', null);
+        }
+
         Audit::record('auth.year_switch', $user, ['academic_year_id' => $old], ['academic_year_id' => $yearId]);
+
+        return redirect()->back();
+    }
+
+    /** Switch term/semester context within the selected academic year. */
+    public function switchTerm(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'academic_term_id' => ['nullable', 'string'],
+        ]);
+
+        $user = $request->user();
+        $termId = $data['academic_term_id'] ?: null;
+        $yearId = $request->session()->get('portal.academic_year_id');
+
+        if ($termId !== null) {
+            abort_unless(
+                AcademicTerm::whereKey($termId)
+                    ->where('academic_year_id', $yearId)
+                    ->exists(),
+                403
+            );
+        }
+
+        $old = $request->session()->get('portal.academic_term_id');
+        $request->session()->put('portal.academic_term_id', $termId);
+
+        Audit::record('auth.term_switch', $user, ['academic_term_id' => $old], ['academic_term_id' => $termId]);
 
         return redirect()->back();
     }

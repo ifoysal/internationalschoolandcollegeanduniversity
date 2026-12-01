@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\UserSession;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -14,7 +16,74 @@ class SecurityController extends Controller
 {
     public function edit(Request $request): View
     {
-        return view('auth.security', ['user' => $request->user()]);
+        $sessions = UserSession::query()
+            ->where('user_id', $request->user()->id)
+            ->whereNull('revoked_at')
+            ->latest('last_activity_at')
+            ->limit(20)
+            ->get();
+
+        return view('auth.security', [
+            'user' => $request->user(),
+            'sessions' => $sessions,
+        ]);
+    }
+
+    /** Revoke one of the user's own sessions (device sign-out). */
+    public function revokeSession(Request $request, UserSession $session): RedirectResponse
+    {
+        abort_unless($session->user_id === $request->user()->id, 403);
+
+        $isCurrent = $this->isCurrentSession($request, $session);
+
+        $session->forceFill(['revoked_at' => now()])->save();
+
+        Audit::record('auth.session_revoked', $request->user(), null, ['session' => $session->id]);
+
+        if ($isCurrent) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('status', __('auth.sessions.revoked_self'));
+        }
+
+        return back()->with('status', __('auth.sessions.revoked'));
+    }
+
+    /** Revoke every session except the current one. */
+    public function revokeOtherSessions(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $token = $request->session()->get('auth.login_token');
+        $sessionId = $request->session()->getId();
+
+        $sessions = UserSession::query()
+            ->where('user_id', $user->id)
+            ->whereNull('revoked_at')
+            ->get();
+
+        $revoked = 0;
+        foreach ($sessions as $session) {
+            $isCurrent = ($token !== null && $session->login_token === $token)
+                || ($token === null && $session->session_id === $sessionId);
+            if (! $isCurrent) {
+                $session->forceFill(['revoked_at' => now()])->save();
+                $revoked++;
+            }
+        }
+
+        Audit::record('auth.sessions_revoked_others', $user, null, ['count' => $revoked]);
+
+        return back()->with('status', __('auth.sessions.others_revoked'));
+    }
+
+    private function isCurrentSession(Request $request, UserSession $session): bool
+    {
+        $token = $request->session()->get('auth.login_token');
+
+        return ($token !== null && $session->login_token === $token)
+            || ($token === null && $session->session_id === $request->session()->getId());
     }
 
     public function update(Request $request): RedirectResponse

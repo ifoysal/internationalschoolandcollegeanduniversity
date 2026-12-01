@@ -15,6 +15,10 @@ Route::get('/security', [SecurityController::class, 'edit'])
     ->name('security.edit');
 Route::put('/security', [SecurityController::class, 'update'])
     ->name('security.update');
+Route::delete('/security/sessions', [SecurityController::class, 'revokeOtherSessions'])
+    ->name('security.sessions.destroy-others');
+Route::delete('/security/sessions/{session}', [SecurityController::class, 'revokeSession'])
+    ->name('security.sessions.destroy');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
@@ -24,5 +28,6 @@ Route::get('/portal', [PortalController::class, 'select'])->name('portal.select'
 Route::post('/portal/switch', [PortalController::class, 'switch'])->name('portal.switch');
 Route::post('/portal/campus', [PortalController::class, 'switchCampus'])->name('portal.campus');
 Route::post('/portal/year', [PortalController::class, 'switchYear'])->name('portal.year');
+Route::post('/portal/term', [PortalController::class, 'switchTerm'])->name('portal.term');
 
 Route::redirect('/admin', '/admin/dashboard');

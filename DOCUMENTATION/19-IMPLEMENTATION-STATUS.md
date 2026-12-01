@@ -655,22 +655,41 @@
     campus- and academic-year-scoped.
   - Topbar quick-actions dropdown (`App\Support\QuickActions`, shared
     with the dashboard widget list).
-  - Tests: year-switch filtering + foreign-year 403 + system-info
-    permission gate + finance-widget gating in `AdminDashboardTest`.
+  - Term/semester selector: `POST /portal/term` stores
+    `portal.academic_term_id` (validated against the selected year,
+    audit-logged `auth.term_switch`); topbar selector appears once a
+    year is chosen; year switch auto-clears the term. New "Academics"
+    dashboard widget (permission-gated): examination sessions, course
+    registrations, semester results and today's attendance sessions —
+    filtered by the active year/term context.
+  - Security page session registry: active `user_sessions` listed on
+    `/security` with per-session revoke and "sign out all other
+    devices" (`auth.session_revoked`, `auth.sessions_revoked_others`
+    audit events; revoking the current session forces re-login).
+  - PDF exports via barryvdh/laravel-dompdf (dompdf 3.1): invoice PDF
+    (`GET /admin/invoices/{invoice}/pdf`) and official transcript PDF
+    (`GET /admin/transcripts/{record}/pdf`) — campus-scoped,
+    permission-gated, print-ready A4.
+  - Tests: year-switch filtering + foreign-year 403 + term-switch
+    rules + system-info gate + finance/academic widget gating
+    (AdminDashboardTest); session revocation + PDF downloads
+    (SecurityAndDocumentsTest).
 
 ## Known limitations / next tasks
 
 - OTP verification and TOTP 2FA enrollment UI remain deferred
-  (schema exists; `user_sessions` registry writes exist, device
-  revocation UI pending).
+  (schema exists; `user_sessions` registry + device revocation UI
+  are implemented on `/security`).
 - `user_roles` history is replaced on edit (assignments are current-state,
   not historical records — documented decision).
-- No dedicated portal logins (`/admin/login`, `/teacher/login`, …) yet —
-  single `/login` for all identities; portals are role-routed workspaces.
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a
   dedicated CI check before release.
-- Topbar has campus + academic-year selectors; a semester/term selector
-  is not yet implemented (terms exist per academic year).
+- PDF documents render Latin text via bundled DejaVu fonts; Bangla
+  glyphs are not embedded — Bangla names fall back to the English
+  fields in generated PDFs.
+- No dedicated portal logins (`/admin/login`, `/teacher/login`, …) —
+  single `/login` for all identities; portals are role-routed workspaces
+  (intentional design, not a gap).
 
 ## Verification commands (all green at this commit)
 

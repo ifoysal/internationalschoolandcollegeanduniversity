@@ -67,6 +67,61 @@
                 </form>
             </div>
         </div>
+
+        <div class="card erp-card mt-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h2 class="h6 mb-1">{{ __('auth.sessions.title') }}</h2>
+                        <p class="text-muted small mb-0">{{ __('auth.sessions.subtitle') }}</p>
+                    </div>
+                    @if ($sessions->count() > 1)
+                        <form method="POST" action="{{ route('security.sessions.destroy-others') }}"
+                              onsubmit="return confirm('{{ __('auth.sessions.confirm_revoke_others') }}')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('auth.sessions.revoke_others') }}</button>
+                        </form>
+                    @endif
+                </div>
+
+                @php
+                    $currentToken = session('auth.login_token');
+                    $currentSessionId = session()->getId();
+                @endphp
+                <ul class="list-group list-group-flush">
+                    @forelse ($sessions as $s)
+                        @php
+                            $isCurrent = ($currentToken !== null && $s->login_token === $currentToken)
+                                || ($currentToken === null && $s->session_id === $currentSessionId);
+                        @endphp
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <div class="fw-semibold">
+                                    {{ $s->device_name ?? __('auth.sessions.device') }}
+                                    @if ($isCurrent)
+                                        <span class="badge text-bg-success ms-1">{{ __('auth.sessions.this_device') }}</span>
+                                    @endif
+                                </div>
+                                <div class="small text-muted">
+                                    {{ $s->ip }} · {{ __('auth.sessions.last_active') }} {{ $s->last_activity_at?->diffForHumans() }}
+                                </div>
+                            </div>
+                            @unless ($isCurrent)
+                                <form method="POST" action="{{ route('security.sessions.destroy', $s) }}"
+                                      onsubmit="return confirm('{{ __('auth.sessions.confirm_revoke') }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('auth.sessions.revoke') }}</button>
+                                </form>
+                            @endunless
+                        </li>
+                    @empty
+                        <li class="list-group-item px-0 text-muted">{{ __('auth.sessions.empty') }}</li>
+                    @endforelse
+                </ul>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

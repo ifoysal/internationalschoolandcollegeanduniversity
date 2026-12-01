@@ -43,7 +43,7 @@
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
-                        <tr><th>Document no.</th><th>Student</th><th>Program</th><th>Issued</th><th>By</th></tr>
+                        <tr><th>Document no.</th><th>Student</th><th>Program</th><th>Issued</th><th>By</th><th></th></tr>
                     </thead>
                     <tbody>
                         @forelse ($records as $r)
@@ -53,9 +53,10 @@
                                 <td>{{ $r->enrollment?->program?->name_en ?? '—' }}</td>
                                 <td>{{ $r->issued_at?->format('Y-m-d H:i') }}</td>
                                 <td>{{ $r->issuedBy?->profile?->full_name_en ?? $r->issuedBy?->email ?? '—' }}</td>
+                                <td class="text-end"><a href="{{ route('admin.transcripts.pdf', $r) }}" target="_blank" class="btn btn-sm btn-outline-secondary">PDF</a></td>
                             </tr>
                         @empty
-                            <x-table-empty :colspan="5">
+                            <x-table-empty :colspan="6">
                                 No transcripts issued.
                             </x-table-empty>
                         @endforelse

@@ -13,6 +13,21 @@
     $portalKey ??= app(\App\Services\PortalResolver::class)->portalForRole($ctx['role_key'] ?? null) ?? 'self';
     $portalCfg = config("portal.portals.{$portalKey}", config('portal.portals.self'));
     $navGroups = \App\Support\PortalNavigation::menu($portalKey, auth()->user());
+    // Live pending-count badges on admin nav items (route name => count).
+    $navBadges = $portalKey === 'admin' ? \App\Support\NavBadges::forUser(auth()->user()) : [];
+    if ($navBadges !== []) {
+        foreach ($navGroups as &$navGroup) {
+            foreach ($navGroup['items'] as &$navItem) {
+                $navItem['badge'] = $navBadges[$navItem['route']] ?? null;
+                foreach ($navItem['children'] as &$navChild) {
+                    $navChild['badge'] = $navBadges[$navChild['route']] ?? null;
+                }
+                unset($navChild);
+            }
+            unset($navItem);
+        }
+        unset($navGroup);
+    }
     $grants = $portalGrants ?? collect();
     $activeRoleName = $ctx['grant']?->role?->name;
     $activeRoleNameBn = $ctx['grant']?->role?->name_bn;
@@ -131,6 +146,9 @@
                                            href="{{ route($item['route']) }}">
                                             @if ($item['icon'])<i class="bi bi-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
                                             <span>{{ $item['label'] }}</span>
+                                            @if (! empty($item['badge']))
+                                                <span class="badge rounded-pill bg-danger ms-auto">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                            @endif
                                             @if (! empty($item['children']))
                                                 <i class="bi bi-chevron-right erp-nav-item-chevron" aria-hidden="true"></i>
                                             @endif
@@ -142,6 +160,9 @@
                                                         <a class="nav-link {{ $child['active'] ? 'active' : '' }}"
                                                            href="{{ route($child['route']) }}">
                                                             <span>{{ $child['label'] }}</span>
+                                                            @if (! empty($child['badge']))
+                                                                <span class="badge rounded-pill bg-danger ms-auto">{{ $child['badge'] > 99 ? '99+' : $child['badge'] }}</span>
+                                                            @endif
                                                         </a>
                                                     </li>
                                                 @endforeach
@@ -279,6 +300,21 @@
                             @foreach ($portalAcademicYears as $year)
                                 <option value="{{ $year->id }}" @selected($portalAcademicYear?->id === $year->id)>
                                     {{ $year->name }}{{ $year->status === 'open' ? ' · '.__('portal.topbar.year_active') : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
+
+                @if ($portalKey === 'admin' && isset($portalAcademicTerms) && $portalAcademicTerms->isNotEmpty())
+                    <form method="POST" action="{{ route('portal.term') }}" class="d-inline">
+                        @csrf
+                        <select name="academic_term_id" class="form-select form-select-sm erp-chip-select"
+                                onchange="this.form.submit()" aria-label="{{ __('portal.topbar.academic_term') }}">
+                            <option value="">{{ __('portal.topbar.all_terms') }}</option>
+                            @foreach ($portalAcademicTerms as $term)
+                                <option value="{{ $term->id }}" @selected($portalAcademicTerm?->id === $term->id)>
+                                    {{ $term->name }}
                                 </option>
                             @endforeach
                         </select>

@@ -118,3 +118,36 @@ use App\Http\Controllers\Admin\ShiftController;
         Route::middleware('permission:programs.manage')->group(function () {
             Route::post('/policies/{kind}', [PolicyController::class, 'store'])->name('policies.store');
         });
+
+        // Academic calendar events.
+        Route::middleware('permission:academic_years.view')->group(function () {
+            Route::get('/calendar', [\App\Http\Controllers\Admin\AcademicCalendarController::class, 'index'])->name('calendar.index');
+        });
+        Route::middleware('permission:academic_years.manage')->group(function () {
+            Route::post('/calendar', [\App\Http\Controllers\Admin\AcademicCalendarController::class, 'store'])->name('calendar.store');
+            Route::put('/calendar/{event}', [\App\Http\Controllers\Admin\AcademicCalendarController::class, 'update'])->name('calendar.update');
+            Route::delete('/calendar/{event}', [\App\Http\Controllers\Admin\AcademicCalendarController::class, 'destroy'])->name('calendar.destroy');
+        });
+
+        // Subject taxonomy (global reference data).
+        Route::middleware('permission:subjects.view')->group(function () {
+            Route::get('/subject-taxonomy', [\App\Http\Controllers\Admin\SubjectTaxonomyController::class, 'index'])->name('subject-taxonomy.index');
+        });
+        Route::middleware('permission:subjects.manage')->group(function () {
+            Route::post('/subject-taxonomy/categories', [\App\Http\Controllers\Admin\SubjectTaxonomyController::class, 'storeCategory'])->name('subject-taxonomy.categories.store');
+            Route::delete('/subject-taxonomy/categories/{category}', [\App\Http\Controllers\Admin\SubjectTaxonomyController::class, 'destroyCategory'])->name('subject-taxonomy.categories.destroy');
+            Route::post('/subject-taxonomy/groups', [\App\Http\Controllers\Admin\SubjectTaxonomyController::class, 'storeGroup'])->name('subject-taxonomy.groups.store');
+            Route::delete('/subject-taxonomy/groups/{group}', [\App\Http\Controllers\Admin\SubjectTaxonomyController::class, 'destroyGroup'])->name('subject-taxonomy.groups.destroy');
+        });
+
+        // Program groups & subject combinations.
+        Route::middleware('permission:subjects.view')->group(function () {
+            Route::get('/subject-combinations', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'index'])->name('subject-combinations.index');
+        });
+        Route::middleware('permission:subjects.manage')->group(function () {
+            Route::post('/subject-combinations/groups', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'storeGroup'])->name('subject-combinations.groups.store');
+            Route::delete('/subject-combinations/groups/{group}', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'destroyGroup'])->name('subject-combinations.groups.destroy');
+            Route::post('/subject-combinations', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'storeCombination'])->name('subject-combinations.store');
+            Route::put('/subject-combinations/{combination}/items', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'updateItems'])->name('subject-combinations.items.update');
+            Route::delete('/subject-combinations/{combination}', [\App\Http\Controllers\Admin\SubjectCombinationController::class, 'destroyCombination'])->name('subject-combinations.destroy');
+        });

@@ -10,14 +10,17 @@ use App\Models\Exam;
 use App\Models\ExamCandidate;
 use App\Models\ResultPublication;
 use App\Models\SemesterResult;
+use App\Models\StudentEnrollment;
 use App\Models\StudentExamResult;
 use App\Models\StudentSubjectResult;
 use App\Models\TranscriptRecord;
 use App\Services\CampusScopeService;
 use App\Support\Audit;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SemesterResultController extends Controller
@@ -141,16 +144,45 @@ class SemesterResultController extends Controller
         return view('admin.transcripts.index', ['records' => $records]);
     }
 
+    /** Official transcript PDF for an issued TranscriptRecord. */
+    public function transcriptPdf(TranscriptRecord $transcriptRecord)
+    {
+        $record = TranscriptRecord::with([
+            'enrollment.student.profile',
+            'enrollment.program',
+            'enrollment.campus.institution',
+            'enrollment.academicYear',
+            'issuedBy',
+        ])->findOrFail($transcriptRecord->id);
+
+        $enrollment = $record->enrollment;
+        abort_unless($this->scope->canAccess(request()->user(), $enrollment->campus_id), 403);
+
+        $results = SemesterResult::where('enrollment_id', $enrollment->id)
+            ->with('term.academicYear')
+            ->get()
+            ->sortBy(fn ($r) => $r->term?->academicYear?->starts_on?->toDateString() ?? '')
+            ->values();
+
+        $pdf = Pdf::loadView('admin.transcripts.pdf', [
+            'record' => $record,
+            'enrollment' => $enrollment,
+            'results' => $results,
+        ])->setPaper('a4');
+
+        return $pdf->stream($record->document_no.'.pdf');
+    }
+
     public function issueTranscript(Request $request): RedirectResponse
     {
         $data = $request->validate(['enrollment_id' => ['required', 'string']]);
 
-        $enrollment = \App\Models\StudentEnrollment::with('campus')->findOrFail($data['enrollment_id']);
+        $enrollment = StudentEnrollment::with('campus')->findOrFail($data['enrollment_id']);
         abort_unless($this->scope->canAccess(request()->user(), $enrollment->campus_id), 403);
 
         $record = TranscriptRecord::create([
             'enrollment_id' => $enrollment->id,
-            'document_no' => 'TR-'.now()->format('Ymd').'-'.strtoupper(\Illuminate\Support\Str::random(6)),
+            'document_no' => 'TR-'.now()->format('Ymd').'-'.strtoupper(Str::random(6)),
             'issued_by' => $request->user()->id,
             'issued_at' => now(),
         ]);

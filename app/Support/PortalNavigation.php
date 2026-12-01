@@ -28,12 +28,13 @@ class PortalNavigation
         }
 
         $groups = [];
+        $badges = NavBadges::forUser($user);
 
         foreach ($portal['menu'] ?? [] as $group) {
             $items = [];
 
             foreach ($group['items'] ?? [] as $item) {
-                $resolved = self::resolveItem($item, $user);
+                $resolved = self::resolveItem($item, $user, $badges);
                 if ($resolved !== null) {
                     $items[] = $resolved;
                 }
@@ -50,7 +51,7 @@ class PortalNavigation
     /**
      * @return array{label: string, route: string, icon: ?string, active: bool, children: array}|null
      */
-    private static function resolveItem(array $item, User $user): ?array
+    private static function resolveItem(array $item, User $user, array $badges = []): ?array
     {
         $route = $item['route'] ?? null;
 
@@ -64,7 +65,7 @@ class PortalNavigation
 
         $children = [];
         foreach ($item['children'] ?? [] as $child) {
-            $resolved = self::resolveItem($child, $user);
+            $resolved = self::resolveItem($child, $user, $badges);
             if ($resolved !== null) {
                 $children[] = $resolved;
             }
@@ -77,6 +78,7 @@ class PortalNavigation
             'match' => (array) ($item['match'] ?? $route),
             'active' => self::isActive((array) ($item['match'] ?? $route), $children),
             'children' => $children,
+            'badge' => $badges[$route] ?? null,
         ];
     }
 
