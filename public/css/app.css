@@ -379,6 +379,19 @@ body {
     font-weight: 600;
 }
 
+.erp-topbar-search {
+    width: 300px;
+}
+
+.erp-kbd {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 0.25rem;
+    background: var(--bs-tertiary-bg, #f1f5f9);
+    color: var(--erp-sidebar-muted);
+}
+
 .erp-crumb-sep {
     font-size: 0.6rem;
     color: #CBD5E1;

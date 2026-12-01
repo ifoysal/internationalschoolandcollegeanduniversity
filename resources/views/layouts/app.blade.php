@@ -194,12 +194,22 @@
 
             <div class="erp-topbar-actions ms-auto">
                 @if ($portalKey === 'admin' && \Illuminate\Support\Facades\Route::has('admin.search.index'))
+                    <a href="{{ route('admin.search.index') }}" class="btn btn-sm btn-outline-secondary d-md-none"
+                       aria-label="{{ __('portal.search.button') }}">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                    </a>
                     <form method="GET" action="{{ route('admin.search.index') }}" class="d-none d-md-flex">
-                        <div class="input-group input-group-sm" style="width:220px">
-                            <input type="text" name="q" class="form-control" placeholder="{{ __('portal.search.placeholder') }}" value="{{ request()->routeIs('admin.search.index') ? request('q') : '' }}">
-                            <button class="btn btn-outline-secondary" type="submit" aria-label="{{ __('portal.search.button') }}">
-                                <i class="bi bi-search" aria-hidden="true"></i>
-                            </button>
+                        <div class="input-group input-group-sm erp-topbar-search">
+                            <span class="input-group-text bg-transparent border-0" aria-hidden="true">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" name="q" id="erpGlobalSearchInput" class="form-control"
+                                   placeholder="{{ __('portal.search.placeholder') }}"
+                                   value="{{ request()->routeIs('admin.search.index') ? request('q') : '' }}"
+                                   autocomplete="off" aria-label="{{ __('portal.search.placeholder') }}">
+                            <span class="input-group-text bg-transparent border-0 d-none d-xl-inline" aria-hidden="true">
+                                <kbd class="erp-kbd">Ctrl K</kbd>
+                            </span>
                         </div>
                     </form>
                 @endif
@@ -403,6 +413,7 @@
 
         initThemeToggle();
         initNavPersistence();
+        initSearchHotkey();
     });
 
     function initThemeToggle() {
@@ -420,6 +431,22 @@
             document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
             localStorage.setItem('erp-theme', dark ? 'dark' : 'light');
             applyIcon();
+        });
+    }
+
+    function initSearchHotkey() {
+        var input = document.getElementById('erpGlobalSearchInput');
+        if (!input) return;
+
+        document.addEventListener('keydown', function (e) {
+            var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+            var shortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+            var slash = e.key === '/' && !typing;
+            if ((shortcut || slash) && !typing) {
+                e.preventDefault();
+                input.focus();
+                input.select();
+            }
         });
     }
 

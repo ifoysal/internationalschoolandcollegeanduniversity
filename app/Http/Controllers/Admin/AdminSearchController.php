@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Campus;
+use App\Models\Employee;
 use App\Models\Invoice;
 use App\Models\Student;
 use App\Models\User;
@@ -22,6 +23,14 @@ class AdminSearchController extends Controller
         $q = trim((string) $request->input('q', ''));
         $user = $request->user();
         $results = [];
+
+        // Remember recent queries (session-scoped, max 6) for quick re-runs.
+        $recent = $request->session()->get('admin.search.recent', []);
+        if (mb_strlen($q) >= 2) {
+            $recent = array_values(array_unique(array_merge([$q], $recent)));
+            $recent = array_slice($recent, 0, 6);
+            $request->session()->put('admin.search.recent', $recent);
+        }
 
         if (mb_strlen($q) >= 2) {
             if ($user->hasPermission('students.view')) {
@@ -43,6 +52,14 @@ class AdminSearchController extends Controller
                     ->where('invoice_no', 'like', "%{$q}%")
                     ->limit(6)->get();
             }
+            if ($user->hasPermission('employees.view')) {
+                $results['employees'] = Employee::query()
+                    ->where(fn ($w) => $w->where('employee_no', 'like', "%{$q}%")
+                        ->orWhereHas('user.profile', fn ($p) => $p->where('full_name_en', 'like', "%{$q}%")->orWhere('full_name_bn', 'like', "%{$q}%"))
+                        ->orWhereHas('user', fn ($u) => $u->where('email', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")))
+                    ->with(['user.profile:id,user_id,full_name_en,full_name_bn', 'designation:id,name_en,name_bn'])
+                    ->limit(6)->get();
+            }
             if ($user->hasPermission('campus.view')) {
                 $results['campuses'] = Campus::query()
                     ->where(fn ($w) => $w->where('name_en', 'like', "%{$q}%")->orWhere('name_bn', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%"))
@@ -53,8 +70,10 @@ class AdminSearchController extends Controller
         return view('admin.search.index', [
             'q' => $q,
             'results' => $results,
+            'recent' => $recent,
             'hasAny' => $user->hasPermission('students.view') || $user->hasPermission('users.view')
-                || $user->hasPermission('invoices.view') || $user->hasPermission('campus.view'),
+                || $user->hasPermission('invoices.view') || $user->hasPermission('campus.view')
+                || $user->hasPermission('employees.view'),
         ]);
     }
 }
