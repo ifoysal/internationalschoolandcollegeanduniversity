@@ -32,4 +32,8 @@ Route::prefix('teacher')->name('teacher.')->group(function () {
         ->name('attendance.update');
     Route::post('/attendance/{session}/close', [ClassroomController::class, 'closeAttendance'])
         ->name('attendance.close');
+    Route::get('/homework/{homework}', [ClassroomController::class, 'homeworkShow'])
+        ->name('homework.show');
+    Route::post('/homework/{homework}/grade', [ClassroomController::class, 'gradeHomework'])
+        ->name('homework.grade');
 });

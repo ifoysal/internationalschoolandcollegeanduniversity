@@ -64,10 +64,15 @@
                 <ul class="list-group list-group-flush">
                     @forelse ($homework as $h)
                         <li class="list-group-item">
-                            <div class="fw-semibold">{{ $h->title }}</div>
-                            @if ($h->due_on)
-                                <div class="small text-muted">{{ $h->due_on->toDateString() }}</div>
-                            @endif
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-semibold">{{ $h->title }}</div>
+                                    @if ($h->due_on)
+                                        <div class="small text-muted">{{ $h->due_on->toDateString() }}</div>
+                                    @endif
+                                </div>
+                                <a href="{{ route('teacher.homework.show', $h) }}" class="btn btn-sm btn-outline-primary">{{ __('portal.teacher.grade') }}</a>
+                            </div>
                         </li>
                     @empty
                         <li class="list-group-item text-muted">—</li>

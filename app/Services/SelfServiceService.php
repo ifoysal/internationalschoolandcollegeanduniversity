@@ -2,16 +2,36 @@
 
 namespace App\Services;
 
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
+use App\Models\BookIssue;
+use App\Models\BookReservation;
 use App\Models\Employee;
+use App\Models\EmployeeDocument;
 use App\Models\ExamCandidate;
 use App\Models\Guardian;
+use App\Models\Homework;
+use App\Models\HomeworkSubmission;
+use App\Models\HostelAllocation;
+use App\Models\Invoice;
 use App\Models\LeaveApplication;
+use App\Models\LeaveType;
+use App\Models\LibraryFine;
+use App\Models\LibraryMembership;
+use App\Models\NoticeRecipient;
+use App\Models\PaymentAllocation;
+use App\Models\PayrollItem;
+use App\Models\ResultPublication;
+use App\Models\SemesterResult;
 use App\Models\Student;
 use App\Models\StudentAttendance;
+use App\Models\StudentDocument;
 use App\Models\StudentExamResult;
-use App\Models\StudentEnrollment;
+use App\Models\StudentTransportAllocation;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Support\Settings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -31,7 +51,7 @@ class SelfServiceService
             'children' => $this->children($user),
             'employee' => $this->employee($user),
             'library' => $this->libraryForMemberships(
-                \App\Models\LibraryMembership::query()
+                LibraryMembership::query()
                     ->where('user_id', $user->id)
                     ->where('status', 'active')
                     ->where(fn ($q) => $q->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()))
@@ -50,7 +70,7 @@ class SelfServiceService
     /**
      * Published notices addressed to this user, newest first.
      *
-     * @return \Illuminate\Support\Collection<int, \App\Models\NoticeRecipient>
+     * @return Collection<int, NoticeRecipient>
      */
     public function notices(User $user, int $limit = 8): Collection
     {
@@ -58,9 +78,9 @@ class SelfServiceService
     }
 
     /** Base query for a user's published notice recipients (join on notices). */
-    public function noticesQuery(User $user): \Illuminate\Database\Eloquent\Builder
+    public function noticesQuery(User $user): Builder
     {
-        return \App\Models\NoticeRecipient::query()
+        return NoticeRecipient::query()
             ->join('notices', 'notices.id', '=', 'notice_recipients.notice_id')
             ->where('notice_recipients.user_id', $user->id)
             ->where('notices.status', 'published')
@@ -99,7 +119,7 @@ class SelfServiceService
      * Lightweight per-child summary cards for the parent portal index
      * and dashboard: enrollment, attendance %, outstanding balance.
      *
-     * @return \Illuminate\Support\Collection<int, array>
+     * @return Collection<int, array>
      */
     public function childSummaries(User $user): Collection
     {
@@ -125,7 +145,7 @@ class SelfServiceService
                     ->whereIn('enrollment_id', $enrollmentIds)
                     ->count();
 
-                $openInvoices = \App\Models\Invoice::query()
+                $openInvoices = Invoice::query()
                     ->where('student_id', $s->id)
                     ->whereIn('status', ['issued', 'partial'])
                     ->get(['id', 'balance_poisha', 'due_date']);
@@ -161,7 +181,7 @@ class SelfServiceService
      * Consolidated fees view across all guardian-linked children:
      * invoices (latest first) and verified payment allocations.
      *
-     * @return array{invoices: \Illuminate\Support\Collection, payments: \Illuminate\Support\Collection, totals: array}
+     * @return array{invoices: Collection, payments: Collection, totals: array}
      */
     public function feesData(User $user): array
     {
@@ -171,7 +191,7 @@ class SelfServiceService
             return ['invoices' => collect(), 'payments' => collect(), 'totals' => ['billed' => 0, 'paid' => 0, 'balance' => 0]];
         }
 
-        $invoices = \App\Models\Invoice::query()
+        $invoices = Invoice::query()
             ->whereIn('student_id', $ids)
             ->whereIn('status', ['issued', 'partial', 'paid'])
             ->with(['student.profile', 'items.feeType:id,name_en', 'campus:id,name_en,name_bn'])
@@ -179,7 +199,7 @@ class SelfServiceService
             ->limit(60)
             ->get();
 
-        $payments = \App\Models\PaymentAllocation::query()
+        $payments = PaymentAllocation::query()
             ->whereIn('invoice_id', $invoices->pluck('id'))
             ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
             ->with(['payment.method', 'invoice:id,invoice_no,student_id', 'invoice.student.profile'])
@@ -273,7 +293,7 @@ class SelfServiceService
             ->limit(5)
             ->get();
 
-        $semesterResults = \App\Models\SemesterResult::query()
+        $semesterResults = SemesterResult::query()
             ->whereIn('enrollment_id', $enrollmentIds)
             ->with('term:id,name')
             ->latest()
@@ -283,21 +303,21 @@ class SelfServiceService
             ->keyBy('enrollment_id');
 
         $examIds = $results->map(fn ($r) => $r->candidate?->exam_id)->filter()->unique();
-        $publishedExamIds = \App\Models\ResultPublication::query()
+        $publishedExamIds = ResultPublication::query()
             ->whereIn('exam_id', $examIds)
             ->whereNotNull('published_at')
             ->pluck('exam_id');
 
         $sectionIds = $enrollments->pluck('section_id')->filter()->unique();
 
-        $homework = \App\Models\Homework::query()
+        $homework = Homework::query()
             ->whereIn('section_id', $sectionIds)
             ->with('subject:id,code,name_en')
             ->orderBy('due_on')
             ->limit(10)
             ->get();
 
-        $assignments = \App\Models\Assignment::query()
+        $assignments = Assignment::query()
             ->whereIn('section_id', $sectionIds)
             ->whereIn('status', ['published', 'closed'])
             ->with('subject:id,code,name_en')
@@ -305,7 +325,7 @@ class SelfServiceService
             ->limit(10)
             ->get();
 
-        $submissions = \App\Models\AssignmentSubmission::query()
+        $submissions = AssignmentSubmission::query()
             ->whereIn('assignment_id', $assignments->pluck('id'))
             ->whereIn('enrollment_id', $enrollmentIds)
             ->get()
@@ -319,7 +339,19 @@ class SelfServiceService
                 : null);
         });
 
-        $invoices = \App\Models\Invoice::query()
+        $hwSubmissions = HomeworkSubmission::query()
+            ->whereIn('homework_id', $homework->pluck('id'))
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->get()
+            ->keyBy(fn ($s) => $s->homework_id.':'.$s->enrollment_id);
+        $homework->each(function ($h) use ($hwSubmissions, $enrollmentsBySection) {
+            $enrollment = $enrollmentsBySection->get($h->section_id);
+            $h->setRelation('mySubmission', $enrollment
+                ? $hwSubmissions->get($h->id.':'.$enrollment->id)
+                : null);
+        });
+
+        $invoices = Invoice::query()
             ->where('student_id', $student->id)
             ->whereIn('status', ['issued', 'partial', 'paid'])
             ->with(['items.feeType:id,name_en'])
@@ -327,7 +359,7 @@ class SelfServiceService
             ->limit(10)
             ->get();
 
-        $payments = \App\Models\PaymentAllocation::query()
+        $payments = PaymentAllocation::query()
             ->whereIn('invoice_id', $invoices->pluck('id'))
             ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
             ->with(['payment.method', 'invoice:id,invoice_no'])
@@ -336,21 +368,21 @@ class SelfServiceService
             ->get();
 
         $library = $this->libraryForMemberships(
-            \App\Models\LibraryMembership::query()
+            LibraryMembership::query()
                 ->where('student_id', $student->id)
                 ->where('status', 'active')
                 ->where(fn ($q) => $q->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()))
                 ->pluck('id')
         );
 
-        $documents = \App\Models\StudentDocument::query()
+        $documents = StudentDocument::query()
             ->where('student_id', $student->id)
             ->with('file')
             ->latest()
             ->limit(10)
             ->get();
 
-        $transport = \App\Models\StudentTransportAllocation::query()
+        $transport = StudentTransportAllocation::query()
             ->where('student_id', $student->id)
             ->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
@@ -358,7 +390,7 @@ class SelfServiceService
             ->latest('allocated_on')
             ->get();
 
-        $hostel = \App\Models\HostelAllocation::query()
+        $hostel = HostelAllocation::query()
             ->where('student_id', $student->id)
             ->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
@@ -367,7 +399,7 @@ class SelfServiceService
             ->get();
 
         $attendancePct = $totalSessions > 0 ? round($attended / $totalSessions * 100, 1) : null;
-        $minPercent = \App\Support\Settings::int('academic_attendance_min_percent', 0, $student->institution_id);
+        $minPercent = Settings::int('academic_attendance_min_percent', 0, $student->institution_id);
 
         return [
             'student' => $student,
@@ -390,7 +422,7 @@ class SelfServiceService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, string>  $membershipIds
+     * @param  Collection<int, string>  $membershipIds
      * @return array{issues: Collection, reservations: Collection, fines: Collection}
      */
     private function libraryForMemberships(Collection $membershipIds): array
@@ -400,21 +432,21 @@ class SelfServiceService
         }
 
         return [
-            'issues' => \App\Models\BookIssue::query()
+            'issues' => BookIssue::query()
                 ->whereIn('library_membership_id', $membershipIds)
                 ->where('status', 'issued')
                 ->with('copy.book:id,title_en,title_bn')
                 ->latest('issued_at')
                 ->limit(10)
                 ->get(),
-            'reservations' => \App\Models\BookReservation::query()
+            'reservations' => BookReservation::query()
                 ->whereIn('library_membership_id', $membershipIds)
                 ->where('status', 'pending')
                 ->with('book:id,title_en,title_bn')
                 ->latest('requested_at')
                 ->limit(10)
                 ->get(),
-            'fines' => \App\Models\LibraryFine::query()
+            'fines' => LibraryFine::query()
                 ->whereIn('library_membership_id', $membershipIds)
                 ->where('status', 'pending')
                 ->latest()
@@ -441,12 +473,12 @@ class SelfServiceService
             ->latest()
             ->get();
 
-        $leaveTypes = \App\Models\LeaveType::query()
+        $leaveTypes = LeaveType::query()
             ->where(fn ($q) => $q->whereNull('campus_id')->orWhere('campus_id', $employee->campus_id))
             ->orderBy('code')
             ->get(['id', 'code', 'name_en']);
 
-        $payslips = \App\Models\PayrollItem::query()
+        $payslips = PayrollItem::query()
             ->where('employee_id', $employee->id)
             ->whereIn('status', ['approved', 'paid'])
             ->with([
@@ -458,7 +490,7 @@ class SelfServiceService
             ->limit(12)
             ->get();
 
-        $documents = \App\Models\EmployeeDocument::query()
+        $documents = EmployeeDocument::query()
             ->where('employee_id', $employee->id)
             ->with('file')
             ->latest()

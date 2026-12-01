@@ -275,6 +275,9 @@ return [
         'hostel' => 'Hostel',
         'month' => 'mo',
         'active' => 'Active',
+        'submitted' => 'Submitted',
+        'graded' => 'Graded',
+        'returned' => 'Returned',
     ],
 
     'parent' => [
@@ -337,12 +340,18 @@ return [
         'absent' => 'Absent',
         'late' => 'Late',
         'excused' => 'Excused',
+        'grade' => 'Grade',
+        'due' => 'Due',
+        'marks' => 'Marks',
+        'my_submission' => 'Submission',
+        'save_grades' => 'Save grades',
+        'homework_graded' => 'Homework submissions updated.',
     ],
 
     'student' => [
         'submit' => 'Submit',
         'resubmit' => 'Resubmit',
-        'submitted' => 'Assignment submitted.',
+        'submitted' => 'Submission recorded.',
     ],
 
     'dashboard' => [

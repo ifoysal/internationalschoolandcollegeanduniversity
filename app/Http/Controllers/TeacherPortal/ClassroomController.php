@@ -7,6 +7,7 @@ use App\Models\AttendanceSession;
 use App\Models\Campus;
 use App\Models\Employee;
 use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\StudentAttendance;
 use App\Models\StudentEnrollment;
 use App\Models\TeacherAssignment;
@@ -28,6 +29,8 @@ use Illuminate\View\View;
 class ClassroomController extends Controller
 {
     public const STATUSES = ['present', 'absent', 'late', 'excused'];
+
+    public const SUBMISSION_STATUSES = ['submitted', 'graded', 'returned'];
 
     /** Active teaching assignments for the user's employee record. */
     private function assignments(User $user)
@@ -249,6 +252,67 @@ class ClassroomController extends Controller
             ->with('status', __('portal.teacher.attendance_closed', ['count' => $markedAbsent]));
     }
 
+    /** Homework submissions for one homework item — teacher-scoped roster. */
+    public function homeworkShow(Request $request, Homework $homework): View
+    {
+        $this->assertCanAccessHomework($request->user(), $homework);
+        $homework->load(['section.class', 'subject']);
+
+        $enrollments = StudentEnrollment::where('section_id', $homework->section_id)
+            ->where('status', 'active')
+            ->with('student.profile')
+            ->orderBy('roll_no')
+            ->get();
+
+        $submissions = HomeworkSubmission::where('homework_id', $homework->id)
+            ->get()
+            ->keyBy('enrollment_id');
+
+        return view('teacher.homework.show', [
+            'homework' => $homework,
+            'enrollments' => $enrollments,
+            'submissions' => $submissions,
+            'statuses' => self::SUBMISSION_STATUSES,
+        ]);
+    }
+
+    /** Batch grade/mark homework submissions for the section roster. */
+    public function gradeHomework(Request $request, Homework $homework): RedirectResponse
+    {
+        $this->assertCanAccessHomework($request->user(), $homework);
+
+        $data = $request->validate([
+            'entries' => ['required', 'array'],
+            'entries.*.marks' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+            'entries.*.status' => ['required', Rule::in(self::SUBMISSION_STATUSES)],
+        ]);
+
+        $validIds = StudentEnrollment::where('section_id', $homework->section_id)
+            ->whereIn('id', array_keys($data['entries']))->pluck('id')->all();
+
+        DB::transaction(function () use ($homework, $data, $validIds) {
+            foreach ($data['entries'] as $enrollmentId => $entry) {
+                if (! in_array($enrollmentId, $validIds, true)) {
+                    continue;
+                }
+                HomeworkSubmission::updateOrCreate(
+                    ['homework_id' => $homework->id, 'enrollment_id' => $enrollmentId],
+                    [
+                        'marks' => $entry['marks'] ?? null,
+                        'status' => $entry['status'],
+                        'submitted_at' => now(),
+                    ]
+                );
+            }
+        });
+
+        $campusId = $homework->section?->class?->campus_id;
+        Audit::record('homework.submissions.grade', $homework, null, ['graded' => count($validIds)], $campusId);
+
+        return redirect()->route('teacher.homework.show', $homework)
+            ->with('status', __('portal.teacher.homework_graded'));
+    }
+
     /** Teacher may touch a session only if it maps to their assignments. */
     private function assertCanAccess(User $user, AttendanceSession $session): void
     {
@@ -264,6 +328,22 @@ class ClassroomController extends Controller
             ->where('status', 'active')
             ->where('section_id', $session->section_id)
             ->where(fn ($q) => $q->whereNull('subject_id')->orWhere('subject_id', $session->subject_id))
+            ->exists();
+
+        abort_unless($covered, 403);
+    }
+
+    /** Homework is reachable when a section assignment covers its (section, subject) pair. */
+    private function assertCanAccessHomework(User $user, Homework $homework): void
+    {
+        $employee = $this->employee($user);
+        abort_unless($employee, 403);
+
+        $covered = TeacherAssignment::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', 'active')
+            ->where('section_id', $homework->section_id)
+            ->where(fn ($q) => $q->whereNull('subject_id')->orWhere('subject_id', $homework->subject_id))
             ->exists();
 
         abort_unless($covered, 403);

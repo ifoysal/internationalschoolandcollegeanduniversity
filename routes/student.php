@@ -13,4 +13,6 @@ Route::prefix('student')->name('student.')->group(function () {
         ->name('notices.read');
     Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submitAssignment'])
         ->name('assignments.submit');
+    Route::post('/homework/{homework}/submit', [StudentController::class, 'submitHomework'])
+        ->name('homework.submit');
 });

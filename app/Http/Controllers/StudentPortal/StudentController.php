@@ -5,6 +5,8 @@ namespace App\Http\Controllers\StudentPortal;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
+use App\Models\Homework;
+use App\Models\HomeworkSubmission;
 use App\Models\NoticeRecipient;
 use App\Models\Student;
 use App\Models\StudentEnrollment;
@@ -71,6 +73,39 @@ class StudentController extends Controller
         );
 
         Audit::record('assignment.submission.student_submit', $submission, null, $submission->only(['status']), $assignment->campus_id);
+
+        return redirect()->back()->with('status', __('portal.student.submitted'));
+    }
+
+    /** Student marks their own homework as submitted (resubmittable until graded). */
+    public function submitHomework(Request $request, Homework $homework): RedirectResponse
+    {
+        $user = $request->user();
+
+        $student = Student::query()->where('user_id', $user->id)->first();
+        $enrollment = $student
+            ? StudentEnrollment::where('student_id', $student->id)
+                ->where('section_id', $homework->section_id)
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        abort_unless($enrollment, 404);
+
+        $existing = HomeworkSubmission::where('homework_id', $homework->id)
+            ->where('enrollment_id', $enrollment->id)
+            ->first();
+
+        abort_if($existing && ($existing->marks !== null || $existing->status === 'graded'),
+            422, 'This homework has already been graded.');
+
+        $submission = HomeworkSubmission::updateOrCreate(
+            ['homework_id' => $homework->id, 'enrollment_id' => $enrollment->id],
+            ['status' => 'submitted', 'submitted_at' => now()]
+        );
+
+        $campusId = $homework->section?->class?->campus_id;
+        Audit::record('homework.submission.student_submit', $submission, null, $submission->only(['status']), $campusId);
 
         return redirect()->back()->with('status', __('portal.student.submitted'));
     }

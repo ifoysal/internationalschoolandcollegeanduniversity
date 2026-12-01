@@ -708,6 +708,17 @@
     rules + system-info gate + finance/academic widget gating
     (AdminDashboardTest); session revocation + PDF downloads
     (SecurityAndDocumentsTest).
+- Portal coursework submissions (migration `000198`):
+  `homework_submissions` (homework_id + enrollment_id unique,
+  submitted_at/marks/status mirroring `assignment_submissions`).
+  Students self-submit homework via `POST /student/homework/{id}/submit`
+  (graded work locked, returned work resubmittable, audit-logged);
+  teachers grade the section roster at `GET/POST
+  /teacher/homework/{id}` — access enforced by the same
+  (section, subject) teacher-assignment coverage rule as attendance.
+  Student/parent academics card now shows homework submission status
+  + submit button (student portal only). EN+BN keys.
+  `HomeworkSubmissionTest` (5 tests); suite 416/416.
 
 ## Known limitations / next tasks
 

@@ -144,7 +144,28 @@
                                     <td>{{ $hw->title }}</td>
                                     <td>{{ $hw->subject?->name_en ?? '—' }}</td>
                                     <td>{{ $hw->due_on?->toDateString() ?? '—' }}</td>
-                                    <td class="text-muted small">{{ __('portal.self.homework_label') }}</td>
+                                    <td class="small">
+                                        @php($hwSub = $hw->mySubmission)
+                                        @if ($hwSub)
+                                            {{ $hwSub->status }}@if ($hwSub->marks !== null) · {{ $hwSub->marks }} {{ __('portal.self.marks') }}@endif
+                                            @if (($canSubmit ?? false) && $hwSub->status === 'returned' && $hwSub->marks === null)
+                                                <form method="POST" action="{{ route('student.homework.submit', $hw) }}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary ms-1">{{ __('portal.student.resubmit') }}</button>
+                                                </form>
+                                            @endif
+                                        @else
+                                            <span class="text-muted">{{ __('portal.self.not_submitted') }}</span>
+                                            @if ($canSubmit ?? false)
+                                                <form method="POST" action="{{ route('student.homework.submit', $hw) }}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary ms-1">{{ __('portal.student.submit') }}</button>
+                                                </form>
+                                            @else
+                                                <span class="text-muted">{{ __('portal.self.homework_label') }}</span>
+                                            @endif
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
