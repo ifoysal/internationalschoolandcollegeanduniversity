@@ -112,17 +112,6 @@
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
         </div>
         <div class="offcanvas-body erp-sidebar-body p-0">
-            <div class="erp-nav-search">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-transparent border-0" aria-hidden="true">
-                        <i class="bi bi-search"></i>
-                    </span>
-                    <input type="search" id="erpNavSearch" class="form-control"
-                           placeholder="{{ __('portal.nav.filter_placeholder') }}"
-                           aria-label="{{ __('portal.nav.filter_placeholder') }}"
-                           autocomplete="off">
-                </div>
-            </div>
             <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
                 @foreach ($navGroups as $group)
                     @php $groupId = 'navGroup'.$loop->index; @endphp
@@ -132,7 +121,6 @@
                                     data-bs-toggle="collapse" data-bs-target="#{{ $groupId }}"
                                     aria-expanded="true"
                                     aria-controls="{{ $groupId }}">
-                                <span class="erp-nav-group-dot" aria-hidden="true"></span>
                                 <span class="erp-nav-group-label">{{ __($group['key']) }}</span>
                                 <i class="bi bi-chevron-down erp-nav-chevron" aria-hidden="true"></i>
                             </button>
@@ -414,7 +402,6 @@
         });
 
         initThemeToggle();
-        initNavSearch();
         initNavPersistence();
     });
 
@@ -433,28 +420,6 @@
             document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
             localStorage.setItem('erp-theme', dark ? 'dark' : 'light');
             applyIcon();
-        });
-    }
-
-    function initNavSearch() {
-        var input = document.getElementById('erpNavSearch');
-        var nav = document.querySelector('.erp-sidebar-body .erp-nav');
-        if (!input || !nav) return;
-
-        input.addEventListener('input', function () {
-            var q = input.value.trim().toLowerCase();
-            nav.classList.toggle('erp-nav-searching', q.length > 0);
-
-            nav.querySelectorAll('.erp-nav-group').forEach(function (group) {
-                var anyVisible = false;
-                group.querySelectorAll(':scope > .collapse > ul > li.nav-item').forEach(function (item) {
-                    var text = item.textContent.toLowerCase();
-                    var match = q.length === 0 || text.indexOf(q) !== -1;
-                    item.style.display = match ? '' : 'none';
-                    if (match) anyVisible = true;
-                });
-                group.style.display = anyVisible ? '' : 'none';
-            });
         });
     }
 

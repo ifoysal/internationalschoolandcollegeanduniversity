@@ -731,8 +731,8 @@
 ```
 composer validate                 # valid
 php artisan migrate:status        # 103 migrations, 0 pending (MySQL)
-php artisan route:list            # 686 routes
-php artisan test                  # 387 tests
+php artisan route:list            # 693 routes
+php artisan test                  # 395 tests
 ```
 
 UAT checklist: `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` §7.

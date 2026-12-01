@@ -250,20 +250,6 @@ body {
     background: var(--erp-sidebar-hover);
 }
 
-.erp-nav-group-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 3px;
-    background: var(--erp-teal);
-    flex-shrink: 0;
-}
-
-.erp-nav-group:nth-of-type(6n+2) .erp-nav-group-dot { background: #3B82F6; }
-.erp-nav-group:nth-of-type(6n+3) .erp-nav-group-dot { background: #10B981; }
-.erp-nav-group:nth-of-type(6n+4) .erp-nav-group-dot { background: #F59E0B; }
-.erp-nav-group:nth-of-type(6n+5) .erp-nav-group-dot { background: #8B5CF6; }
-.erp-nav-group:nth-of-type(6n+0) .erp-nav-group-dot { background: #EC4899; }
-
 .erp-nav-group-label {
     flex: 1;
 }
@@ -309,13 +295,13 @@ body {
 
 .erp-nav .nav-link.active {
     color: #fff;
-    background: var(--erp-teal-soft);
+    background: transparent;
     border-left-color: var(--erp-teal);
     font-weight: 600;
 }
 
 .erp-nav .nav-link.active .bi {
-    color: var(--erp-gold);
+    color: var(--erp-teal);
 }
 
 .erp-nav-item-chevron {
@@ -335,9 +321,10 @@ body {
 }
 
 .erp-nav-sub .nav-link.active {
-    color: var(--erp-gold);
-    background: var(--erp-sidebar-hover);
-    border-left-color: var(--erp-gold);
+    color: #fff;
+    background: transparent;
+    border-left-color: var(--erp-teal);
+    font-weight: 600;
 }
 
 .erp-main {
@@ -646,41 +633,6 @@ body {
 [data-bs-theme="dark"] .erp-card {
     border-color: rgba(255, 255, 255, 0.07);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-}
-
-/* Sidebar menu search */
-.erp-nav-search {
-    padding: 0.6rem 0.75rem 0.25rem;
-    position: sticky;
-    top: 0;
-    background: var(--erp-sidebar-bg);
-    z-index: 2;
-}
-
-.erp-nav-search .form-control {
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #E2E8F0;
-    font-size: 0.82rem;
-}
-
-.erp-nav-search .form-control::placeholder {
-    color: var(--erp-sidebar-muted);
-}
-
-.erp-nav-search .form-control:focus {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--erp-teal);
-    box-shadow: none;
-    color: #fff;
-}
-
-.erp-nav.erp-nav-searching .collapse {
-    display: block !important;
-}
-
-.erp-nav.erp-nav-searching .erp-nav-group-title {
-    pointer-events: none;
 }
 
 /* ---------- Print: reports, invoices, transcripts ---------- */
