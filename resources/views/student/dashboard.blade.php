@@ -31,7 +31,7 @@
     @if ($hasAcademics)
         <h2 class="h6 text-muted text-uppercase mb-3">{{ __('portal.self.my_academics') }}</h2>
         @foreach ($data['students'] as $card)
-            @include('self.partials.student-card', ['card' => $card])
+            @include('self.partials.student-card', ['card' => $card, 'canSubmit' => true])
         @endforeach
     @endif
 

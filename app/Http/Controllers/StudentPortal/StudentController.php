@@ -3,8 +3,13 @@
 namespace App\Http\Controllers\StudentPortal;
 
 use App\Http\Controllers\Controller;
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
 use App\Models\NoticeRecipient;
+use App\Models\Student;
+use App\Models\StudentEnrollment;
 use App\Services\SelfServiceService;
+use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -35,6 +40,39 @@ class StudentController extends Controller
             'user' => $request->user()->loadMissing('profile'),
             'notices' => $this->selfService->noticesQuery($request->user())->paginate(15),
         ]);
+    }
+
+    /** Student submits their own assignment work (status marker + timestamp). */
+    public function submitAssignment(Request $request, Assignment $assignment): RedirectResponse
+    {
+        $user = $request->user();
+
+        $student = Student::query()->where('user_id', $user->id)->first();
+        $enrollment = $student
+            ? StudentEnrollment::where('student_id', $student->id)
+                ->where('section_id', $assignment->section_id)
+                ->where('status', 'active')
+                ->first()
+            : null;
+
+        abort_unless($enrollment, 404);
+        abort_unless($assignment->status === 'published', 422, 'Assignment is not open for submission.');
+
+        $existing = AssignmentSubmission::where('assignment_id', $assignment->id)
+            ->where('enrollment_id', $enrollment->id)
+            ->first();
+
+        abort_if($existing && ($existing->marks !== null || $existing->status === 'graded'),
+            422, 'This assignment has already been graded.');
+
+        $submission = AssignmentSubmission::updateOrCreate(
+            ['assignment_id' => $assignment->id, 'enrollment_id' => $enrollment->id],
+            ['status' => 'submitted', 'submitted_at' => now()]
+        );
+
+        Audit::record('assignment.submission.student_submit', $submission, null, $submission->only(['status']), $assignment->campus_id);
+
+        return redirect()->back()->with('status', __('portal.student.submitted'));
     }
 
     public function markNoticesRead(Request $request): RedirectResponse

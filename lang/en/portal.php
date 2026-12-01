@@ -339,6 +339,12 @@ return [
         'excused' => 'Excused',
     ],
 
+    'student' => [
+        'submit' => 'Submit',
+        'resubmit' => 'Resubmit',
+        'submitted' => 'Assignment submitted.',
+    ],
+
     'dashboard' => [
         'title' => 'Dashboard',
         'kpi' => [

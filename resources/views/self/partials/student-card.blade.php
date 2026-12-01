@@ -121,8 +121,20 @@
                                         @php($sub = $assignment->mySubmission)
                                         @if ($sub)
                                             {{ $sub->status }}@if ($sub->marks !== null) · {{ $sub->marks }} {{ __('portal.self.marks') }}@endif
+                                            @if (($canSubmit ?? false) && $assignment->status === 'published' && $sub->status === 'returned' && $sub->marks === null)
+                                                <form method="POST" action="{{ route('student.assignments.submit', $assignment) }}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary ms-1">{{ __('portal.student.resubmit') }}</button>
+                                                </form>
+                                            @endif
                                         @else
                                             <span class="text-muted">{{ __('portal.self.not_submitted') }}</span>
+                                            @if (($canSubmit ?? false) && $assignment->status === 'published')
+                                                <form method="POST" action="{{ route('student.assignments.submit', $assignment) }}" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary ms-1">{{ __('portal.student.submit') }}</button>
+                                                </form>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>
