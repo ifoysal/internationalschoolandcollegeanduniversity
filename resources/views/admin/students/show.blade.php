@@ -73,7 +73,7 @@
                                 <td>{{ $h->from_status ?? '—' }}</td>
                                 <td>{{ $h->to_status }}</td>
                                 <td>{{ $h->reason ?? '—' }}</td>
-                                <td>{{ $h->actor?->name ?? '—' }}</td>
+                                <td>{{ $h->actor?->display_name ?? '—' }}</td>
                                 <td>{{ $h->changed_at->format('d M Y H:i') }}</td>
                             </tr>
                         @empty

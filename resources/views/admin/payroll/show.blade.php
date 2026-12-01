@@ -67,7 +67,7 @@
                     @php $totGross += $item->gross_poisha; $totDed += $item->deduction_poisha; $totNet += $item->net_poisha; @endphp
                     <tr>
                         <td>
-                            <div class="fw-semibold">{{ $item->employee?->user?->name_en ?? $item->employee?->employee_no ?? '—' }}</div>
+                            <div class="fw-semibold">{{ $item->employee?->user?->display_name ?? $item->employee?->employee_no ?? '—' }}</div>
                             <div class="text-muted small">{{ $item->employee?->employee_no }}</div>
                         </td>
                         <td>{{ \App\Support\Money::format($item->gross_poisha) }}</td>

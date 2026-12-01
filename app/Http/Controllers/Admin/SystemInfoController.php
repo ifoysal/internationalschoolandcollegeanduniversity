@@ -30,7 +30,7 @@ class SystemInfoController extends Controller
             'health' => $this->health(),
             'counts' => $this->counts($institution?->id),
             'recentActivity' => AuditLog::query()
-                ->with('actor:id,name')
+                ->with('actor.profile')
                 ->latest('created_at')->limit(8)->get(),
         ]);
     }

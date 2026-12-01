@@ -33,7 +33,7 @@
                         <td>{{ $r->payment?->method?->name_en ?? '—' }}</td>
                         <td class="fw-semibold">{{ \App\Support\Money::format($r->amount_poisha) }}</td>
                         <td class="small">{{ $r->reason ?? '—' }}</td>
-                        <td>{{ $r->requester?->name_en ?? '—' }}</td>
+                        <td>{{ $r->requester?->display_name ?? '—' }}</td>
                         <td><span class="badge {{ ['requested' => 'bg-warning text-dark', 'approved' => 'bg-primary', 'processed' => 'bg-success', 'rejected' => 'bg-danger'][$r->status] ?? 'bg-secondary' }}">{{ ucfirst($r->status) }}</span></td>
                         <td class="text-end">
                             @if($canRefund)

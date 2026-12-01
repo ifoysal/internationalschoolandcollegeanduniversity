@@ -24,7 +24,7 @@
                 <select name="actor_id" class="form-select form-select-sm">
                     <option value="">{{ __('portal.audit.all') }}</option>
                     @foreach($actors as $a)
-                        <option value="{{ $a->id }}" @selected(request('actor_id')==$a->id)>{{ $a->name }}</option>
+                        <option value="{{ $a->id }}" @selected(request('actor_id')==$a->id)>{{ $a->display_name ?? '—' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -69,7 +69,7 @@
                 @forelse($logs as $log)
                     <tr>
                         <td class="small text-nowrap">{{ $log->created_at?->format('d M Y H:i:s') }}</td>
-                        <td class="small">{{ $log->actor?->name ?? '—' }}</td>
+                        <td class="small">{{ $log->actor?->display_name ?? '—' }}</td>
                         <td><code class="small">{{ $log->action }}</code></td>
                         <td class="small">{{ class_basename((string) $log->subject_type) }}@if($log->subject_id) <span class="text-muted">#{{ \Illuminate\Support\Str::limit($log->subject_id, 10, '') }}</span>@endif</td>
                         <td class="small text-muted">{{ $log->ip ?? '—' }}</td>

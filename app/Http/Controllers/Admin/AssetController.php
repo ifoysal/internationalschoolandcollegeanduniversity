@@ -23,7 +23,7 @@ class AssetController extends Controller
 {
     public function index(): View
     {
-        $assets = Asset::with(['campus', 'category', 'activeAssignment.assignee', 'activeAssignment.student.user.profile'])
+        $assets = Asset::with(['campus', 'category', 'activeAssignment.assignee.profile', 'activeAssignment.student.user.profile'])
             ->when(request('q'), fn ($q, $term) => $q->where(fn ($w) => $w
                 ->where('asset_no', 'like', "%{$term}%")
                 ->orWhere('name_en', 'like', "%{$term}%")
@@ -59,7 +59,7 @@ class AssetController extends Controller
 
     public function edit(Asset $asset): View
     {
-        $asset->load(['assignments.assignee', 'assignments.student.user.profile', 'maintenances.recorder']);
+        $asset->load(['assignments.assignee.profile', 'assignments.student.user.profile', 'maintenances.recorder']);
 
         return view('admin.assets.form', $this->formData($asset));
     }
@@ -191,7 +191,7 @@ class AssetController extends Controller
             'asset' => $asset,
             'campuses' => Campus::where('status', 'active')->orderBy('name_en')->get(['id', 'name_en']),
             'categories' => AssetCategory::orderBy('name_en')->get(['id', 'name_en', 'parent_id']),
-            'users' => User::orderBy('email')->limit(500)->get(['id', 'name_en', 'email']),
+            'users' => User::with('profile:id,user_id,full_name_en')->orderBy('email')->limit(500)->get(['id', 'email', 'phone']),
             'students' => Student::with('user.profile')->orderBy('student_no')->limit(500)->get(),
         ];
     }

@@ -58,7 +58,7 @@
                                 <td><code class="small">{{ $s->report_key }}</code></td>
                                 <td>{{ ucfirst($s->frequency) }}</td>
                                 <td>{{ $s->next_run_at?->format('d M Y') ?? '—' }}</td>
-                                <td>{{ $s->creator?->name_en ?? '—' }}</td>
+                                <td>{{ $s->creator?->display_name ?? '—' }}</td>
                                 <td class="text-end">
                                     @if($canSchedule)
                                         <form method="POST" action="{{ route('admin.reports.schedules.destroy', $s) }}" class="d-inline" onsubmit="return confirm('Remove schedule?')">

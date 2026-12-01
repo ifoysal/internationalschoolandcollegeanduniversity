@@ -33,7 +33,7 @@
                     <td>{{ $inquiry->program?->name_en ?? '—' }}</td>
                     <td>{{ $inquiry->campus?->name_en ?? '—' }}</td>
                     <td><span class="badge text-bg-secondary">{{ ucfirst(str_replace('_', ' ', $inquiry->status)) }}</span></td>
-                    <td>{{ $inquiry->assignee?->name ?? '—' }}</td>
+                    <td>{{ $inquiry->assignee?->display_name ?? '—' }}</td>
                     <td class="text-muted small">{{ $inquiry->created_at->format('d M Y') }}</td>
                     <td><a href="{{ route('admin.inquiries.show', $inquiry) }}" class="btn btn-sm btn-outline-primary">View</a></td>
                 </tr>

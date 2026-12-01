@@ -40,7 +40,7 @@ class PromotionController extends Controller
             'policies' => PromotionPolicy::with('program:id,name_en')->get(),
             'recent' => EnrollmentPromotion::with([
                 'fromEnrollment.student.profile', 'fromEnrollment.section', 'fromEnrollment.academicYear',
-                'toEnrollment.section', 'toEnrollment.academicYear', 'policy', 'approver',
+                'toEnrollment.section', 'toEnrollment.academicYear', 'policy', 'approver.profile',
             ])->latest()->limit(30)->get(),
             'preview' => $this->previewCount($request),
         ]);

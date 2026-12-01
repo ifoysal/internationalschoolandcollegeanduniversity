@@ -131,7 +131,7 @@
                             @foreach ($recentActivity as $log)
                                 <tr>
                                     <td class="ps-3 small">{{ $log->created_at?->format('d M Y H:i') }}</td>
-                                    <td class="small">{{ $log->actor?->name ?? '—' }}</td>
+                                    <td class="small">{{ $log->actor?->display_name ?? '—' }}</td>
                                     <td class="small"><code>{{ $log->action }}</code></td>
                                     <td class="pe-3 small text-muted">{{ class_basename((string) $log->subject_type) }}#{{ $log->subject_id }}</td>
                                 </tr>

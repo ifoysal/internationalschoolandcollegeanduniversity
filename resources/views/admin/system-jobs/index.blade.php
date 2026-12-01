@@ -67,7 +67,7 @@
                                     </span>
                                 </td>
                                 <td class="small">{{ $b->processed_rows }}/{{ $b->total_rows }}@if($b->failed_rows) <span class="text-danger">({{ $b->failed_rows }} ✗)</span>@endif</td>
-                                <td class="small">{{ $b->user?->name ?? '—' }}</td>
+                                <td class="small">{{ $b->user?->display_name ?? '—' }}</td>
                             </tr>
                         @empty
                             <x-table-empty :colspan="4">{{ __('portal.system_jobs.empty_batches') }}</x-table-empty>

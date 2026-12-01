@@ -87,7 +87,7 @@
                         <td class="small">{{ $p->fromEnrollment?->section?->name }}<br><span class="text-muted">{{ $p->fromEnrollment?->academicYear?->name }}</span></td>
                         <td class="small">{{ $p->toEnrollment?->section?->name }}<br><span class="text-muted">{{ $p->toEnrollment?->academicYear?->name }}</span></td>
                         <td class="small">{{ $p->policy?->name ?? '—' }}</td>
-                        <td class="small">{{ $p->approver?->name }}</td>
+                        <td class="small">{{ $p->approver?->display_name ?? '—' }}</td>
                         <td class="small text-nowrap">{{ $p->created_at?->format('d M Y H:i') }}</td>
                     </tr>
                 @empty

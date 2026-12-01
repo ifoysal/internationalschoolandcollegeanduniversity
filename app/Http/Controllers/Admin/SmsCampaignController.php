@@ -20,7 +20,7 @@ class SmsCampaignController extends Controller
     public function index(): View
     {
         return view('admin.sms.campaigns', [
-            'campaigns' => SmsCampaign::with('creator:id,name_en', 'template:id,name')
+            'campaigns' => SmsCampaign::with('creator.profile', 'template:id,name')
                 ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
                 ->latest()->paginate(20)->withQueryString(),
             'campuses' => Campus::where('institution_id', request()->user()->institution_id)
@@ -102,7 +102,7 @@ class SmsCampaignController extends Controller
             ->latest()->paginate(30)->withQueryString();
 
         return view('admin.sms.campaign-show', [
-            'campaign' => $campaign->load('creator:id,name_en', 'template:id,name'),
+            'campaign' => $campaign->load('creator.profile', 'template:id,name'),
             'logs' => $logs,
             'statuses' => ['queued', 'sent', 'delivered', 'failed', 'cancelled'],
         ]);

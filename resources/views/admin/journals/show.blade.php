@@ -21,7 +21,7 @@
         <dl class="row mb-0">
             <dt class="col-md-2">Memo</dt><dd class="col-md-10">{{ $entry->memo ?? '—' }}</dd>
             <dt class="col-md-2">Financial year</dt><dd class="col-md-10">{{ $entry->financialYear?->name ?? '—' }}</dd>
-            <dt class="col-md-2">Posted by</dt><dd class="col-md-10">{{ $entry->postedBy?->name_en ?? '—' }} at {{ $entry->posted_at?->format('Y-m-d H:i') }}</dd>
+            <dt class="col-md-2">Posted by</dt><dd class="col-md-10">{{ $entry->postedBy?->display_name ?? '—' }} at {{ $entry->posted_at?->format('Y-m-d H:i') }}</dd>
         </dl>
     </div>
 </div>

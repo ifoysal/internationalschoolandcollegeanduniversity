@@ -106,7 +106,7 @@
                     <tbody>
                         @forelse ($asset->assignments->sortByDesc('assigned_on') as $a)
                             <tr>
-                                <td>{{ $a->assignee?->name_en ?? $a->student?->user?->profile?->full_name_en ?? '—' }}</td>
+                                <td>{{ $a->assignee?->display_name ?? $a->student?->user?->profile?->full_name_en ?? '—' }}</td>
                                 <td>{{ $a->assigned_on?->format('d M Y') }}</td>
                                 <td>{{ $a->expected_return_on?->format('d M Y') ?? '—' }}</td>
                                 <td><span class="badge bg-{{ $a->status === 'active' ? 'info' : 'secondary' }}">{{ $a->status }}</span></td>
@@ -132,7 +132,7 @@
                         <select class="form-select form-select-sm" name="assignee_user_id" id="asg_user">
                             <option value="">— Staff user —</option>
                             @foreach ($users as $u)
-                                <option value="{{ $u->id }}">{{ $u->name_en ?? $u->email }}</option>
+                                <option value="{{ $u->id }}">{{ $u->display_name ?? $u->email }}</option>
                             @endforeach
                         </select>
                     </div>

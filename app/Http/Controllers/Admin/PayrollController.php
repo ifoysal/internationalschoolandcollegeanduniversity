@@ -161,7 +161,7 @@ class PayrollController extends Controller
     public function show(PayrollRun $payrollRun): View
     {
         $this->assertRunAccess($payrollRun);
-        $payrollRun->load(['period', 'campus', 'items.employee.user', 'items.components.component']);
+        $payrollRun->load(['period', 'campus', 'items.employee.user.profile', 'items.components.component']);
 
         return view('admin.payroll.show', [
             'run' => $payrollRun,

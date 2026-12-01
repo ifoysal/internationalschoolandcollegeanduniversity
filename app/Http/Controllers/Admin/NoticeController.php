@@ -24,7 +24,7 @@ class NoticeController extends Controller
         $user = request()->user();
 
         return view('admin.notices.index', [
-            'notices' => Notice::with(['campus:id,name_en', 'creator:id,name_en'])
+            'notices' => Notice::with(['campus:id,name_en', 'creator.profile'])
                 ->withCount('recipients')
                 ->when(request('status'), fn ($q, $v) => $q->where('status', $v))
                 ->when(request('audience'), fn ($q, $v) => $q->where('audience', $v))

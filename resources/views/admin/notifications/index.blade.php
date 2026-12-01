@@ -54,7 +54,7 @@
                                 <td>{{ $l->created_at?->format('d M H:i') }}</td>
                                 <td>{{ ucfirst(str_replace('_', '-', $l->channel)) }}</td>
                                 <td><code class="small">{{ $l->template_key ?? '—' }}</code></td>
-                                <td>{{ $l->user?->name_en ?? '—' }}</td>
+                                <td>{{ $l->user?->display_name ?? '—' }}</td>
                                 <td class="small">{{ $l->recipient ?? '—' }}</td>
                                 <td><span class="badge bg-{{ ['queued' => 'warning text-dark', 'sent' => 'success', 'failed' => 'danger', 'read' => 'info'][$l->status] ?? 'secondary' }}">{{ ucfirst($l->status) }}</span></td>
                             </tr>

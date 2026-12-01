@@ -53,7 +53,7 @@
                             <div class="small fw-semibold">{{ $log->action }}</div>
                             <div class="small text-muted">
                                 {{ class_basename($log->subject_type) }}@if ($log->subject_id) #{{ \Illuminate\Support\Str::limit($log->subject_id, 8, '') }}@endif
-                                @if ($log->actor) · {{ __('portal.dashboard.activity.by') }} {{ $log->actor->name }}@endif
+                                @if ($log->actor) · {{ __('portal.dashboard.activity.by') }} {{ $log->actor?->display_name }}@endif
                             </div>
                         </div>
                         <span class="small text-muted text-nowrap">{{ $log->created_at?->diffForHumans() }}</span>

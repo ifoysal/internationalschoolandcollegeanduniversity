@@ -17,19 +17,19 @@ class AuditLogController extends Controller
 
     public function index(Request $request): View
     {
-        $logs = $this->filtered($request)->with('actor:id,name')->latest('created_at')->paginate(50)->withQueryString();
+        $logs = $this->filtered($request)->with('actor.profile')->latest('created_at')->paginate(50)->withQueryString();
 
         return view('admin.audit-logs.index', [
             'logs' => $logs,
             'campuses' => Campus::orderBy('name_en')->get(['id', 'name_en']),
-            'actors' => User::orderBy('name')->get(['id', 'name']),
+            'actors' => User::with('profile:id,user_id,full_name_en')->orderBy('email')->limit(500)->get(['id', 'email', 'phone']),
             'actions' => AuditLog::query()->select('action')->distinct()->orderBy('action')->pluck('action'),
         ]);
     }
 
     public function export(Request $request): StreamedResponse
     {
-        $rows = $this->filtered($request)->with('actor:id,name')->latest('created_at')->limit(10000)->get();
+        $rows = $this->filtered($request)->with('actor.profile')->latest('created_at')->limit(10000)->get();
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -37,7 +37,7 @@ class AuditLogController extends Controller
             foreach ($rows as $log) {
                 fputcsv($out, [
                     $log->created_at?->toDateTimeString(),
-                    $log->actor?->name,
+                    $log->actor?->display_name,
                     $log->action,
                     class_basename((string) $log->subject_type).'#'.$log->subject_id,
                     $log->campus_id,

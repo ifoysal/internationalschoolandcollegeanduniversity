@@ -63,6 +63,12 @@ class User extends Authenticatable
         return $this->hasOne(UserProfile::class);
     }
 
+    /** Best available human-readable name: profile → email → phone. */
+    public function getDisplayNameAttribute(): ?string
+    {
+        return $this->profile?->full_name_en ?? $this->email ?? $this->phone;
+    }
+
     public function userRoles(): HasMany
     {
         return $this->hasMany(UserRole::class);

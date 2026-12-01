@@ -64,7 +64,7 @@
                                 <td>
                                     @if ($asset->activeAssignment->first())
                                         @php $a = $asset->activeAssignment->first(); @endphp
-                                        {{ $a->assignee?->name_en ?? $a->student?->user?->profile?->full_name_en ?? '—' }}
+                                        {{ $a->assignee?->display_name ?? $a->student?->user?->profile?->full_name_en ?? '—' }}
                                     @else — @endif
                                 </td>
                                 <td><span class="badge bg-secondary">{{ ucfirst($asset->condition) }}</span></td>

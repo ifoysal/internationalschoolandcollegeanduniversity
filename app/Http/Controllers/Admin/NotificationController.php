@@ -20,7 +20,7 @@ class NotificationController extends Controller
         return view('admin.notifications.index', [
             'templates' => NotificationTemplate::where(fn ($q) => $q->whereNull('institution_id')->orWhere('institution_id', $user->institution_id))
                 ->orderBy('key')->orderBy('channel')->get(),
-            'logs' => NotificationLog::with('user:id,name_en')
+            'logs' => NotificationLog::with('user.profile')
                 ->where('institution_id', $user->institution_id)
                 ->when(request('channel'), fn ($q, $v) => $q->where('channel', $v))
                 ->when(request('status'), fn ($q, $v) => $q->where('status', $v))

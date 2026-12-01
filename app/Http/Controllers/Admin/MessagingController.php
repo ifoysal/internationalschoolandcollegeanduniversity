@@ -137,7 +137,6 @@ class MessagingController extends Controller
     {
         return $user->profile?->full_name_en
             ?? $user->profile?->full_name_bn
-            ?? $user->name_en
             ?? $user->email
             ?? (string) $user->phone;
     }

@@ -54,7 +54,7 @@
                     <li class="list-group-item">
                         <div class="d-flex justify-content-between">
                             <span class="badge text-bg-{{ $r->decision === 'approved' || $r->decision === 'shortlisted' ? 'success' : ($r->decision === 'rejected' ? 'danger' : 'warning') }}">{{ ucfirst($r->decision) }}</span>
-                            <small class="text-muted">{{ $r->reviewed_at?->format('d M Y H:i') }} · {{ $r->reviewer?->name ?? 'system' }}</small>
+                            <small class="text-muted">{{ $r->reviewed_at?->format('d M Y H:i') }} · {{ $r->reviewer?->display_name ?? 'system' }}</small>
                         </div>
                         @if ($r->note)<div class="small mt-1">{{ $r->note }}</div>@endif
                     </li>

@@ -41,7 +41,7 @@ class ReportController extends Controller
         return view('admin.reports.index', [
             'reports' => self::REPORTS,
             'schedules' => ScheduledReport::where('institution_id', $user->institution_id)
-                ->with('creator:id,name_en')->latest()->get(),
+                ->with('creator.profile')->latest()->get(),
             'reportKeys' => array_keys(self::REPORTS),
         ]);
     }

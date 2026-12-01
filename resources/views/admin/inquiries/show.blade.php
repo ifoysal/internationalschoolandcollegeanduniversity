@@ -103,13 +103,13 @@
                     <select name="assigned_to" class="form-select mb-3">
                         <option value="">Unassigned</option>
                         @foreach($agents as $agent)
-                            <option value="{{ $agent->id }}" @selected($inquiry->assigned_to === $agent->id)>{{ $agent->name }}</option>
+                            <option value="{{ $agent->id }}" @selected($inquiry->assigned_to === $agent->id)>{{ $agent->display_name ?? '—' }}</option>
                         @endforeach
                     </select>
                     <button class="btn btn-outline-primary">Assign</button>
                 </form>
                 @if($inquiry->assignee)
-                    <div class="small text-muted mt-2">Assigned to {{ $inquiry->assignee->name }}</div>
+                    <div class="small text-muted mt-2">Assigned to {{ $inquiry->assignee?->display_name ?? '—' }}</div>
                 @endif
             </div>
         </div>

@@ -28,7 +28,7 @@ class JournalController extends Controller
                 // Scoped users only see entries touching their campuses.
                 $q->whereHas('lines', fn ($l) => $l->whereIn('campus_id', $campusIds));
             })
-            ->with('postedBy:id,name_en')
+            ->with('postedBy.profile')
             ->orderByDesc('posted_on')->orderByDesc('entry_no')
             ->paginate(25)->withQueryString();
 
@@ -44,7 +44,7 @@ class JournalController extends Controller
     public function show(JournalEntry $journalEntry): View
     {
         abort_unless($journalEntry->institution_id === request()->user()->institution_id, 403);
-        $journalEntry->load(['lines.account', 'lines.campus:id,name_en', 'postedBy:id,name_en', 'financialYear']);
+        $journalEntry->load(['lines.account', 'lines.campus:id,name_en', 'postedBy.profile', 'financialYear']);
 
         return view('admin.journals.show', ['entry' => $journalEntry]);
     }

@@ -18,7 +18,7 @@ class SystemJobsController extends Controller
         $user = request()->user();
 
         return view('admin.system-jobs.index', [
-            'imports' => ImportBatch::with('user:id,name')
+            'imports' => ImportBatch::with('user.profile')
                 ->when($user->institution_id, fn ($q) => $q->where(fn ($w) => $w->where('institution_id', $user->institution_id)->orWhereNull('institution_id')))
                 ->latest()->limit(50)->get(),
             'jobs' => BackgroundJobLog::latest()->limit(50)->get(),

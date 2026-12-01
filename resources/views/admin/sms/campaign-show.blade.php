@@ -68,7 +68,7 @@
         @if($campaign->template)
             <div class="small text-muted mt-2">{{ __('portal.sms.from_template') }}: {{ $campaign->template->name }}</div>
         @endif
-        <div class="small text-muted mt-1">{{ __('portal.sms.created_by') }}: {{ $campaign->creator?->name ?? '—' }} · {{ $campaign->created_at->format('d M Y H:i') }}</div>
+        <div class="small text-muted mt-1">{{ __('portal.sms.created_by') }}: {{ $campaign->creator?->display_name ?? '—' }} · {{ $campaign->created_at->format('d M Y H:i') }}</div>
     </div>
 </div>
 

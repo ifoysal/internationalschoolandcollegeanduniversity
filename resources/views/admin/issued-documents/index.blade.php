@@ -61,7 +61,7 @@
                                 <td>{{ str_replace('_', ' ', ucfirst($d->document_type)) }}</td>
                                 <td>{{ ucfirst($d->subject_type) }} <code class="small">{{ \Illuminate\Support\Str::limit($d->subject_id, 8) }}</code></td>
                                 <td>{{ $d->issued_at?->format('d M Y') }}</td>
-                                <td>{{ $d->issuer?->name_en ?? '—' }}</td>
+                                <td>{{ $d->issuer?->display_name ?? '—' }}</td>
                                 <td><span class="badge bg-{{ ['issued' => 'success', 'revoked' => 'danger', 'expired' => 'secondary'][$d->status] ?? 'secondary' }}">{{ ucfirst($d->status) }}</span></td>
                                 <td><a href="{{ route('public.documents.verify', $d->verification_token) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Verify</a></td>
                                 <td class="text-end">

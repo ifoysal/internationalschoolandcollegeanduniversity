@@ -180,7 +180,7 @@
                         @foreach ($revisions as $rev)
                         <tr>
                             <td>v{{ $rev->version_no }}</td>
-                            <td>{{ $rev->editor?->name ?? '—' }}</td>
+                            <td>{{ $rev->editor?->display_name ?? '—' }}</td>
                             <td><span class="badge text-bg-secondary">{{ $rev->snapshot['status'] ?? '—' }}</span></td>
                             <td class="small text-muted">{{ $rev->created_at->format('d M Y H:i') }}</td>
                             <td>

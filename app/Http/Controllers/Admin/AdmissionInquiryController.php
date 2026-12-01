@@ -42,9 +42,10 @@ class AdmissionInquiryController extends Controller
                 ->when($inquiry->campus_id, fn ($q) => $q->whereHas('session', fn ($s) => $s->where('campus_id', $inquiry->campus_id)))
                 ->orderBy('created_at', 'desc')
                 ->get(),
-            'agents' => User::whereHas('roles', fn ($q) => $q->where('key', 'like', '%admission%'))
+            'agents' => User::with('profile:id,user_id,full_name_en')
+                ->whereHas('roles', fn ($q) => $q->where('key', 'like', '%admission%'))
                 ->orWhereHas('roles.permissions', fn ($q) => $q->where('key', 'website.inquiries.update'))
-                ->orderBy('name')->limit(100)->get(['id', 'name', 'email']),
+                ->orderBy('email')->limit(100)->get(['id', 'email', 'phone']),
         ]);
     }
 

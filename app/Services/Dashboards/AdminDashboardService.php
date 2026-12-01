@@ -260,7 +260,7 @@ class AdminDashboardService
     private function recentActivity(User $user, ?array $campusIds)
     {
         return AuditLog::query()
-            ->with('actor:id,name')
+            ->with('actor.profile')
             ->when($campusIds !== null, fn ($q) => $q->where(fn ($w) => $w->whereIn('campus_id', $campusIds)->orWhereNull('campus_id')))
             ->latest('created_at')
             ->limit(10)

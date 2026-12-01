@@ -21,7 +21,7 @@ class DocumentController extends Controller
         $user = request()->user();
 
         return view('admin.issued-documents.index', [
-            'documents' => IssuedDocument::with(['template:id,key,name_en', 'issuer:id,name_en'])
+            'documents' => IssuedDocument::with(['template:id,key,name_en', 'issuer.profile'])
                 ->where('institution_id', $user->institution_id)
                 ->when(request('status'), fn ($q, $v) => $q->where('status', $v))
                 ->when(request('type'), fn ($q, $v) => $q->where('document_type', $v))
@@ -131,14 +131,14 @@ class DocumentController extends Controller
 
             return [
                 'student_no' => $s?->student_no,
-                'name' => $s?->user?->profile?->full_name_en ?? $s?->user?->name_en,
+                'name' => $s?->user?->display_name,
             ];
         }
         $e = Employee::with('user.profile')->find($id);
 
         return [
             'employee_no' => $e?->employee_no,
-            'name' => $e?->user?->profile?->full_name_en ?? $e?->user?->name_en,
+            'name' => $e?->user?->display_name,
         ];
     }
 }

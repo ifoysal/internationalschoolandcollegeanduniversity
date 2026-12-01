@@ -29,7 +29,7 @@ class RefundController extends Controller
 
         return view('admin.refunds.index', [
             'refunds' => Refund::whereHas('payment', fn ($q) => $q->whereIn('campus_id', $campusIds))
-                ->with(['payment.method', 'payment.campus:id,name_en', 'requester:id,name_en', 'approver:id,name_en'])
+                ->with(['payment.method', 'payment.campus:id,name_en', 'requester.profile', 'approver.profile'])
                 ->when(request('status'), fn ($q, $v) => $q->where('status', $v))
                 ->latest()->paginate(25)->withQueryString(),
             'payments' => Payment::whereIn('campus_id', $campusIds)
