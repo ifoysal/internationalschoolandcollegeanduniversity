@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Jobs\SendSmsJob;
 use App\Models\SmsLog;
 use App\Services\Sms\DTO\SmsMessage;
+use App\Services\Sms\Exceptions\SmsSendException;
+use App\Services\Sms\SmsCampaignService;
 use App\Services\Sms\SmsFactory;
 use App\Services\Sms\SmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,7 +100,7 @@ class SmsServiceTest extends TestCase
             'provider' => 'bulksmsbd', 'status' => 'queued',
         ]);
 
-        (new SendSmsJob($log))->handle(app(SmsService::class));
+        (new SendSmsJob($log))->handle(app(SmsService::class), app(SmsCampaignService::class));
 
         $this->assertSame('sent', $log->fresh()->status);
         $this->assertSame('J-1', $log->fresh()->provider_message_id);
@@ -113,7 +115,7 @@ class SmsServiceTest extends TestCase
     public function test_unconfigured_provider_fails(): void
     {
         config(['sms.providers.bulksmsbd.api_key' => null]);
-        $this->expectException(\App\Services\Sms\Exceptions\SmsSendException::class);
+        $this->expectException(SmsSendException::class);
         app(SmsService::class)->sendNow(new SmsMessage('0171', 'x'));
     }
 }

@@ -3,29 +3,56 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\SendSmsJob;
 use App\Models\Campus;
 use App\Models\SmsCampaign;
 use App\Models\SmsLog;
-use App\Models\Student;
-use App\Models\User;
-use App\Services\Sms\SmsFactory;
+use App\Models\SmsTemplate;
+use App\Services\Sms\SmsCampaignService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class SmsCampaignController extends Controller
 {
+    public function __construct(private SmsCampaignService $campaigns) {}
+
     public function index(): View
     {
         return view('admin.sms.campaigns', [
-            'campaigns' => SmsCampaign::with('creator:id,name_en')
+            'campaigns' => SmsCampaign::with('creator:id,name_en', 'template:id,name')
                 ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
                 ->latest()->paginate(20)->withQueryString(),
             'campuses' => Campus::where('institution_id', request()->user()->institution_id)
                 ->where('status', 'active')->orderBy('code')->get(['id', 'code', 'name_en']),
-            'audiences' => ['all' => 'All users', 'students' => 'Students', 'staff_guardians' => 'Staff & guardians'],
+            'templates' => SmsTemplate::where('institution_id', request()->user()->institution_id)
+                ->where('is_active', true)->orderBy('name')->get(['id', 'name', 'body', 'purpose']),
+            'audiences' => [
+                'all' => __('portal.sms.audience_all'),
+                'students' => __('portal.sms.audience_students'),
+                'staff_guardians' => __('portal.sms.audience_staff_guardians'),
+            ],
+            'statuses' => ['scheduled', 'sending', 'sent', 'partial', 'failed', 'cancelled'],
+        ]);
+    }
+
+    /** Live recipient count for the campaign form (AJAX). */
+    public function preview(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'audience' => ['required', 'in:all,students,staff_guardians'],
+            'campus_id' => ['nullable', 'string', 'exists:campuses,id'],
+        ]);
+
+        // Campus must belong to the actor's institution (global scope covers
+        // the exists rule; re-check explicitly for defence in depth).
+        if (! empty($data['campus_id'])) {
+            $campus = Campus::find($data['campus_id']);
+            abort_unless($campus && $campus->institution_id === $request->user()->institution_id, 404);
+        }
+
+        return response()->json([
+            'count' => $this->campaigns->previewCount($request->user()->institution_id, $data),
         ]);
     }
 
@@ -36,78 +63,74 @@ class SmsCampaignController extends Controller
             'body' => ['required', 'string', 'max:1000'],
             'audience' => ['required', 'in:all,students,staff_guardians'],
             'campus_id' => ['nullable', 'string', 'exists:campuses,id'],
+            'template_id' => ['nullable', 'string', 'exists:sms_templates,id'],
+            'sender_id' => ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z0-9]{2,11}$/'],
             'purpose' => ['nullable', 'in:transactional,promotional'],
+            'scheduled_at' => ['nullable', 'date', 'after:now'],
         ]);
 
-        $user = $request->user();
+        // Template + campus must belong to the actor's institution.
+        if (! empty($data['template_id'])) {
+            $tpl = SmsTemplate::find($data['template_id']);
+            abort_unless($tpl && $tpl->institution_id === $request->user()->institution_id, 404);
+        }
+        if (! empty($data['campus_id'])) {
+            $campus = Campus::find($data['campus_id']);
+            abort_unless($campus && $campus->institution_id === $request->user()->institution_id, 404);
+        }
 
-        $campaign = DB::transaction(function () use ($data, $user) {
-            $campaign = SmsCampaign::create([
-                'institution_id' => $user->institution_id,
-                'campus_id' => $data['campus_id'] ?? null,
-                'created_by' => $user->id,
-                'name' => $data['name'],
-                'body' => $data['body'],
-                'audience' => $data['audience'],
-                'purpose' => $data['purpose'] ?? 'promotional',
-                'status' => 'sending',
-            ]);
+        try {
+            $campaign = $this->campaigns->create($data, $request->user());
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
+        }
 
-            $recipients = $this->resolveRecipients($user->institution_id, $data);
+        $msg = $campaign->status === 'scheduled'
+            ? __('portal.sms.campaign_scheduled', ['count' => $campaign->recipient_count, 'when' => $campaign->scheduled_at->format('d M Y H:i')])
+            : __('portal.sms.campaign_queued', ['count' => $campaign->recipient_count]);
 
-            foreach ($recipients->chunk(200) as $chunk) {
-                $logs = [];
-                foreach ($chunk as $recipient) {
-                    $logs[] = [
-                        'id' => (string) \Illuminate\Support\Str::ulid(),
-                        'institution_id' => $user->institution_id,
-                        'user_id' => $recipient->id,
-                        'recipient' => $recipient->phone,
-                        'body' => $data['body'],
-                        'provider' => config('sms.default'),
-                        'purpose' => $data['purpose'] ?? 'promotional',
-                        'sms_campaign_id' => $campaign->id,
-                        'status' => 'queued',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
-                }
-                SmsLog::insert($logs);
-                foreach (SmsLog::where('sms_campaign_id', $campaign->id)
-                    ->whereIn('recipient', $chunk->pluck('phone'))->where('status', 'queued')->get() as $log) {
-                    SendSmsJob::dispatch($log);
-                }
-            }
-
-            $campaign->update([
-                'recipient_count' => $recipients->count(),
-                'status' => 'sent',
-            ]);
-
-            return $campaign;
-        });
-
-        return redirect()->route('admin.sms.campaigns.index')
-            ->with('status', __('portal.sms.campaign_queued', ['count' => $campaign->recipient_count]));
+        return redirect()->route('admin.sms.campaigns.show', $campaign)->with('status', $msg);
     }
 
-    /** Users with a phone number, filtered by audience + optional campus. */
-    private function resolveRecipients(string $institutionId, array $data)
+    public function show(SmsCampaign $campaign): View
     {
-        $studentUserIds = Student::where('institution_id', $institutionId)
-            ->whereNotNull('user_id')->pluck('user_id');
+        $this->authorizeCampaign($campaign);
 
-        return User::where('institution_id', $institutionId)
-            ->where('status', 'active')
-            ->whereNotNull('phone')->where('phone', '!=', '')
-            ->when($data['audience'] === 'students', fn ($q) => $q->whereIn('id', $studentUserIds))
-            ->when($data['audience'] === 'staff_guardians', fn ($q) => $q->whereNotIn('id', $studentUserIds))
-            ->when($data['campus_id'] ?? null, function ($q, $campusId) {
-                // Restrict to users linked to students enrolled on that campus.
-                $ids = Student::whereHas('enrollments', fn ($e) => $e->where('campus_id', $campusId))
-                    ->whereNotNull('user_id')->pluck('user_id');
-                $q->whereIn('id', $ids->isEmpty() ? ['__none__'] : $ids);
-            })
-            ->get(['id', 'phone']);
+        $logs = SmsLog::where('sms_campaign_id', $campaign->id)
+            ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when(request('q'), fn ($q, $search) => $q->where('recipient', 'like', '%'.$search.'%'))
+            ->latest()->paginate(30)->withQueryString();
+
+        return view('admin.sms.campaign-show', [
+            'campaign' => $campaign->load('creator:id,name_en', 'template:id,name'),
+            'logs' => $logs,
+            'statuses' => ['queued', 'sent', 'delivered', 'failed', 'cancelled'],
+        ]);
+    }
+
+    public function retry(SmsCampaign $campaign): RedirectResponse
+    {
+        $this->authorizeCampaign($campaign);
+        abort_unless(in_array($campaign->status, ['partial', 'failed', 'sent'], true), 422);
+
+        $count = $this->campaigns->retryFailed($campaign);
+
+        return back()->with('status', __('portal.sms.retry_queued', ['count' => $count]));
+    }
+
+    public function cancel(SmsCampaign $campaign): RedirectResponse
+    {
+        $this->authorizeCampaign($campaign);
+        abort_unless(in_array($campaign->status, ['scheduled', 'sending'], true), 422);
+
+        $this->campaigns->cancel($campaign);
+
+        return back()->with('status', __('portal.sms.campaign_cancelled'));
+    }
+
+    /** Institution scope: global scope covers queries; bound models need the explicit check. */
+    private function authorizeCampaign(SmsCampaign $campaign): void
+    {
+        abort_unless($campaign->institution_id === request()->user()->institution_id, 404);
     }
 }

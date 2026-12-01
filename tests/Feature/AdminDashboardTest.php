@@ -178,6 +178,83 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(1, $kpis['portal.dashboard.kpi.announcements']['value']);
     }
 
+    public function test_academic_year_selector_filters_dashboard_kpis(): void
+    {
+        $this->seedStudentOnCampus($this->campusA, 'STU-2026');
+
+        // Second academic year with its own enrollment on campus A.
+        $year2027 = AcademicYear::create([
+            'institution_id' => $this->institution->id, 'name' => '2027',
+            'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31', 'status' => 'open',
+        ]);
+        $level = EducationLevel::firstOrCreate(['code' => 'secondary'], ['name_en' => 'Secondary', 'category' => 'secondary']);
+        $program = Program::firstOrCreate(
+            ['campus_id' => $this->campusA->id, 'code' => 'PROG-A'],
+            ['education_level_id' => $level->id, 'name_en' => 'Program A', 'status' => 'active'],
+        );
+        $class = SchoolClass::firstOrCreate(
+            ['campus_id' => $this->campusA->id, 'program_id' => $program->id, 'name_en' => 'Class A'],
+            ['education_level_id' => $level->id, 'sequence' => 1],
+        );
+        $student = Student::create([
+            'institution_id' => $this->institution->id, 'student_no' => 'STU-2027', 'status' => 'active',
+        ]);
+        StudentEnrollment::create([
+            'student_id' => $student->id, 'campus_id' => $this->campusA->id,
+            'academic_year_id' => $year2027->id, 'program_id' => $program->id,
+            'class_id' => $class->id, 'status' => 'active', 'started_on' => '2027-01-10',
+        ]);
+
+        $user = $this->adminUser();
+
+        // Unfiltered: both enrollments count.
+        $kpis = collect($this->actingAs($user)->get(route('admin.dashboard'))
+            ->viewData('dashboard')['kpis'])->keyBy('label');
+        $this->assertSame(2, $kpis['portal.dashboard.kpi.active_students']['value']);
+
+        // Select 2027 via the portal context endpoint.
+        $this->actingAs($user)->post(route('portal.year'), ['academic_year_id' => $year2027->id])
+            ->assertRedirect();
+        $this->assertEquals($year2027->id, session('portal.academic_year_id'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.year_switch']);
+
+        $kpis = collect($this->actingAs($user)->get(route('admin.dashboard'))
+            ->viewData('dashboard')['kpis'])->keyBy('label');
+        $this->assertSame(1, $kpis['portal.dashboard.kpi.active_students']['value']);
+
+        // "All years" clears the filter.
+        $this->actingAs($user)->post(route('portal.year'), ['academic_year_id' => ''])->assertRedirect();
+        $kpis = collect($this->actingAs($user)->get(route('admin.dashboard'))
+            ->viewData('dashboard')['kpis'])->keyBy('label');
+        $this->assertSame(2, $kpis['portal.dashboard.kpi.active_students']['value']);
+    }
+
+    public function test_academic_year_switch_rejects_foreign_year(): void
+    {
+        $other = Institution::create(['name_en' => 'Other', 'status' => 'active']);
+        $foreignYear = AcademicYear::create([
+            'institution_id' => $other->id, 'name' => '2099',
+            'starts_on' => '2099-01-01', 'ends_on' => '2099-12-31', 'status' => 'open',
+        ]);
+
+        $user = $this->adminUser();
+
+        $this->actingAs($user)->post(route('portal.year'), ['academic_year_id' => $foreignYear->id])
+            ->assertForbidden();
+        $this->assertNull(session('portal.academic_year_id'));
+    }
+
+    public function test_system_info_page_requires_permission(): void
+    {
+        $viewer = $this->userWithPermissions(['campus.view'], null);
+        $this->actingAs($viewer)->get(route('admin.system.info'))->assertForbidden();
+
+        $manager = $this->userWithPermissions(['institution.manage'], null);
+        $this->actingAs($manager)->get(route('admin.system.info'))
+            ->assertOk()
+            ->assertSee('Institutional ERP');
+    }
+
     public function test_quick_actions_filtered_by_permission(): void
     {
         $viewer = $this->userWithPermissions(['campus.view'], null);

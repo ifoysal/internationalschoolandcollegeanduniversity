@@ -8,5 +8,6 @@ final readonly class SmsMessage
         public string $to,
         public string $body,
         public ?string $reference = null,
+        public ?string $senderId = null,
     ) {}
 }

@@ -19,7 +19,7 @@ class SmsAdminController extends Controller
 {
     public function __construct(private SmsService $sms) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('admin.sms.index', [
             'providers' => collect(SmsFactory::available())->map(fn ($key) => [
@@ -29,6 +29,12 @@ class SmsAdminController extends Controller
                 'active' => $key === config('sms.default'),
             ]),
             'balance' => rescue(fn () => $this->sms->balance(), null, false),
+            'stats' => [
+                'today_sent' => SmsLog::where('status', 'sent')->whereDate('sent_at', today())->count(),
+                'today_failed' => SmsLog::where('status', 'failed')->whereDate('updated_at', today())->count(),
+                'queued' => SmsLog::where('status', 'queued')->count(),
+                'campaigns' => \App\Models\SmsCampaign::where('institution_id', $request->user()->institution_id)->count(),
+            ],
             'logs' => SmsLog::query()
                 ->when(request('status'), fn ($q, $s) => $q->where('status', $s))
                 ->when(request('purpose'), fn ($q, $p) => $q->where('purpose', $p))

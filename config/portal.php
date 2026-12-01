@@ -246,10 +246,13 @@ return [
                     ['label' => 'portal.nav.notifications', 'route' => 'admin.notifications.index', 'permission' => 'notifications.view', 'icon' => 'bell', 'match' => 'admin.notifications.*'],
                 ]],
                 ['key' => 'portal.nav.system', 'items' => [
+                    ['label' => 'portal.nav.system_info', 'route' => 'admin.system.info', 'permission' => 'institution.manage', 'icon' => 'info-circle', 'match' => 'admin.system.*'],
                     ['label' => 'portal.nav.settings', 'route' => 'admin.settings.index', 'permission' => 'institution.manage', 'icon' => 'gear', 'match' => 'admin.settings.*'],
                     ['label' => 'portal.nav.webhooks', 'route' => 'admin.webhooks.index', 'permission' => 'integrations.manage', 'icon' => 'broadcast', 'match' => 'admin.webhooks.*'],
                     ['label' => 'portal.nav.payment_gateways', 'route' => 'admin.payment-gateways.index', 'permission' => 'integrations.manage', 'icon' => 'credit-card', 'match' => 'admin.payment-gateways.*|admin.payment-transactions.*'],
                     ['label' => 'portal.nav.sms', 'route' => 'admin.sms.index', 'permission' => 'integrations.manage', 'icon' => 'chat-dots', 'match' => 'admin.sms.*'],
+                    ['label' => 'portal.nav.audit_logs', 'route' => 'admin.audit-logs.index', 'permission' => 'audit.view', 'icon' => 'journal-text', 'match' => 'admin.audit-logs.*'],
+                    ['label' => 'portal.nav.search', 'route' => 'admin.search.index', 'permission' => 'students.view,users.view,invoices.view,campus.view', 'icon' => 'search', 'match' => 'admin.search.*'],
                 ]],
             ],
         ],

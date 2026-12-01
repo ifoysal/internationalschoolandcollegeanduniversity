@@ -574,6 +574,115 @@ body {
     border-left-color: var(--erp-navy);
 }
 
+/* ---------- Dark theme ----------
+   Activated by <html data-bs-theme="dark"> (Bootstrap 5.3 components
+   follow automatically); these rules cover the custom ERP chrome. */
+[data-bs-theme="dark"] {
+    --erp-neutral: #0D1722;
+    --erp-ink: #E2E8F0;
+    --erp-border: #26364A;
+    --erp-teal-soft: rgba(20, 125, 131, 0.22);
+    --erp-sidebar-bg: #0A1420;
+    --erp-sidebar-muted: #8AA0B8;
+}
+
+[data-bs-theme="dark"] body {
+    background-color: var(--erp-neutral);
+    color: var(--erp-ink);
+}
+
+[data-bs-theme="dark"] .erp-shell {
+    background: var(--erp-neutral);
+}
+
+[data-bs-theme="dark"] .erp-sidebar {
+    border-right-color: rgba(255, 255, 255, 0.05);
+}
+
+[data-bs-theme="dark"] .erp-topbar {
+    background: #111C2B;
+    border-bottom-color: var(--erp-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-bs-theme="dark"] .erp-footer {
+    background: #111C2B;
+    border-top-color: var(--erp-border);
+}
+
+[data-bs-theme="dark"] .erp-content .card-header {
+    background: #16222F;
+    border-bottom-color: var(--erp-border);
+}
+
+[data-bs-theme="dark"] .erp-content .table > thead > tr > th {
+    color: #94A3B8;
+    background: #0F1A27;
+    border-bottom-color: var(--erp-border);
+}
+
+[data-bs-theme="dark"] .erp-content .table-hover > tbody > tr:hover > * {
+    background: rgba(20, 125, 131, 0.09);
+}
+
+[data-bs-theme="dark"] .erp-crumb {
+    color: #8AA0B8;
+}
+
+[data-bs-theme="dark"] .erp-crumb-current {
+    color: var(--erp-ink);
+}
+
+[data-bs-theme="dark"] .erp-crumb-sep {
+    color: #475569;
+}
+
+[data-bs-theme="dark"] .erp-chip {
+    background: #16222F;
+    border-color: var(--erp-border);
+    color: var(--erp-ink);
+}
+
+[data-bs-theme="dark"] .erp-card {
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Sidebar menu search */
+.erp-nav-search {
+    padding: 0.6rem 0.75rem 0.25rem;
+    position: sticky;
+    top: 0;
+    background: var(--erp-sidebar-bg);
+    z-index: 2;
+}
+
+.erp-nav-search .form-control {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #E2E8F0;
+    font-size: 0.82rem;
+}
+
+.erp-nav-search .form-control::placeholder {
+    color: var(--erp-sidebar-muted);
+}
+
+.erp-nav-search .form-control:focus {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--erp-teal);
+    box-shadow: none;
+    color: #fff;
+}
+
+.erp-nav.erp-nav-searching .collapse {
+    display: block !important;
+}
+
+.erp-nav.erp-nav-searching .erp-nav-group-title {
+    pointer-events: none;
+}
+
 /* ---------- Print: reports, invoices, transcripts ---------- */
 @media print {
     .erp-sidebar,

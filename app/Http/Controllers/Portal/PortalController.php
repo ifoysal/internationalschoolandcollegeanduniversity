@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Campus;
 use App\Models\UserRole;
 use App\Services\CampusScopeService;
@@ -108,6 +109,33 @@ class PortalController extends Controller
         $request->session()->put('portal.campus_id', $campusId);
 
         Audit::record('auth.campus_switch', $user, ['campus_id' => $old], ['campus_id' => $campusId]);
+
+        return redirect()->back();
+    }
+
+    /** Switch academic-year context (admin portal filter). */
+    public function switchYear(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'academic_year_id' => ['nullable', 'string'],
+        ]);
+
+        $user = $request->user();
+        $yearId = $data['academic_year_id'] ?: null;
+
+        if ($yearId !== null) {
+            abort_unless(
+                AcademicYear::whereKey($yearId)
+                    ->where('institution_id', $user->institution_id)
+                    ->exists(),
+                403
+            );
+        }
+
+        $old = $request->session()->get('portal.academic_year_id');
+        $request->session()->put('portal.academic_year_id', $yearId);
+
+        Audit::record('auth.year_switch', $user, ['academic_year_id' => $old], ['academic_year_id' => $yearId]);
 
         return redirect()->back();
     }

@@ -24,7 +24,7 @@ class BulkSmsBdDriver extends AbstractSmsDriver
 
         $response = $this->httpSend(fn () => $this->http()->asForm()->post('/smsapi', [
             'api_key' => $this->config['api_key'],
-            'senderid' => $this->config['sender_id'] ?? 'NothiBazr',
+            'senderid' => $message->senderId ?? ($this->config['sender_id'] ?? 'NothiBazr'),
             'number' => $this->normalizeBdNumber($message->to),
             'message' => $message->body,
         ]));

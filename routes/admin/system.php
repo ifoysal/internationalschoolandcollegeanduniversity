@@ -1,10 +1,27 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminSearchController;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SystemInfoController;
 use Illuminate\Support\Facades\Route;
 
-use App\Http\Controllers\Admin\SettingsController;
-        // System settings (institution profile + module preferences).
-        Route::middleware('permission:institution.manage')->group(function () {
-            Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
-            Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
-        });
+// System settings (institution profile + module preferences).
+Route::middleware('permission:institution.manage')->group(function () {
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/system', [SystemInfoController::class, 'index'])->name('system.info');
+});
+
+// Audit trail (append-only log browser + CSV export).
+Route::middleware('permission:audit.view')->group(function () {
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+});
+Route::middleware('permission:audit.export')->group(function () {
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit-logs.export');
+});
+
+// Global search across core entities.
+Route::get('/search', [AdminSearchController::class, 'index'])
+    ->middleware('permission:students.view,users.view,invoices.view,campus.view')
+    ->name('search.index');

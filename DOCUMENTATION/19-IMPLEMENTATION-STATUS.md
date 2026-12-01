@@ -1,6 +1,6 @@
 # 19 — Implementation Status
 
-**Last updated:** 30 November 2026
+**Last updated:** 1 December 2026
 **Overall:** Phase 1 in progress — core schema landed, auth/RBAC UI pending.
 
 ## Phase status
@@ -605,29 +605,74 @@
   - Regression tests: recalc-after-publish 422, cross-campus document
     download 403, duplicate open payment transaction rejected.
 
+- SMS Center upgrade + admin portal UX (migration `000197`):
+  `sms_templates` table + CRUD-lite UI (`/admin/sms/templates`,
+  `integrations.manage`); campaign `scheduled_at`/`sender_id`/
+  `template_id`/`started_at`/`completed_at` columns; `sms_logs.sender_id`.
+  `SmsCampaignService` owns the lifecycle — recipients resolved via
+  `lazyById` chunks, phones normalised (`App\Support\BdPhone`) and
+  deduplicated, zero-recipient campaigns rejected, scheduled sends via
+  `ProcessScheduledSmsCampaign` delayed job, `retryFailed` re-queues
+  failed logs (decrements failed_count), `cancel` marks queued logs
+  `cancelled` (SendSmsJob skips non-queued logs), terminal status
+  computed as sent/partial/failed with `completed_at`. Campaign form:
+  template picker (fills body+purpose), live SMS segment counter
+  (GSM-7 vs UCS-2, `App\Support\SmsSegments`), live recipient-count
+  preview (`POST /admin/sms/campaigns/preview`), optional sender ID
+  (BulkSMSBD `senderid` override via `SmsMessage::senderId`), optional
+  schedule. New campaign detail page (`/admin/sms/campaigns/{id}`)
+  with stat cards, delivery log (status/recipient filters), retry +
+  cancel actions. SMS index gained today/queued/campaign stat cards.
+- Admin portal UX: dashboard "Operations" widget (pending refunds,
+  result corrections, expenses awaiting approval, today's SMS
+  sent/failed/queued — permission-gated rows, leave-attention route
+  fixed); topbar notification bell (`App\Support\NoticeBell`) showing
+  unread published notice recipients with mark-all-read; admin global
+  search (`/admin/search`, students/users/invoices/campuses,
+  per-section permission gates) + topbar search box; audit-log
+  browser (`/admin/audit-logs`, `audit.view` filters: action prefix,
+  actor, campus, date range, campus-scoped) + CSV export
+  (`audit.export`). Nav items: Audit Logs + Search under System.
+  `SmsCampaignCenterTest` (12 tests).
+
+- Admin portal chrome completion (1 Dec 2026):
+  - Dark/light theme: `<html data-bs-theme>` persisted in
+    `localStorage('erp-theme')`, applied pre-paint; topbar toggle;
+    dark overrides for all custom ERP chrome in `public/css/app.css`.
+  - Language switcher in the portal topbar (`locale.switch`, en↔bn).
+  - Academic-year context: `POST /portal/year` stores
+    `portal.academic_year_id` in session (institution-validated,
+    audit-logged `auth.year_switch`); admin topbar selector;
+    `AdminDashboardService` filters active-student and pending-
+    admission KPIs by the selected year.
+  - Sidebar: menu filter box (`#erpNavSearch`) + collapsed-group
+    persistence (`localStorage('erp-nav-collapsed')`).
+  - System info page `/admin/system` (`institution.manage`):
+    institution/software/health/record-count/modules/recent-activity.
+  - Tests: year-switch filtering + foreign-year 403 + system-info
+    permission gate in `AdminDashboardTest`.
+
 ## Known limitations / next tasks
 
-- Phase 3 models currently expose fillable/casts only — Eloquent relations
-  and admin CRUD UI for academic entities are the immediate next work.
-- OTP verification, TOTP 2FA enrollment, `user_sessions` registry writes,
-  and device revocation UI deferred (schema exists; wire when portals land).
-- Campus scope enforced for campuses/buildings/rooms/users; other modules
-  will reuse `CampusScopeService` + Policies as they land.
+- OTP verification and TOTP 2FA enrollment UI remain deferred
+  (schema exists; `user_sessions` registry writes exist, device
+  revocation UI pending).
 - `user_roles` history is replaced on edit (assignments are current-state,
   not historical records — documented decision).
-- `user_roles.department_id` FK deferred until `departments` exists (Phase 3).
 - No dedicated portal logins (`/admin/login`, `/teacher/login`, …) yet —
-  single `/login` for all identities; portal separation comes with Phase 5.
+  single `/login` for all identities; portals are role-routed workspaces.
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a
   dedicated CI check before release.
+- Topbar has campus + academic-year selectors; a semester/term selector
+  is not yet implemented (terms exist per academic year).
 
 ## Verification commands (all green at this commit)
 
 ```
 composer validate                 # valid
-php artisan migrate:status        # 100 migrations, 0 pending (MySQL)
-php artisan route:list            # 647 routes
-php artisan test                  # 352 tests
+php artisan migrate:status        # 103 migrations, 0 pending (MySQL)
+php artisan route:list            # 660+ routes
+php artisan test                  # 370 tests
 ```
 
 UAT checklist: `DOCUMENTATION/20-PRODUCTION-DEPLOYMENT.md` §7.

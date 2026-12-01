@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AcademicYear;
 use App\Models\Campus;
 use App\Services\CampusScopeService;
 use App\Services\PortalContextService;
@@ -50,6 +51,23 @@ class PortalContext
         View::share('portalGrants', $this->context->sortedGrants($user));
         View::share('portalCampus', $resolved['campus_id'] ? Campus::find($resolved['campus_id']) : null);
         View::share('portalCampuses', $this->scope->accessibleCampuses($user));
+
+        // Academic-year context for the admin topbar selector. Only
+        // resolved on admin routes; stale session values self-heal.
+        if ($request->routeIs('admin.*')) {
+            $years = AcademicYear::query()
+                ->orderByDesc('starts_on')
+                ->get(['id', 'name', 'status']);
+
+            $yearId = $session->get('portal.academic_year_id');
+            if ($yearId !== null && ! $years->contains('id', $yearId)) {
+                $yearId = null;
+                $session->put('portal.academic_year_id', null);
+            }
+
+            View::share('portalAcademicYears', $years);
+            View::share('portalAcademicYear', $years->firstWhere('id', $yearId));
+        }
 
         return $next($request);
     }

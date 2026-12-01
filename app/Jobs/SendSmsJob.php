@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\SmsLog;
+use App\Services\Sms\SmsCampaignService;
 use App\Services\Sms\SmsFactory;
 use App\Services\Sms\SmsService;
 use Illuminate\Bus\Queueable;
@@ -13,8 +14,9 @@ use Illuminate\Queue\SerializesModels;
 
 /**
  * Queued SMS send with exponential backoff. The SmsLog row is created
- * upfront (status=queued) by SmsService::queue(); this job performs the
- * provider call and updates it.
+ * upfront (status=queued) by SmsService::queue() or SmsCampaignService;
+ * this job performs the provider call and updates it. Logs cancelled
+ * after dispatch are skipped.
  */
 class SendSmsJob implements ShouldQueue
 {
@@ -27,13 +29,20 @@ class SendSmsJob implements ShouldQueue
 
     public function __construct(public SmsLog $smsLog) {}
 
-    public function handle(SmsService $sms): void
+    public function handle(SmsService $sms, SmsCampaignService $campaigns): void
     {
+        $this->smsLog->refresh();
+
+        if ($this->smsLog->status !== 'queued') {
+            return;
+        }
+
         $provider = SmsFactory::make($this->smsLog->provider);
         $message = new \App\Services\Sms\DTO\SmsMessage(
             to: $this->smsLog->recipient,
             body: $this->smsLog->body,
             reference: (string) $this->smsLog->id,
+            senderId: $this->smsLog->sender_id,
         );
 
         try {
@@ -44,6 +53,9 @@ class SendSmsJob implements ShouldQueue
                 'error' => \Illuminate\Support\Str::limit($e->getMessage(), 500),
             ]);
             $this->smsLog->campaign?->increment('failed_count');
+            if ($campaign = $this->smsLog->campaign) {
+                $campaigns->refreshStatus($campaign);
+            }
             throw $e;
         }
 
@@ -54,6 +66,9 @@ class SendSmsJob implements ShouldQueue
             'sent_at' => $result->success ? now() : null,
         ]);
 
-        $this->smsLog->campaign?->increment($result->success ? 'sent_count' : 'failed_count');
+        if ($campaign = $this->smsLog->campaign) {
+            $campaign->increment($result->success ? 'sent_count' : 'failed_count');
+            $campaigns->refreshStatus($campaign);
+        }
     }
 }

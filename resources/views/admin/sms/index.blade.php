@@ -7,7 +7,10 @@
     <x-slot name="heading">
         <h1 class="h4 mb-0">{{ __('portal.sms.title') }}</h1>
     </x-slot>
-    <a href="{{ route('admin.sms.campaigns.index') }}" class="btn btn-sm btn-outline-primary">{{ __('portal.sms.campaigns_link') }}</a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.sms.templates.index') }}" class="btn btn-sm btn-outline-secondary">{{ __('portal.sms.templates_link') }}</a>
+        <a href="{{ route('admin.sms.campaigns.index') }}" class="btn btn-sm btn-outline-primary">{{ __('portal.sms.campaigns_link') }}</a>
+    </div>
 </x-page-header>
 
 @if (session('success'))
@@ -16,6 +19,22 @@
 @if (session('error'))
     <div class="alert alert-danger py-2">{{ session('error') }}</div>
 @endif
+
+<div class="row g-3 mb-4">
+    @foreach([
+        ['label' => __('portal.sms.stat_today_sent'), 'value' => $stats['today_sent'], 'cls' => 'text-success'],
+        ['label' => __('portal.sms.stat_today_failed'), 'value' => $stats['today_failed'], 'cls' => 'text-danger'],
+        ['label' => __('portal.sms.stat_queued'), 'value' => $stats['queued'], 'cls' => 'text-warning'],
+        ['label' => __('portal.sms.stat_campaigns'), 'value' => $stats['campaigns'], 'cls' => ''],
+    ] as $stat)
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm"><div class="card-body py-3">
+                <div class="text-muted small text-uppercase">{{ $stat['label'] }}</div>
+                <div class="h4 mb-0 {{ $stat['cls'] }}">{{ $stat['value'] }}</div>
+            </div></div>
+        </div>
+    @endforeach
+</div>
 
 <div class="row g-3 mb-4">
     <div class="col-lg-7">
@@ -68,7 +87,8 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">{{ __('portal.sms.message') }}</label>
-                        <textarea name="message" class="form-control form-control-sm" rows="3" required maxlength="1000"></textarea>
+                        <textarea name="message" id="testMessage" class="form-control form-control-sm" rows="3" required maxlength="1000"></textarea>
+                        <div class="form-text text-end" id="testSegmentInfo"></div>
                     </div>
                     <button class="btn btn-sm btn-primary">{{ __('portal.sms.send_test') }}</button>
                 </form>
@@ -130,3 +150,23 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    var body = document.getElementById('testMessage');
+    var info = document.getElementById('testSegmentInfo');
+    var GSM7 = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+    function isGsm7(s) { for (var i = 0; i < s.length; i++) { if (GSM7.indexOf(s[i]) === -1) return false; } return true; }
+    function update() {
+        var s = body.value, len = s.length;
+        if (!len) { info.textContent = ''; return; }
+        var gsm = isGsm7(s), single = gsm ? 160 : 70, concat = gsm ? 153 : 67;
+        var n = len <= single ? 1 : Math.ceil(len / concat);
+        var left = (n === 1 ? single : n * concat) - len;
+        info.textContent = n + ' SMS segment' + (n > 1 ? 's' : '') + ' · ' + (gsm ? 'GSM-7' : 'UCS-2') + ' · ' + left + ' chars left';
+    }
+    body.addEventListener('input', update);
+})();
+</script>
+@endpush

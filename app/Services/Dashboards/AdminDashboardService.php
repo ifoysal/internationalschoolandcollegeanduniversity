@@ -7,10 +7,16 @@ use App\Models\Announcement;
 use App\Models\AuditLog;
 use App\Models\Campus;
 use App\Models\Employee;
+use App\Models\Expense;
 use App\Models\LeaveApplication;
+use App\Models\Refund;
+use App\Models\ResultCorrection;
+use App\Models\SmsLog;
 use App\Models\StudentEnrollment;
 use App\Models\User;
 use App\Services\CampusScopeService;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Route;
 
 /**
  * Builds the data for the admin-family dashboard. Every query is constrained
@@ -22,21 +28,22 @@ class AdminDashboardService
     public function __construct(private CampusScopeService $campusScope) {}
 
     /**
-     * @return array{kpis: array<int, array{label: string, value: int|string, icon: string, route: ?string}>, attention: array<int, array{label: string, count: int, route: ?string}>, activity: \Illuminate\Database\Eloquent\Collection<int, AuditLog>, quickActions: array<int, array{label: string, route: string, icon: string}>}
+     * @return array{kpis: array<int, array{label: string, value: int|string, icon: string, route: ?string}>, attention: array<int, array{label: string, count: int, route: ?string}>, activity: Collection<int, AuditLog>, quickActions: array<int, array{label: string, route: string, icon: string}>}
      */
-    public function data(User $user): array
+    public function data(User $user, ?string $academicYearId = null): array
     {
         $campusIds = $this->campusScope->campusIdsFor($user);
 
         return [
-            'kpis' => $this->kpis($user, $campusIds),
-            'attention' => $this->attentionItems($user, $campusIds),
+            'kpis' => $this->kpis($user, $campusIds, $academicYearId),
+            'attention' => $this->attentionItems($user, $campusIds, $academicYearId),
+            'ops' => $this->opsItems($user, $campusIds),
             'activity' => $this->recentActivity($user, $campusIds),
             'quickActions' => $this->quickActions($user),
         ];
     }
 
-    private function kpis(User $user, ?array $campusIds): array
+    private function kpis(User $user, ?array $campusIds, ?string $academicYearId = null): array
     {
         $campusQuery = Campus::query();
         $this->campusScope->applyTo($campusQuery, $user);
@@ -44,6 +51,7 @@ class AdminDashboardService
 
         $activeStudents = StudentEnrollment::query()
             ->where('status', 'active')
+            ->when($academicYearId !== null, fn ($q) => $q->where('academic_year_id', $academicYearId))
             ->when($campusIds !== null, fn ($q) => $q->whereIn('campus_id', $campusIds))
             ->distinct()
             ->count('student_id');
@@ -66,10 +74,11 @@ class AdminDashboardService
         ];
     }
 
-    private function attentionItems(User $user, ?array $campusIds): array
+    private function attentionItems(User $user, ?array $campusIds, ?string $academicYearId = null): array
     {
         $pendingAdmissions = AdmissionApplication::query()
             ->where('status', 'submitted')
+            ->when($academicYearId !== null, fn ($q) => $q->whereHas('session', fn ($s) => $s->where('academic_year_id', $academicYearId)))
             ->when($campusIds !== null, fn ($q) => $q->whereHas('session', fn ($s) => $s->whereIn('campus_id', $campusIds)))
             ->count();
 
@@ -87,7 +96,55 @@ class AdminDashboardService
             $items[] = ['label' => 'portal.dashboard.attention.pending_admissions', 'count' => $pendingAdmissions, 'route' => 'admin.admission-applications.index'];
         }
         if ($user->hasPermission('leave.view') || $user->hasPermission('leave.approve')) {
-            $items[] = ['label' => 'portal.dashboard.attention.pending_leave', 'count' => $pendingLeave, 'route' => null];
+            $items[] = ['label' => 'portal.dashboard.attention.pending_leave', 'count' => $pendingLeave, 'route' => 'admin.leave-applications.index'];
+        }
+
+        return $items;
+    }
+
+    /**
+     * Operational workload widget: pending approvals across modules plus
+     * today's SMS delivery stats. Each row is permission-gated.
+     *
+     * @return array<int, array{label: string, count: int|string, route: ?string, tone: string}>
+     */
+    private function opsItems(User $user, ?array $campusIds): array
+    {
+        $items = [];
+
+        if ($user->hasPermission('payments.refund')) {
+            $items[] = [
+                'label' => 'portal.dashboard.ops.pending_refunds',
+                'count' => Refund::where('status', 'requested')->count(),
+                'route' => 'admin.refunds.index',
+                'tone' => 'warning',
+            ];
+        }
+        if ($user->hasPermission('results.approve')) {
+            $items[] = [
+                'label' => 'portal.dashboard.ops.pending_corrections',
+                'count' => ResultCorrection::where('status', 'pending')->count(),
+                'route' => null,
+                'tone' => 'warning',
+            ];
+        }
+        if ($user->hasPermission('accounts.manage')) {
+            $items[] = [
+                'label' => 'portal.dashboard.ops.pending_expenses',
+                'count' => Expense::where('status', 'pending')->count(),
+                'route' => 'admin.expenses.index',
+                'tone' => 'warning',
+            ];
+        }
+        if ($user->hasPermission('integrations.manage')) {
+            $smsFailed = SmsLog::where('status', 'failed')->whereDate('updated_at', today())->count();
+            $smsQueued = SmsLog::where('status', 'queued')->count();
+            $items[] = [
+                'label' => 'portal.dashboard.ops.sms_today',
+                'count' => $smsFailed > 0 ? $smsFailed.' '.__('portal.dashboard.ops.sms_failed_suffix') : $smsQueued.' '.__('portal.dashboard.ops.sms_queued_suffix'),
+                'route' => 'admin.sms.index',
+                'tone' => $smsFailed > 0 ? 'danger' : 'success',
+            ];
         }
 
         return $items;
@@ -113,7 +170,7 @@ class AdminDashboardService
         ];
 
         return array_values(array_filter($actions, function ($a) use ($user) {
-            return $user->hasPermission($a['permission']) && \Illuminate\Support\Facades\Route::has($a['route']);
+            return $user->hasPermission($a['permission']) && Route::has($a['route']);
         }));
     }
 

@@ -16,7 +16,15 @@ class SmsCampaign extends UlidModel
         'recipient_count' => 'integer',
         'sent_count' => 'integer',
         'failed_count' => 'integer',
+        'scheduled_at' => 'datetime',
+        'started_at' => 'datetime',
+        'completed_at' => 'datetime',
     ];
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(SmsTemplate::class, 'template_id');
+    }
 
     public function institution(): BelongsTo
     {

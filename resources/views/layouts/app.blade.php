@@ -20,6 +20,16 @@
     $campusChoices = $portalCampuses ?? collect();
     $institution = auth()->user()->institution;
 
+    // Topbar: unread internal notices + admin global search.
+    $noticeBell = \App\Support\NoticeBell::forUser(auth()->user());
+    $noticesRoute = match ($portalKey) {
+        'student' => 'student.notices.index',
+        'teacher' => 'teacher.notices.index',
+        'staff' => 'staff.notices.index',
+        'parent' => 'parent.notices.index',
+        default => 'self.dashboard',
+    };
+
     // Active trail for the topbar breadcrumb: group → item → child.
     $crumbTrail = [];
     foreach ($navGroups as $navGroup) {
@@ -52,6 +62,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', config('app.name'))</title>
+    <script>
+        // Apply persisted theme before first paint to avoid a flash.
+        document.documentElement.setAttribute(
+            'data-bs-theme',
+            localStorage.getItem('erp-theme') === 'dark' ? 'dark' : 'light'
+        );
+    </script>
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
@@ -79,6 +96,17 @@
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#erpSidebar"></button>
         </div>
         <div class="offcanvas-body erp-sidebar-body p-0">
+            <div class="erp-nav-search">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-0" aria-hidden="true">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="search" id="erpNavSearch" class="form-control"
+                           placeholder="{{ __('portal.nav.filter_placeholder') }}"
+                           aria-label="{{ __('portal.nav.filter_placeholder') }}"
+                           autocomplete="off">
+                </div>
+            </div>
             <nav class="erp-nav" aria-label="{{ __('portal.nav.main') }}">
                 @foreach ($navGroups as $group)
                     @php $groupId = 'navGroup'.$loop->index; @endphp
@@ -155,6 +183,49 @@
             </nav>
 
             <div class="erp-topbar-actions ms-auto">
+                @if ($portalKey === 'admin' && \Illuminate\Support\Facades\Route::has('admin.search.index'))
+                    <form method="GET" action="{{ route('admin.search.index') }}" class="d-none d-md-flex">
+                        <div class="input-group input-group-sm" style="width:220px">
+                            <input type="text" name="q" class="form-control" placeholder="{{ __('portal.search.placeholder') }}" value="{{ request()->routeIs('admin.search.index') ? request('q') : '' }}">
+                            <button class="btn btn-outline-secondary" type="submit" aria-label="{{ __('portal.search.button') }}">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </form>
+                @endif
+
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary position-relative" type="button"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('portal.notices.title') }}">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        @if ($noticeBell['count'] > 0)
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $noticeBell['count'] > 99 ? '99+' : $noticeBell['count'] }}</span>
+                        @endif
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" style="min-width:280px">
+                        <li class="dropdown-header">{{ __('portal.notices.title') }}</li>
+                        @forelse ($noticeBell['items'] as $n)
+                            <li>
+                                <a class="dropdown-item small" href="{{ route($noticesRoute) }}">
+                                    {{ app()->getLocale() === 'bn' && $n->title_bn ? $n->title_bn : $n->title }}
+                                    <div class="text-muted">{{ \Illuminate\Support\Carbon::parse($n->published_at)->diffForHumans() }}</div>
+                                </a>
+                            </li>
+                        @empty
+                            <li><span class="dropdown-item-text small text-muted">{{ __('portal.notices.empty') }}</span></li>
+                        @endforelse
+                        @if ($noticeBell['count'] > 0)
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ route('self.notices.read') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item small">{{ __('portal.notices.mark_all_read') }}</button>
+                                </form>
+                            </li>
+                        @endif
+                    </ul>
+                </div>
+
                 @if ($activeRoleName)
                     <span class="erp-chip" title="{{ __('portal.topbar.active_role') }}">
                         {{ app()->getLocale() === 'bn' && $activeRoleNameBn ? $activeRoleNameBn : $activeRoleName }}
@@ -180,11 +251,37 @@
                     </span>
                 @endif
 
+                @if ($portalKey === 'admin' && isset($portalAcademicYears) && $portalAcademicYears->isNotEmpty())
+                    <form method="POST" action="{{ route('portal.year') }}" class="d-inline">
+                        @csrf
+                        <select name="academic_year_id" class="form-select form-select-sm erp-chip-select"
+                                onchange="this.form.submit()" aria-label="{{ __('portal.topbar.academic_year') }}">
+                            <option value="">{{ __('portal.topbar.all_years') }}</option>
+                            @foreach ($portalAcademicYears as $year)
+                                <option value="{{ $year->id }}" @selected($portalAcademicYear?->id === $year->id)>
+                                    {{ $year->name }}{{ $year->status === 'open' ? ' · '.__('portal.topbar.year_active') : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
+
                 @if ($grants->count() > 1)
                     <a href="{{ route('portal.select') }}" class="btn btn-sm btn-outline-primary">
                         {{ __('portal.topbar.switch_workspace') }}
                     </a>
                 @endif
+
+                <a href="{{ route('locale.switch', app()->getLocale() === 'bn' ? 'en' : 'bn') }}"
+                   class="btn btn-sm btn-outline-secondary" hreflang="{{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}"
+                   title="{{ __('portal.topbar.language') }}">
+                    {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}
+                </a>
+
+                <button type="button" id="erpThemeToggle" class="btn btn-sm btn-outline-secondary"
+                        aria-label="{{ __('portal.topbar.toggle_theme') }}" title="{{ __('portal.topbar.toggle_theme') }}">
+                    <i class="bi bi-sun" aria-hidden="true"></i>
+                </button>
 
                 <div class="dropdown">
                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle erp-user-btn" type="button"
@@ -260,7 +357,78 @@
                 }
             }, 5000);
         });
+
+        initThemeToggle();
+        initNavSearch();
+        initNavPersistence();
     });
+
+    function initThemeToggle() {
+        var btn = document.getElementById('erpThemeToggle');
+        if (!btn) return;
+
+        var applyIcon = function () {
+            var dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+            btn.innerHTML = '<i class="bi bi-' + (dark ? 'moon-stars' : 'sun') + '" aria-hidden="true"></i>';
+        };
+        applyIcon();
+
+        btn.addEventListener('click', function () {
+            var dark = document.documentElement.getAttribute('data-bs-theme') !== 'dark';
+            document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+            localStorage.setItem('erp-theme', dark ? 'dark' : 'light');
+            applyIcon();
+        });
+    }
+
+    function initNavSearch() {
+        var input = document.getElementById('erpNavSearch');
+        var nav = document.querySelector('.erp-sidebar-body .erp-nav');
+        if (!input || !nav) return;
+
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase();
+            nav.classList.toggle('erp-nav-searching', q.length > 0);
+
+            nav.querySelectorAll('.erp-nav-group').forEach(function (group) {
+                var anyVisible = false;
+                group.querySelectorAll(':scope > .collapse > ul > li.nav-item').forEach(function (item) {
+                    var text = item.textContent.toLowerCase();
+                    var match = q.length === 0 || text.indexOf(q) !== -1;
+                    item.style.display = match ? '' : 'none';
+                    if (match) anyVisible = true;
+                });
+                group.style.display = anyVisible ? '' : 'none';
+            });
+        });
+    }
+
+    function initNavPersistence() {
+        var KEY = 'erp-nav-collapsed';
+        var nav = document.querySelector('.erp-sidebar-body .erp-nav');
+        if (!nav) return;
+
+        var collapsed = {};
+        try { collapsed = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+
+        // Restore collapsed groups.
+        nav.querySelectorAll('.erp-nav-toggle').forEach(function (toggle) {
+            var target = document.getElementById(toggle.getAttribute('data-bs-target').slice(1));
+            if (!target) return;
+            if (collapsed[target.id]) {
+                target.classList.remove('show');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+            target.addEventListener('shown.bs.collapse', function () {
+                collapsed[target.id] = false;
+                localStorage.setItem(KEY, JSON.stringify(collapsed));
+            });
+            target.addEventListener('hidden.bs.collapse', function () {
+                collapsed[target.id] = true;
+                localStorage.setItem(KEY, JSON.stringify(collapsed));
+            });
+        });
+    }
 </script>
 @stack('scripts')
 </body>

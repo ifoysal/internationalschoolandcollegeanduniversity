@@ -77,7 +77,15 @@ use App\Http\Controllers\Admin\WebhookEndpointController;
             Route::get('/sms', [\App\Http\Controllers\Admin\SmsAdminController::class, 'index'])->name('sms.index');
             Route::post('/sms/test', [\App\Http\Controllers\Admin\SmsAdminController::class, 'sendTest'])->name('sms.test');
             Route::get('/sms/campaigns', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'index'])->name('sms.campaigns.index');
+            Route::post('/sms/campaigns/preview', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'preview'])->name('sms.campaigns.preview');
             Route::post('/sms/campaigns', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'store'])->name('sms.campaigns.store');
+            Route::get('/sms/campaigns/{campaign}', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'show'])->name('sms.campaigns.show');
+            Route::post('/sms/campaigns/{campaign}/retry', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'retry'])->name('sms.campaigns.retry');
+            Route::post('/sms/campaigns/{campaign}/cancel', [\App\Http\Controllers\Admin\SmsCampaignController::class, 'cancel'])->name('sms.campaigns.cancel');
+            Route::get('/sms/templates', [\App\Http\Controllers\Admin\SmsTemplateController::class, 'index'])->name('sms.templates.index');
+            Route::post('/sms/templates', [\App\Http\Controllers\Admin\SmsTemplateController::class, 'store'])->name('sms.templates.store');
+            Route::put('/sms/templates/{template}', [\App\Http\Controllers\Admin\SmsTemplateController::class, 'update'])->name('sms.templates.update');
+            Route::delete('/sms/templates/{template}', [\App\Http\Controllers\Admin\SmsTemplateController::class, 'destroy'])->name('sms.templates.destroy');
         });
         Route::middleware('permission:reports.view')->group(function () {
             Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');

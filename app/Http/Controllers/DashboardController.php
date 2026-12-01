@@ -34,7 +34,10 @@ class DashboardController extends Controller
             return view('admin.dashboard', [
                 'user' => $user->loadMissing('profile', 'roles.permissions'),
                 'portalTarget' => $target,
-                'dashboard' => $this->adminDashboard->data($user),
+                'dashboard' => $this->adminDashboard->data(
+                    $user,
+                    $request->session()->get('portal.academic_year_id')
+                ),
             ]);
         }
 
