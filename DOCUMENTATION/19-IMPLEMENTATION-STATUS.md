@@ -711,9 +711,10 @@
 
 ## Known limitations / next tasks
 
-- OTP verification and TOTP 2FA enrollment UI remain deferred
-  (schema exists; `user_sessions` registry + device revocation UI
-  are implemented on `/security`).
+- Email/SMS OTP sign-in toggle and TOTP authenticator-app enrollment
+  are implemented on `/security` (`users.two_factor_secret` +
+  hashed single-use recovery codes; login chains password → TOTP →
+  OTP when both are enabled).
 - `user_roles` history is replaced on edit (assignments are current-state,
   not historical records — documented decision).
 - `phpunit.xml` uses SQLite `:memory:`; MySQL-specific constraints should get a

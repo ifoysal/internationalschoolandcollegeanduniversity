@@ -72,6 +72,14 @@ class AuthenticatedSessionController extends Controller
 
         RateLimiter::clear($throttleKey);
 
+        if ($user->two_factor_secret) {
+            $request->session()->put('auth.2fa_user_id', $user->id);
+            $request->session()->put('auth.2fa_remember', $request->boolean('remember'));
+            LoginRecorder::record($user, $request, 'otp_pending', 'totp_required');
+
+            return redirect()->route('two-factor.verify');
+        }
+
         if ($user->otp_enabled) {
             $otp->issue($user);
             $request->session()->put('auth.otp_user_id', $user->id);
@@ -112,5 +120,4 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->route('login');
     }
-
 }

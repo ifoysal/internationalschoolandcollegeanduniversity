@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserSession;
+use App\Services\TotpService;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -130,5 +131,89 @@ class SecurityController extends Controller
         return back()->with('status', $enabled
             ? __('auth.otp.enabled_notice')
             : __('auth.otp.disabled_notice'));
+    }
+
+    /** Begin TOTP enrollment: stash a pending secret and show the setup page. */
+    public function startTwoFactor(Request $request, TotpService $totp): RedirectResponse
+    {
+        $user = $request->user();
+        abort_if($user->two_factor_secret !== null, 422);
+
+        $request->session()->put('auth.2fa_setup_secret', $totp->generateSecret());
+
+        return redirect()->route('security.two-factor.setup');
+    }
+
+    public function showTwoFactorSetup(Request $request, TotpService $totp): View|RedirectResponse
+    {
+        $secret = $request->session()->get('auth.2fa_setup_secret');
+        if (! $secret) {
+            return redirect()->route('security.edit');
+        }
+
+        return view('auth.two-factor-setup', [
+            'secret' => $secret,
+            'provisioningUri' => $totp->provisioningUri($request->user(), $secret),
+        ]);
+    }
+
+    public function confirmTwoFactor(Request $request, TotpService $totp): RedirectResponse
+    {
+        $user = $request->user();
+        $secret = $request->session()->get('auth.2fa_setup_secret');
+
+        if (! $secret) {
+            return redirect()->route('security.edit');
+        }
+
+        $data = $request->validate(['code' => ['required', 'string', 'size:'.TotpService::DIGITS]]);
+
+        if (! $totp->verify($secret, (string) $data['code'])) {
+            throw ValidationException::withMessages([
+                'code' => __('auth.two_factor.invalid'),
+            ]);
+        }
+
+        $recovery = $totp->generateRecoveryCodes();
+
+        $user->forceFill([
+            'two_factor_secret' => $secret,
+            'two_factor_recovery_codes' => array_column($recovery, 'hash'),
+        ])->save();
+
+        $request->session()->forget('auth.2fa_setup_secret');
+        Audit::record('auth.two_factor_enabled', $user);
+
+        return redirect()->route('security.edit')
+            ->with('two_factor_recovery_codes', array_column($recovery, 'code'));
+    }
+
+    public function cancelTwoFactorSetup(Request $request): RedirectResponse
+    {
+        $request->session()->forget('auth.2fa_setup_secret');
+
+        return redirect()->route('security.edit');
+    }
+
+    public function disableTwoFactor(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $data = $request->validate(['current_password' => ['required', 'string']]);
+
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => __('auth.password'),
+            ]);
+        }
+
+        $user->forceFill([
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+        ])->save();
+
+        Audit::record('auth.two_factor_disabled', $user);
+
+        return back()->with('status', __('auth.two_factor.disabled_notice'));
     }
 }

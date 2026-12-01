@@ -17,6 +17,18 @@
                     <div class="alert alert-danger py-2">{{ $errors->first() }}</div>
                 @endif
 
+                @if (session('two_factor_recovery_codes'))
+                    <div class="alert alert-warning">
+                        <div class="fw-semibold mb-2">{{ __('auth.two_factor.recovery_title') }}</div>
+                        <div class="small mb-2">{{ __('auth.two_factor.recovery_notice') }}</div>
+                        <div class="font-monospace">
+                            @foreach (session('two_factor_recovery_codes') as $rc)
+                                <div>{{ $rc }}</div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 <div class="d-flex align-items-center justify-content-between border rounded p-3 mb-4">
                     <div>
                         <div class="fw-semibold">{{ __('auth.otp.toggle_label') }}</div>
@@ -65,6 +77,41 @@
                         {{ __('auth.otp.save') }}
                     </button>
                 </form>
+            </div>
+        </div>
+
+        <div class="card erp-card mt-4">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h2 class="h6 mb-1">{{ __('auth.two_factor.card_title') }}</h2>
+                        <div class="small text-muted">
+                            {{ $user->two_factor_secret ? __('auth.two_factor.status_on') : __('auth.two_factor.status_off') }}
+                        </div>
+                    </div>
+                    <span class="badge {{ $user->two_factor_secret ? 'bg-success' : 'bg-secondary' }}">
+                        {{ $user->two_factor_secret ? __('auth.two_factor.badge_on') : __('auth.two_factor.badge_off') }}
+                    </span>
+                </div>
+
+                @if ($user->two_factor_secret)
+                    <form method="POST" action="{{ route('security.two-factor.destroy') }}"
+                          onsubmit="return confirm('{{ __('auth.two_factor.confirm_disable') }}')">
+                        @csrf
+                        @method('DELETE')
+                        <div class="mb-3">
+                            <label for="tf_password" class="form-label small">{{ __('auth.two_factor.confirm_password') }}</label>
+                            <input type="password" class="form-control form-control-sm" id="tf_password"
+                                   name="current_password" required autocomplete="current-password" style="max-width:280px">
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ __('auth.two_factor.disable_button') }}</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('security.two-factor.start') }}">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-primary">{{ __('auth.two_factor.enable_button') }}</button>
+                    </form>
+                @endif
             </div>
         </div>
 

@@ -20,6 +20,18 @@ Route::delete('/security/sessions', [SecurityController::class, 'revokeOtherSess
 Route::delete('/security/sessions/{session}', [SecurityController::class, 'revokeSession'])
     ->name('security.sessions.destroy');
 
+// Authenticator-app (TOTP) enrollment.
+Route::post('/security/two-factor', [SecurityController::class, 'startTwoFactor'])
+    ->name('security.two-factor.start');
+Route::get('/security/two-factor', [SecurityController::class, 'showTwoFactorSetup'])
+    ->name('security.two-factor.setup');
+Route::post('/security/two-factor/confirm', [SecurityController::class, 'confirmTwoFactor'])
+    ->name('security.two-factor.confirm');
+Route::post('/security/two-factor/cancel', [SecurityController::class, 'cancelTwoFactorSetup'])
+    ->name('security.two-factor.cancel');
+Route::delete('/security/two-factor', [SecurityController::class, 'disableTwoFactor'])
+    ->name('security.two-factor.destroy');
+
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->name('dashboard');
 
