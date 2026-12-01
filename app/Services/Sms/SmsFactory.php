@@ -6,6 +6,7 @@ use App\Services\Sms\Contracts\SmsProvider;
 use App\Services\Sms\Drivers\AlphaSmsDriver;
 use App\Services\Sms\Drivers\BulkSmsBdDriver;
 use App\Services\Sms\Exceptions\SmsProviderException;
+use App\Support\IntegrationRegistry;
 use InvalidArgumentException;
 
 /**
@@ -33,6 +34,10 @@ class SmsFactory
 
         if (! $class) {
             throw new InvalidArgumentException("Unknown SMS provider '{$key}'.");
+        }
+
+        if (! IntegrationRegistry::isActive("sms.{$key}")) {
+            throw new SmsProviderException("SMS provider '{$key}' is disabled in System Integrations.");
         }
 
         return app($class);

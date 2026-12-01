@@ -11,6 +11,7 @@ use App\Services\Payments\Drivers\SslCommerzDriver;
 use App\Services\Payments\Drivers\UddoktapayDriver;
 use App\Services\Payments\Drivers\ZinipayDriver;
 use App\Services\Payments\Exceptions\PaymentException;
+use App\Support\IntegrationRegistry;
 use InvalidArgumentException;
 
 /**
@@ -42,6 +43,10 @@ class PaymentFactory
 
         if (! $class) {
             throw new InvalidArgumentException("Unknown payment gateway '{$key}'.");
+        }
+
+        if (! IntegrationRegistry::isActive("payments.{$key}")) {
+            throw new PaymentException("Payment gateway '{$key}' is disabled in System Integrations.");
         }
 
         $driver = app($class, ['overrides' => self::credentialOverrides($key, $institutionId)]);

@@ -36,4 +36,5 @@ Route::middleware('permission:integrations.manage')->group(function () {
     Route::get('/integrations', [\App\Http\Controllers\Admin\SystemIntegrationController::class, 'index'])->name('integrations.index');
     Route::put('/integrations/{integration}', [\App\Http\Controllers\Admin\SystemIntegrationController::class, 'update'])->name('integrations.update');
     Route::post('/integrations/{integration}/toggle', [\App\Http\Controllers\Admin\SystemIntegrationController::class, 'toggle'])->name('integrations.toggle');
+    Route::post('/integrations/{integration}/test', [\App\Http\Controllers\Admin\SystemIntegrationController::class, 'test'])->name('integrations.test');
 });
