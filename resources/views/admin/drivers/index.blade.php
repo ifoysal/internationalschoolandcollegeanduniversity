@@ -47,7 +47,7 @@
                         <td>{{ $driver->license_no ?? '—' }}</td>
                         <td>{{ $driver->license_expiry_on?->format('d M Y') ?? '—' }}</td>
                         <td class="small">{{ $driver->user?->profile?->full_name_en ?? $driver->user?->email ?? '—' }}</td>
-                        <td><span class="badge bg-{{ $driver->status === 'active' ? 'success' : 'secondary' }}">{{ $driver->status }}</span></td>
+                        <td><x-status-badge :status="$driver->status" /></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('transport.manage'))
                                 <a href="{{ route('admin.drivers.edit', $driver) }}" class="btn btn-sm btn-outline-secondary">Edit</a>

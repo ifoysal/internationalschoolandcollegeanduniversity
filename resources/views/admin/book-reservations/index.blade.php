@@ -21,7 +21,7 @@
                                 <td class="small">{{ $r->copy?->accession_no ?? '—' }}</td>
                                 <td>{{ $r->requested_at?->format('d M Y') }}</td>
                                 <td>{{ $r->expires_at?->format('d M Y') ?? '—' }}</td>
-                                <td><span class="badge bg-{{ $r->status === 'pending' ? 'warning' : ($r->status === 'issued' ? 'info' : 'secondary') }}">{{ $r->status }}</span></td>
+                                <td><x-status-badge :status="$r->status" /></td>
                                 <td class="text-end">
                                     @if ($canCirculate && in_array($r->status, ['pending', 'ready']))
                                         <form method="POST" action="{{ route('admin.book-reservations.cancel', $r) }}" class="d-inline" onsubmit="return confirm('Cancel this reservation?')">

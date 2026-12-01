@@ -54,7 +54,7 @@
                         <td>{{ $e->section?->name ?? '—' }}</td>
                         <td>{{ $e->roll_no ?? '—' }}</td>
                         <td>{{ $e->campus?->name_en }}</td>
-                        <td><span class="badge bg-{{ $e->status === 'active' ? 'success' : 'secondary' }}">{{ $e->status }}</span></td>
+                        <td><x-status-badge :status="$e->status" /></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('enrollments.manage'))
                                 <a href="{{ route('admin.enrollments.edit', $e) }}" class="btn btn-sm btn-outline-secondary">Edit</a>

@@ -47,7 +47,7 @@
                             @endforeach
                             @if (count($gr->lines ?? []) > 3)<div class="small text-muted">+{{ count($gr->lines) - 3 }} more</div>@endif
                         </td>
-                        <td><span class="badge bg-{{ $gr->status === 'posted' ? 'success' : 'secondary' }}">{{ ucfirst($gr->status) }}</span></td>
+                        <td><x-status-badge :status="$gr->status" :label="ucfirst($gr->status)" /></td>
                         <td class="small text-muted">{{ $gr->receiver?->profile?->full_name_en ?? $gr->receiver?->email ?? '—' }}</td>
                         <td class="small text-muted">{{ \Illuminate\Support\Str::limit($gr->notes, 40) ?: '—' }}</td>
                     </tr>

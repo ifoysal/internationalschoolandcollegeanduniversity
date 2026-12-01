@@ -56,7 +56,7 @@
                         <td>{{ $m->membership_no }}</td>
                         <td>{{ $m->branch?->name_en }}</td>
                         <td>{{ $m->expires_on?->format('d M Y') ?? '—' }}</td>
-                        <td><span class="badge bg-{{ $m->status === 'active' ? 'success' : ($m->status === 'suspended' ? 'warning' : 'secondary') }}">{{ $m->status }}</span></td>
+                        <td><x-status-badge :status="$m->status" /></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('library.manage'))
                                 <a href="{{ route('admin.library-members.edit', $m) }}" class="btn btn-sm btn-outline-secondary">Edit</a>

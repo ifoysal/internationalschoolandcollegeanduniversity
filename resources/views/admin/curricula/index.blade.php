@@ -18,7 +18,7 @@
                         <tr>
                             <td>{{ $version->version }}</td>
                             <td>{{ $version->effective_from?->toDateString() ?? '—' }} → {{ $version->effective_to?->toDateString() ?? '—' }}</td>
-                            <td><span class="badge bg-{{ $version->status === 'published' ? 'success' : 'secondary' }}">{{ $version->status }}</span></td>
+                            <td><x-status-badge :status="$version->status" /></td>
                             <td>{{ $version->subjects_count }}</td>
                             <td class="text-end">
                                 <a href="{{ route('admin.curricula.show', $version) }}" class="btn btn-sm btn-outline-primary">Manage subjects</a>

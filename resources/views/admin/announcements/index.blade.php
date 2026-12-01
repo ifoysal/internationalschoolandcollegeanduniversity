@@ -31,7 +31,7 @@
                         <td>{{ $item->title }}</td>
                         <td><span class="badge bg-secondary">{{ ucfirst($item->type) }}</span></td>
                         <td>{{ $item->campus?->name_en ?? 'All campuses' }}</td>
-                        <td><span class="badge bg-{{ $item->status === 'published' ? 'success' : ($item->status === 'draft' ? 'warning' : 'secondary') }}">{{ $item->status }}</span></td>
+                        <td><x-status-badge :status="$item->status" /></td>
                         <td>{{ $item->published_at?->format('d M Y') ?? '—' }}</td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('announcements.manage'))

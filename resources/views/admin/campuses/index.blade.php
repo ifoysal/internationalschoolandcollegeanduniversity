@@ -33,7 +33,7 @@
                         <td>{{ $campus->name_en }}</td>
                         <td>{{ ucfirst($campus->type) }}</td>
                         <td>{{ $campus->phone ?? '—' }}</td>
-                        <td><span class="badge bg-{{ $campus->status === 'active' ? 'success' : 'secondary' }}">{{ $campus->status }}</span></td>
+                        <td><x-status-badge :status="$campus->status" /></td>
                         <td>{{ $campus->buildings->count() }} / {{ $campus->buildings->sum(fn ($b) => $b->rooms->count()) }}</td>
                         <td class="text-end">
                             <a href="{{ route('admin.campuses.show', $campus) }}" class="btn btn-sm btn-outline-primary">View</a>

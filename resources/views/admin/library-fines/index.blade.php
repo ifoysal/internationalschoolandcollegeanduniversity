@@ -20,7 +20,7 @@
                                 <td><span class="badge bg-secondary">{{ $fine->fine_type }}</span></td>
                                 <td class="fw-semibold">{{ \App\Support\Money::format($fine->amount_poisha) }}</td>
                                 <td class="small">{{ $fine->reason ?? '—' }}</td>
-                                <td><span class="badge bg-{{ $fine->status === 'pending' ? 'warning' : ($fine->status === 'paid' ? 'success' : 'secondary') }}">{{ $fine->status }}</span></td>
+                                <td><x-status-badge :status="$fine->status" /></td>
                                 <td class="small">{{ $fine->created_at?->format('d M Y') }}</td>
                                 <td class="text-end">
                                     @if ($canManage && $fine->status === 'pending')

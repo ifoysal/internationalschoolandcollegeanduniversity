@@ -51,7 +51,7 @@
                             {{ $issue->due_at?->format('d M Y') }}
                             @if ($issue->isOverdue())<span class="badge bg-danger ms-1">overdue</span>@endif
                         </td>
-                        <td><span class="badge bg-{{ $issue->status === 'issued' ? 'info' : 'success' }}">{{ $issue->status }}</span></td>
+                        <td><x-status-badge :status="$issue->status" /></td>
                         <td class="text-end">
                             @if ($canCirculate && $issue->status === 'issued')
                                 <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#returnModal{{ $issue->id }}">Return</button>

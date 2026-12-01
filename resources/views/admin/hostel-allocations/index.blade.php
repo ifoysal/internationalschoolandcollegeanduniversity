@@ -60,7 +60,7 @@
                                 <td>{{ $a->allocated_on?->format('d M Y') }}</td>
                                 <td>{{ $a->ends_on?->format('d M Y') ?? '—' }}</td>
                                 <td>{{ $a->monthly_fee_poisha ? \App\Support\Money::format($a->monthly_fee_poisha) : '—' }}</td>
-                                <td><span class="badge bg-{{ $a->status === 'active' ? 'success' : 'secondary' }}">{{ ucfirst($a->status) }}</span></td>
+                                <td><x-status-badge :status="$a->status" :label="ucfirst($a->status)" /></td>
                                 <td class="text-end">
                                     @if ($canAllocate && $a->status === 'active')
                                         <form method="POST" action="{{ route('admin.hostel-allocations.update', $a) }}" class="d-inline-flex gap-1">

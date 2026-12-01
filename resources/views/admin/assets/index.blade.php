@@ -68,7 +68,7 @@
                                     @else — @endif
                                 </td>
                                 <td><span class="badge bg-secondary">{{ ucfirst($asset->condition) }}</span></td>
-                                <td><span class="badge bg-{{ $asset->status === 'active' ? 'success' : ($asset->status === 'in_use' ? 'info' : ($asset->status === 'maintenance' ? 'warning' : 'secondary')) }}">{{ str_replace('_', ' ', ucfirst($asset->status)) }}</span></td>
+                                <td><x-status-badge :status="$asset->status" :label="str_replace('_', ' ', ucfirst($asset->status))" /></td>
                                 <td class="text-end">
                                     @if ($canManage)
                                         <a href="{{ route('admin.assets.edit', $asset) }}" class="btn btn-sm btn-outline-primary">Manage</a>

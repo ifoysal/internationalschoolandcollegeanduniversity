@@ -60,7 +60,7 @@
                         <td class="small">{{ $book->category?->name_en ?? '—' }}</td>
                         <td class="small">{{ $book->isbn ?? '—' }}</td>
                         <td><span class="badge bg-success">{{ $book->available_copies_count }}</span> / {{ $book->copies->count() }}</td>
-                        <td><span class="badge bg-{{ $book->status === 'active' ? 'success' : 'secondary' }}">{{ $book->status }}</span></td>
+                        <td><x-status-badge :status="$book->status" /></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('library.manage'))
                                 <a href="{{ route('admin.books.edit', $book) }}" class="btn btn-sm btn-outline-secondary">Edit</a>

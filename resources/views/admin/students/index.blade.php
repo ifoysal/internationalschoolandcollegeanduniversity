@@ -45,7 +45,7 @@
                         <td><code>{{ $student->student_no }}</code></td>
                         <td>{{ $student->profile?->name_en ?? '—' }}</td>
                         <td>{{ $student->profile?->father_name ?? '—' }}</td>
-                        <td><span class="badge bg-{{ ['active' => 'success', 'applicant' => 'info', 'suspended' => 'warning', 'withdrawn' => 'secondary', 'graduated' => 'primary', 'transferred' => 'dark'][$student->status] ?? 'secondary' }}">{{ $student->status }}</span></td>
+                        <td><x-status-badge :status="$student->status" /></td>
                         <td>{{ $student->admitted_on?->toDateString() ?? '—' }}</td>
                         <td class="text-end">
                             <a href="{{ route('admin.students.show', $student) }}" class="btn btn-sm btn-outline-primary">View</a>

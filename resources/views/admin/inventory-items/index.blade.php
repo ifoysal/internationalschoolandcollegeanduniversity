@@ -76,7 +76,7 @@
                                 </td>
                                 <td>{{ $item->min_stock ?? '—' }}</td>
                                 <td>{{ $item->unit_cost_poisha ? \App\Support\Money::format($item->unit_cost_poisha) : '—' }}</td>
-                                <td><span class="badge bg-{{ $item->status === 'active' ? 'success' : 'secondary' }}">{{ $item->status }}</span></td>
+                                <td><x-status-badge :status="$item->status" /></td>
                                 <td class="text-end">
                                     @if ($canManage)
                                         <a href="{{ route('admin.inventory-items.edit', $item) }}" class="btn btn-sm btn-outline-primary">Edit</a>
