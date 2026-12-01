@@ -75,7 +75,7 @@
                                 <td>{{ $r->campus?->name_en }}</td>
                                 <td><code>{{ $r->account?->code }}</code> {{ $r->account?->name_en }}</td>
                                 <td>{{ $r->source ?? '—' }}</td>
-                                <td class="fw-semibold">৳{{ number_format($r->amount_poisha / 100, 2) }}</td>
+                                <td class="fw-semibold">{{ \App\Support\Money::format($r->amount_poisha) }}</td>
                             </tr>
                         @empty
                             <x-table-empty :colspan="6">

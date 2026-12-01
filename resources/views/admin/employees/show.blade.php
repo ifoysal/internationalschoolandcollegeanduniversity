@@ -103,7 +103,7 @@
                         @forelse ($employee->salaryAssignments as $sa)
                             <tr>
                                 <td>{{ $sa->structure?->name_en }}</td>
-                                <td>৳{{ number_format($sa->base_poisha / 100, 0) }}</td>
+                                <td>{{ \App\Support\Money::format($sa->base_poisha, 0) }}</td>
                                 <td>{{ $sa->effective_from->toDateString() }}</td>
                                 <td>{{ $sa->effective_to?->toDateString() ?? '—' }}</td>
                                 <td class="text-end">

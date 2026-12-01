@@ -32,14 +32,14 @@
                             <tr>
                                 <td>{{ $item->description }}</td>
                                 <td>{{ $item->feeType?->code ?? '—' }}</td>
-                                <td class="text-end">৳{{ number_format($item->total_poisha / 100, 2) }}</td>
+                                <td class="text-end">{{ \App\Support\Money::format($item->total_poisha) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr><th colspan="2" class="text-end">Total</th><th class="text-end">৳{{ number_format($invoice->total_poisha / 100, 2) }}</th></tr>
-                        <tr><th colspan="2" class="text-end">Paid</th><th class="text-end">৳{{ number_format($invoice->paid_poisha / 100, 2) }}</th></tr>
-                        <tr><th colspan="2" class="text-end">Balance</th><th class="text-end fw-bold">৳{{ number_format($invoice->balance_poisha / 100, 2) }}</th></tr>
+                        <tr><th colspan="2" class="text-end">Total</th><th class="text-end">{{ \App\Support\Money::format($invoice->total_poisha) }}</th></tr>
+                        <tr><th colspan="2" class="text-end">Paid</th><th class="text-end">{{ \App\Support\Money::format($invoice->paid_poisha) }}</th></tr>
+                        <tr><th colspan="2" class="text-end">Balance</th><th class="text-end fw-bold">{{ \App\Support\Money::format($invoice->balance_poisha) }}</th></tr>
                     </tfoot>
                 </table>
             </div>
@@ -56,7 +56,7 @@
                                 <td><code>{{ $alloc->payment?->receipt_no }}</code></td>
                                 <td>{{ $alloc->payment?->received_at?->format('Y-m-d') }}</td>
                                 <td>{{ $alloc->payment?->method?->name_en }}</td>
-                                <td class="text-end">৳{{ number_format($alloc->amount_poisha / 100, 2) }}</td>
+                                <td class="text-end">{{ \App\Support\Money::format($alloc->amount_poisha) }}</td>
                             </tr>
                         @empty
                             <x-table-empty :colspan="4">

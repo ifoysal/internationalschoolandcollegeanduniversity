@@ -39,8 +39,8 @@
                         <td>{{ $p->payer_name ?? '—' }}</td>
                         <td>{{ $p->campus?->name_en }}</td>
                         <td>{{ $p->method?->name_en ?? '—' }}</td>
-                        <td class="fw-semibold">৳{{ number_format($p->amount_poisha / 100, 2) }}</td>
-                        <td>৳{{ number_format($p->allocations->sum('amount_poisha') / 100, 2) }}</td>
+                        <td class="fw-semibold">{{ \App\Support\Money::format($p->amount_poisha) }}</td>
+                        <td>{{ \App\Support\Money::format($p->allocations->sum('amount_poisha')) }}</td>
                         <td><span class="badge {{ ['verified' => 'bg-success', 'pending' => 'bg-warning text-dark', 'initiated' => 'bg-info text-dark', 'failed' => 'bg-danger', 'reversed' => 'bg-dark'][$p->status] ?? 'bg-secondary' }}">{{ ucfirst($p->status) }}</span></td>
                         <td>{{ $p->received_at?->format('Y-m-d H:i') ?? '—' }}</td>
                     </tr>

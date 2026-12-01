@@ -70,14 +70,14 @@
                             <div class="fw-semibold">{{ $item->employee?->user?->name_en ?? $item->employee?->employee_no ?? '—' }}</div>
                             <div class="text-muted small">{{ $item->employee?->employee_no }}</div>
                         </td>
-                        <td>৳{{ number_format($item->gross_poisha / 100, 2) }}</td>
-                        <td>৳{{ number_format($item->deduction_poisha / 100, 2) }}</td>
-                        <td class="fw-semibold">৳{{ number_format($item->net_poisha / 100, 2) }}</td>
+                        <td>{{ \App\Support\Money::format($item->gross_poisha) }}</td>
+                        <td>{{ \App\Support\Money::format($item->deduction_poisha) }}</td>
+                        <td class="fw-semibold">{{ \App\Support\Money::format($item->net_poisha) }}</td>
                         <td><span class="badge {{ ['calculated' => 'bg-secondary', 'approved' => 'bg-primary', 'paid' => 'bg-success'][$item->status] ?? 'bg-secondary' }}">{{ ucfirst($item->status) }}</span></td>
                         <td class="small">
                             @foreach ($item->components as $c)
                                 <span class="badge {{ $c->component_type === 'earning' ? 'bg-success' : 'bg-danger' }} me-1">
-                                    {{ $c->component?->name_en ?? $c->component_type }} ৳{{ number_format($c->amount_poisha / 100, 0) }}
+                                    {{ $c->component?->name_en ?? $c->component_type }} {{ \App\Support\Money::format($c->amount_poisha, 0) }}
                                 </span>
                             @endforeach
                         </td>
@@ -92,9 +92,9 @@
                 <tfoot>
                     <tr>
                         <th>TOTALS</th>
-                        <th>৳{{ number_format($totGross / 100, 2) }}</th>
-                        <th>৳{{ number_format($totDed / 100, 2) }}</th>
-                        <th>৳{{ number_format($totNet / 100, 2) }}</th>
+                        <th>{{ \App\Support\Money::format($totGross) }}</th>
+                        <th>{{ \App\Support\Money::format($totDed) }}</th>
+                        <th>{{ \App\Support\Money::format($totNet) }}</th>
                         <th colspan="2"></th>
                     </tr>
                 </tfoot>

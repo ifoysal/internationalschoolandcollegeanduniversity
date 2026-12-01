@@ -163,7 +163,7 @@
                             <tr>
                                 <td>{{ $adj->enrollment?->student?->profile?->name_en ?? '—' }}</td>
                                 <td><span class="badge bg-secondary">{{ ucfirst($adj->type) }}</span></td>
-                                <td>৳{{ number_format($adj->amount_poisha / 100, 2) }}</td>
+                                <td>{{ \App\Support\Money::format($adj->amount_poisha) }}</td>
                                 <td>{{ $adj->approver?->email ?? '—' }}</td>
                             </tr>
                         @empty

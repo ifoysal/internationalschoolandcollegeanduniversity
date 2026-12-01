@@ -125,7 +125,7 @@
                                 <td>{{ $e->campus?->name_en }}</td>
                                 <td>{{ $e->category?->name_en ?? '—' }}</td>
                                 <td>{{ $e->payee ?? '—' }}</td>
-                                <td class="fw-semibold">৳{{ number_format($e->amount_poisha / 100, 2) }}</td>
+                                <td class="fw-semibold">{{ \App\Support\Money::format($e->amount_poisha) }}</td>
                                 <td><span class="badge {{ ['pending' => 'bg-warning text-dark', 'approved' => 'bg-primary', 'paid' => 'bg-success', 'rejected' => 'bg-danger'][$e->status] ?? 'bg-secondary' }}">{{ ucfirst($e->status) }}</span></td>
                                 <td class="text-end">
                                     @if(auth()->user()->hasPermission('accounts.manage'))

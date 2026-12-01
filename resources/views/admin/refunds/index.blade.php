@@ -31,7 +31,7 @@
                         <td><code>{{ $r->payment?->receipt_no }}</code></td>
                         <td>{{ $r->payment?->campus?->name_en }}</td>
                         <td>{{ $r->payment?->method?->name_en ?? '—' }}</td>
-                        <td class="fw-semibold">৳{{ number_format($r->amount_poisha / 100, 2) }}</td>
+                        <td class="fw-semibold">{{ \App\Support\Money::format($r->amount_poisha) }}</td>
                         <td class="small">{{ $r->reason ?? '—' }}</td>
                         <td>{{ $r->requester?->name_en ?? '—' }}</td>
                         <td><span class="badge {{ ['requested' => 'bg-warning text-dark', 'approved' => 'bg-primary', 'processed' => 'bg-success', 'rejected' => 'bg-danger'][$r->status] ?? 'bg-secondary' }}">{{ ucfirst($r->status) }}</span></td>
@@ -81,7 +81,7 @@
                     <select name="payment_id" class="form-select" required>
                         <option value="">Select verified payment…</option>
                         @foreach ($payments as $p)
-                            <option value="{{ $p->id }}">{{ $p->receipt_no }} — ৳{{ number_format($p->amount_poisha / 100, 2) }} ({{ $p->campus?->name_en }})</option>
+                            <option value="{{ $p->id }}">{{ $p->receipt_no }} — {{ \App\Support\Money::format($p->amount_poisha) }} ({{ $p->campus?->name_en }})</option>
                         @endforeach
                     </select>
                 </div>

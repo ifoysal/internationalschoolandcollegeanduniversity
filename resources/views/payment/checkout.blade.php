@@ -9,7 +9,7 @@
             <h1 class="h5 mb-1">{{ __('portal.payments.checkout_title') }}</h1>
             <p class="text-muted small mb-4">
                 {{ __('portal.payments.invoice') }} {{ $invoice->invoice_no }} ·
-                {{ __('portal.payments.amount') }}: <strong>৳{{ number_format($invoice->balance_poisha / 100, 2) }}</strong>
+                {{ __('portal.payments.amount') }}: <strong>{{ \App\Support\Money::format($invoice->balance_poisha) }}</strong>
             </p>
 
             @if (session('error'))

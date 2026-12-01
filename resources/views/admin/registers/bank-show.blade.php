@@ -34,9 +34,9 @@
                             <tr>
                                 <td>{{ $t->txn_date->toDateString() }}</td>
                                 <td>{{ $t->description ?? '—' }}</td>
-                                <td class="text-end text-success">{{ $t->debit_poisha > 0 ? '৳'.number_format($t->debit_poisha / 100, 2) : '—' }}</td>
-                                <td class="text-end text-danger">{{ $t->credit_poisha > 0 ? '৳'.number_format($t->credit_poisha / 100, 2) : '—' }}</td>
-                                <td class="text-end fw-semibold">৳{{ number_format($t->running_balance / 100, 2) }}</td>
+                                <td class="text-end text-success">{{ $t->debit_poisha > 0 ? \App\Support\Money::format($t->debit_poisha) : '—' }}</td>
+                                <td class="text-end text-danger">{{ $t->credit_poisha > 0 ? \App\Support\Money::format($t->credit_poisha) : '—' }}</td>
+                                <td class="text-end fw-semibold">{{ \App\Support\Money::format($t->running_balance) }}</td>
                             </tr>
                         @empty
                             <x-table-empty :colspan="5">
@@ -46,7 +46,7 @@
                     </tbody>
                     @if ($transactions->isNotEmpty())
                         <tfoot>
-                            <tr><th colspan="4" class="text-end">Book balance</th><th class="text-end">৳{{ number_format($bookBalance / 100, 2) }}</th></tr>
+                            <tr><th colspan="4" class="text-end">Book balance</th><th class="text-end">{{ \App\Support\Money::format($bookBalance) }}</th></tr>
                         </tfoot>
                     @endif
                 </table>
@@ -63,9 +63,9 @@
                             @php $diff = ($rec->statement_balance_poisha ?? 0) - ($rec->book_balance_poisha ?? 0); @endphp
                             <tr>
                                 <td>{{ $rec->reconciled_on->toDateString() }}</td>
-                                <td>{{ $rec->statement_balance_poisha !== null ? '৳'.number_format($rec->statement_balance_poisha / 100, 2) : '—' }}</td>
-                                <td>{{ $rec->book_balance_poisha !== null ? '৳'.number_format($rec->book_balance_poisha / 100, 2) : '—' }}</td>
-                                <td class="{{ $diff === 0 ? 'text-success' : 'text-danger' }}">{{ $rec->statement_balance_poisha !== null ? '৳'.number_format($diff / 100, 2) : '—' }}</td>
+                                <td>{{ $rec->statement_balance_poisha !== null ? \App\Support\Money::format($rec->statement_balance_poisha) : '—' }}</td>
+                                <td>{{ $rec->book_balance_poisha !== null ? \App\Support\Money::format($rec->book_balance_poisha) : '—' }}</td>
+                                <td class="{{ $diff === 0 ? 'text-success' : 'text-danger' }}">{{ $rec->statement_balance_poisha !== null ? \App\Support\Money::format($diff) : '—' }}</td>
                                 <td><span class="badge bg-secondary">{{ ucfirst($rec->status) }}</span></td>
                             </tr>
                         @empty

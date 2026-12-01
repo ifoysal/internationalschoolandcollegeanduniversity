@@ -49,7 +49,7 @@
                         <td>{{ $s->academicYear?->name }}</td>
                         <td>{{ $s->program?->name_en ?? '—' }}{{ $s->class ? ' / '.$s->class->name_en : '' }}</td>
                         <td>{{ $s->items->count() }}</td>
-                        <td>৳{{ number_format($s->items->sum('amount_poisha') / 100, 2) }}</td>
+                        <td>{{ \App\Support\Money::format($s->items->sum('amount_poisha')) }}</td>
                         <td><span class="badge {{ ['draft' => 'bg-secondary', 'active' => 'bg-success', 'closed' => 'bg-dark'][$s->status] ?? 'bg-secondary' }}">{{ ucfirst($s->status) }}</span></td>
                         <td class="text-end">
                             @if(auth()->user()->hasPermission('fees.manage'))

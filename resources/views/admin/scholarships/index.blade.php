@@ -38,7 +38,7 @@
                                 <td>{{ ucfirst(str_replace('_', ' ', $s->criteria)) }}</td>
                                 <td>
                                     @if($s->percent_bp){{ rtrim(rtrim(number_format($s->percent_bp / 100, 2), '0'), '.') }}%@endif
-                                    @if($s->amount_poisha)৳{{ number_format($s->amount_poisha / 100, 0) }}@endif
+                                    @if($s->amount_poisha){{ \App\Support\Money::format($s->amount_poisha, 0) }}@endif
                                 </td>
                                 <td>{{ $s->feeType?->code ?? '—' }}</td>
                                 <td><span class="badge {{ $s->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ ucfirst($s->status) }}</span></td>
@@ -171,7 +171,7 @@
                             <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                 <span>{{ $rule->name_en }}
                                     @if($rule->percent_bp)<span class="badge bg-info text-dark">{{ $rule->percent_bp / 100 }}%</span>@endif
-                                    @if($rule->amount_poisha)<span class="badge bg-secondary">৳{{ number_format($rule->amount_poisha / 100, 0) }}</span>@endif
+                                    @if($rule->amount_poisha)<span class="badge bg-secondary">{{ \App\Support\Money::format($rule->amount_poisha, 0) }}</span>@endif
                                 </span>
                                 <form method="POST" action="{{ route('admin.discount-rules.destroy', $rule) }}" onsubmit="return confirm('Remove rule?')">
                                     @csrf @method('DELETE')
@@ -198,7 +198,7 @@
                                 <td>{{ $award->scholarship?->name_en }}</td>
                                 <td>
                                     @if($award->percent_bp){{ $award->percent_bp / 100 }}%@endif
-                                    @if($award->amount_poisha)৳{{ number_format($award->amount_poisha / 100, 0) }}@endif
+                                    @if($award->amount_poisha){{ \App\Support\Money::format($award->amount_poisha, 0) }}@endif
                                 </td>
                                 <td>{{ $award->effective_from->toDateString() }}</td>
                                 <td class="text-end">

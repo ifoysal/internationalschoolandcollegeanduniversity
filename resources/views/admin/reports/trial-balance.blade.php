@@ -42,9 +42,9 @@
                         <td><code>{{ $r->code }}</code></td>
                         <td>{{ $r->name_en }}</td>
                         <td><span class="badge bg-secondary">{{ $r->type }}</span></td>
-                        <td class="text-end">{{ $d ? '৳'.number_format($d / 100, 2) : '—' }}</td>
-                        <td class="text-end">{{ $c ? '৳'.number_format($c / 100, 2) : '—' }}</td>
-                        <td class="text-end fw-semibold">৳{{ number_format($bal / 100, 2) }}</td>
+                        <td class="text-end">{{ $d ? \App\Support\Money::format($d) : '—' }}</td>
+                        <td class="text-end">{{ $c ? \App\Support\Money::format($c) : '—' }}</td>
+                        <td class="text-end fw-semibold">{{ \App\Support\Money::format($bal) }}</td>
                     </tr>
                 @empty
                     <x-table-empty :colspan="6">
@@ -56,8 +56,8 @@
                 <tfoot>
                     <tr>
                         <th colspan="3" class="text-end">Totals</th>
-                        <th class="text-end">৳{{ number_format($totD / 100, 2) }}</th>
-                        <th class="text-end">৳{{ number_format($totC / 100, 2) }}</th>
+                        <th class="text-end">{{ \App\Support\Money::format($totD) }}</th>
+                        <th class="text-end">{{ \App\Support\Money::format($totC) }}</th>
                         <th class="text-end {{ $totD === $totC ? 'text-success' : 'text-danger' }}">{{ $totD === $totC ? 'Balanced' : 'Out of balance' }}</th>
                     </tr>
                 </tfoot>

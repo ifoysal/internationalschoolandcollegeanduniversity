@@ -29,7 +29,7 @@
             @if($transaction)
                 <div class="small text-muted mt-3">
                     {{ __('portal.payments.txn_ref') }}: <code>{{ $transaction->id }}</code><br>
-                    {{ __('portal.payments.amount') }}: ৳{{ number_format($transaction->amount_poisha / 100, 2) }}
+                    {{ __('portal.payments.amount') }}: {{ \App\Support\Money::format($transaction->amount_poisha) }}
                     · {{ $transaction->gateway }}
                 </div>
             @endif

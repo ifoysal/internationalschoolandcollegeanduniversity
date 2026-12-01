@@ -72,8 +72,8 @@
                                 <tr>
                                     <td>{{ $run->campus?->name_en }}</td>
                                     <td>{{ $run->items_count ?? $run->items()->count() }}</td>
-                                    <td>৳{{ number_format($run->items->sum('gross_poisha') / 100, 2) }}</td>
-                                    <td>৳{{ number_format($run->items->sum('net_poisha') / 100, 2) }}</td>
+                                    <td>{{ \App\Support\Money::format($run->items->sum('gross_poisha')) }}</td>
+                                    <td>{{ \App\Support\Money::format($run->items->sum('net_poisha')) }}</td>
                                     <td><span class="badge {{ ['draft' => 'bg-secondary', 'approved' => 'bg-primary', 'paid' => 'bg-success', 'posted' => 'bg-dark'][$run->status] ?? 'bg-secondary' }}">{{ ucfirst($run->status) }}</span></td>
                                     <td class="text-end"><a href="{{ route('admin.payroll.show', $run) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                                 </tr>

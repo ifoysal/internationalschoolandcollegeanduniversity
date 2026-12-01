@@ -45,9 +45,9 @@
                         <td><code>{{ $l->entry_no }}</code></td>
                         <td>{{ $l->entry_memo ?? $l->memo ?? '—' }}</td>
                         <td>{{ $l->campus?->name_en ?? '—' }}</td>
-                        <td class="text-end">{{ $l->debit_poisha > 0 ? '৳'.number_format($l->debit_poisha / 100, 2) : '—' }}</td>
-                        <td class="text-end">{{ $l->credit_poisha > 0 ? '৳'.number_format($l->credit_poisha / 100, 2) : '—' }}</td>
-                        <td class="text-end fw-semibold">৳{{ number_format($l->running_balance / 100, 2) }}</td>
+                        <td class="text-end">{{ $l->debit_poisha > 0 ? \App\Support\Money::format($l->debit_poisha) : '—' }}</td>
+                        <td class="text-end">{{ $l->credit_poisha > 0 ? \App\Support\Money::format($l->credit_poisha) : '—' }}</td>
+                        <td class="text-end fw-semibold">{{ \App\Support\Money::format($l->running_balance) }}</td>
                     </tr>
                 @empty
                     <x-table-empty :colspan="7">
@@ -59,7 +59,7 @@
                 <tfoot>
                     <tr>
                         <th colspan="6" class="text-end">Closing balance</th>
-                        <th class="text-end">৳{{ number_format($closingBalance / 100, 2) }}</th>
+                        <th class="text-end">{{ \App\Support\Money::format($closingBalance) }}</th>
                     </tr>
                 </tfoot>
             @endif

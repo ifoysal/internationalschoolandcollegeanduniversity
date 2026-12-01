@@ -59,7 +59,7 @@
                                         <td><input type="checkbox" class="form-check-input alloc-check" data-invoice="{{ $inv->id }}"></td>
                                         <td><code>{{ $inv->invoice_no }}</code></td>
                                         <td>{{ $inv->student?->profile?->name_en }} ({{ $inv->campus?->name_en }})</td>
-                                        <td>৳{{ number_format($inv->balance_poisha / 100, 2) }}</td>
+                                        <td>{{ \App\Support\Money::format($inv->balance_poisha) }}</td>
                                         <td><input type="number" step="0.01" min="0" class="form-control form-control-sm alloc-amount" data-invoice="{{ $inv->id }}" disabled></td>
                                     </tr>
                                 @endforeach

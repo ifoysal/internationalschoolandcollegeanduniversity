@@ -40,9 +40,9 @@
                         <td>{{ $inv->campus?->name_en }}</td>
                         <td>{{ $inv->issue_date?->toDateString() ?? '—' }}</td>
                         <td>{{ $inv->due_date?->toDateString() ?? '—' }}</td>
-                        <td>৳{{ number_format($inv->total_poisha / 100, 2) }}</td>
-                        <td>৳{{ number_format($inv->paid_poisha / 100, 2) }}</td>
-                        <td class="fw-semibold">৳{{ number_format($inv->balance_poisha / 100, 2) }}</td>
+                        <td>{{ \App\Support\Money::format($inv->total_poisha) }}</td>
+                        <td>{{ \App\Support\Money::format($inv->paid_poisha) }}</td>
+                        <td class="fw-semibold">{{ \App\Support\Money::format($inv->balance_poisha) }}</td>
                         <td><span class="badge {{ ['draft' => 'bg-secondary', 'issued' => 'bg-primary', 'partial' => 'bg-warning text-dark', 'paid' => 'bg-success', 'cancelled' => 'bg-dark', 'void' => 'bg-danger'][$inv->status] ?? 'bg-secondary' }}">{{ ucfirst($inv->status) }}</span></td>
                         <td class="text-end"><a href="{{ route('admin.invoices.show', $inv) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                     </tr>

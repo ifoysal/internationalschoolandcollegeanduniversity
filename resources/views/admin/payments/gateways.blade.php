@@ -20,7 +20,7 @@
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm"><div class="card-body py-3">
             <div class="small text-muted">{{ __('portal.payments.recon_paid') }}</div>
-            <div class="h5 mb-0">{{ $recon['paid_count'] }} <small class="text-muted">৳{{ number_format($recon['paid_poisha'] / 100, 0) }}</small></div>
+            <div class="h5 mb-0">{{ $recon['paid_count'] }} <small class="text-muted">{{ \App\Support\Money::format($recon['paid_poisha'], 0) }}</small></div>
         </div></div>
     </div>
     <div class="col-6 col-md-3">
@@ -48,7 +48,7 @@
         <strong>{{ __('portal.payments.recon_warning') }}</strong>
         <ul class="mb-0 small">
             @foreach ($recon['unsettled'] as $u)
-                <li>{{ \Illuminate\Support\Str::limit($u->id, 12) }} · {{ $u->gateway }} · ৳{{ number_format($u->amount_poisha / 100, 2) }} · {{ $u->paid_at?->diffForHumans() }}</li>
+                <li>{{ \Illuminate\Support\Str::limit($u->id, 12) }} · {{ $u->gateway }} · {{ \App\Support\Money::format($u->amount_poisha) }} · {{ $u->paid_at?->diffForHumans() }}</li>
             @endforeach
         </ul>
     </div>
@@ -150,7 +150,7 @@
                     <tr>
                         <td class="small font-monospace">{{ \Illuminate\Support\Str::limit($t->id, 12) }}</td>
                         <td>{{ $t->gateway }}</td>
-                        <td>৳{{ number_format($t->amount_poisha / 100, 2) }}</td>
+                        <td>{{ \App\Support\Money::format($t->amount_poisha) }}</td>
                         <td><span class="badge bg-{{ ['paid'=>'success','failed'=>'danger','cancelled'=>'secondary','expired'=>'secondary','refunded'=>'info','pending'=>'warning text-dark','initiated'=>'primary'][$t->status] ?? 'secondary' }}">{{ $t->status }}</span></td>
                         <td class="small">{{ $t->payable_type ? class_basename($t->payable_type).' #'.\Illuminate\Support\Str::limit((string)$t->payable_id, 8) : '—' }}</td>
                         <td class="small">{{ $t->created_at->format('d M Y H:i') }}</td>

@@ -36,16 +36,16 @@
                         <td><code>{{ $line->account?->code }}</code> {{ $line->account?->name_en }}</td>
                         <td>{{ $line->campus?->name_en ?? '—' }}</td>
                         <td>{{ $line->memo ?? '—' }}</td>
-                        <td class="text-end">{{ $line->debit_poisha > 0 ? '৳'.number_format($line->debit_poisha / 100, 2) : '—' }}</td>
-                        <td class="text-end">{{ $line->credit_poisha > 0 ? '৳'.number_format($line->credit_poisha / 100, 2) : '—' }}</td>
+                        <td class="text-end">{{ $line->debit_poisha > 0 ? \App\Support\Money::format($line->debit_poisha) : '—' }}</td>
+                        <td class="text-end">{{ $line->credit_poisha > 0 ? \App\Support\Money::format($line->credit_poisha) : '—' }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
                     <th colspan="3" class="text-end">Totals</th>
-                    <th class="text-end">৳{{ number_format($entry->total_debit_poisha / 100, 2) }}</th>
-                    <th class="text-end">৳{{ number_format($entry->total_credit_poisha / 100, 2) }}</th>
+                    <th class="text-end">{{ \App\Support\Money::format($entry->total_debit_poisha) }}</th>
+                    <th class="text-end">{{ \App\Support\Money::format($entry->total_credit_poisha) }}</th>
                 </tr>
             </tfoot>
         </table>

@@ -21,8 +21,12 @@ class Money
     }
 
     /** Integer poisha → display string with thousands separators. */
-    public static function format(?int $poisha): string
+    public static function format(int|float|string|null $poisha, int $decimals = 2): string
     {
-        return $poisha === null ? '—' : '৳'.number_format($poisha / 100, 2);
+        if ($poisha === null || $poisha === '') {
+            return '—';
+        }
+
+        return '৳'.number_format(((float) $poisha) / 100, $decimals);
     }
 }

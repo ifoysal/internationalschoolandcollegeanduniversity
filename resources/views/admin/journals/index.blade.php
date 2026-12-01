@@ -46,8 +46,8 @@
                         <td>{{ $e->posted_on->toDateString() }}</td>
                         <td>{{ $e->source_type ?? '—' }}</td>
                         <td>{{ $e->memo }}</td>
-                        <td class="text-end">৳{{ number_format($e->total_debit_poisha / 100, 2) }}</td>
-                        <td class="text-end">৳{{ number_format($e->total_credit_poisha / 100, 2) }}</td>
+                        <td class="text-end">{{ \App\Support\Money::format($e->total_debit_poisha) }}</td>
+                        <td class="text-end">{{ \App\Support\Money::format($e->total_credit_poisha) }}</td>
                         <td>{{ $e->postedBy?->name_en ?? '—' }}</td>
                         <td class="text-end"><a href="{{ route('admin.journals.show', $e) }}" class="btn btn-sm btn-outline-primary">Open</a></td>
                     </tr>
