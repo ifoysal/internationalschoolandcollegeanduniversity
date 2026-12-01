@@ -12,7 +12,8 @@ class SetLocale
 
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale', config('app.fallback_locale', 'en'));
+        $locale = $request->session()->get('locale')
+            ?? \App\Support\Settings::string('general_default_locale', config('app.fallback_locale', 'en'));
 
         if (! in_array($locale, self::LOCALES, true)) {
             $locale = config('app.fallback_locale', 'en');

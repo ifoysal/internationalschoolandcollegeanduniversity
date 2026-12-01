@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Models\UserVerification;
 use App\Notifications\OtpCodeNotification;
+use App\Support\Settings;
 use Illuminate\Support\Facades\Hash;
 
 class OtpService
@@ -30,14 +31,16 @@ class OtpService
 
         $code = str_pad((string) random_int(0, 10 ** self::CODE_LENGTH - 1), self::CODE_LENGTH, '0', STR_PAD_LEFT);
 
+        $ttlMinutes = Settings::int('security_otp_ttl_minutes', self::TTL_MINUTES, $user->institution_id);
+
         UserVerification::create([
             'user_id' => $user->id,
             'channel' => $channel,
             'code_hash' => Hash::make($code),
-            'expires_at' => now()->addMinutes(self::TTL_MINUTES),
+            'expires_at' => now()->addMinutes($ttlMinutes),
         ]);
 
-        $user->notify(new OtpCodeNotification($code, $channel));
+        $user->notify(new OtpCodeNotification($code, $channel, $ttlMinutes));
 
         return $code;
     }

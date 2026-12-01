@@ -191,7 +191,8 @@ class InvoiceController extends Controller
     {
         $this->assertCampusAllowed($invoice->campus_id);
         abort_unless(in_array($invoice->status, ['issued', 'partial'], true), 422, 'Invoice is not open.');
-        abort_if($invoice->due_date === null || now()->lte($invoice->due_date), 422, 'Invoice is not overdue.');
+        $graceDays = Settings::int('finance_late_fee_grace_days', 0, $invoice->institution_id);
+        abort_if($invoice->due_date === null || now()->lte($invoice->due_date->copy()->addDays($graceDays)), 422, 'Invoice is not overdue.');
 
         $data = $request->validate(['amount' => ['nullable', 'numeric', 'min:0.01']]);
 
@@ -226,7 +227,8 @@ class InvoiceController extends Controller
 
     private function nextInvoiceNo(string $institutionId): string
     {
-        $prefix = 'INV-'.now()->format('Ym').'-';
+        $base = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', Settings::string('finance_invoice_prefix', 'INV', $institutionId)));
+        $prefix = ($base !== '' ? $base : 'INV').'-'.now()->format('Ym').'-';
         $last = Invoice::where('institution_id', $institutionId)
             ->where('invoice_no', 'like', $prefix.'%')->orderByDesc('invoice_no')->lockForUpdate()->value('invoice_no');
         $seq = $last ? ((int) substr($last, -4)) + 1 : 1;

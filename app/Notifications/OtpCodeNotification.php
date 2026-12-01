@@ -16,6 +16,7 @@ class OtpCodeNotification extends Notification
     public function __construct(
         private readonly string $code,
         private readonly string $channel,
+        private readonly int $ttlMinutes = OtpService::TTL_MINUTES,
     ) {}
 
     public function via(object $notifiable): array
@@ -32,7 +33,7 @@ class OtpCodeNotification extends Notification
         return (new MailMessage)
             ->subject(__('auth.otp.subject'))
             ->line(__('auth.otp.line_code', ['code' => $this->code]))
-            ->line(__('auth.otp.line_expiry', ['minutes' => OtpService::TTL_MINUTES]))
+            ->line(__('auth.otp.line_expiry', ['minutes' => $this->ttlMinutes]))
             ->line(__('auth.otp.line_ignore'));
     }
 
@@ -42,7 +43,7 @@ class OtpCodeNotification extends Notification
             to: (string) $notifiable->phone,
             body: __('auth.otp.sms_body', [
                 'code' => $this->code,
-                'minutes' => OtpService::TTL_MINUTES,
+                'minutes' => $this->ttlMinutes,
             ]),
         );
     }

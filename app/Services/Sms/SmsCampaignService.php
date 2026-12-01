@@ -9,6 +9,7 @@ use App\Models\SmsLog;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\BdPhone;
+use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -71,6 +72,11 @@ class SmsCampaignService
      */
     public function create(array $data, User $user): SmsCampaign
     {
+        $purpose = $data['purpose'] ?? 'promotional';
+        if ($purpose === 'promotional' && ! Settings::bool('sms_allow_promotional', true, $user->institution_id)) {
+            throw new \RuntimeException(__('portal.sms.promotional_disabled'));
+        }
+
         $filters = [
             'audience' => $data['audience'],
             'campus_id' => $data['campus_id'] ?? null,
@@ -87,8 +93,8 @@ class SmsCampaignService
             'name' => $data['name'],
             'body' => $data['body'],
             'audience' => $data['audience'],
-            'purpose' => $data['purpose'] ?? 'promotional',
-            'sender_id' => $data['sender_id'] ?? null,
+            'purpose' => $purpose,
+            'sender_id' => $data['sender_id'] ?? (Settings::string('sms_default_sender_id', '', $user->institution_id) ?: null),
             'status' => $isScheduled ? 'scheduled' : 'sending',
             'scheduled_at' => $scheduledAt,
             'recipient_count' => $this->previewCount($user->institution_id, $filters),

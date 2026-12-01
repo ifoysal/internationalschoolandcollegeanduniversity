@@ -503,6 +503,22 @@ return [
         'f_password_min_length' => 'Minimum password length',
         'f_login_max_attempts' => 'Max login attempts',
         'f_require_strong_password' => 'Require strong passwords',
+        'f_otp_ttl' => 'OTP validity (minutes)',
+        'f_invoice_prefix' => 'Invoice number prefix',
+        'f_late_fee_grace_days' => 'Late fee grace days after due date',
+        'f_sms_sender_id' => 'Default SMS sender ID',
+        'f_sms_allow_promotional' => 'Allow promotional SMS campaigns',
+        'f_default_locale' => 'Default interface language',
+        'opt_locale_en' => 'English',
+        'opt_locale_bn' => 'বাংলা',
+        'desc' => [
+            'general' => 'Institution profile, contact details and site defaults.',
+            'academic' => 'Attendance thresholds, grading and result behaviour.',
+            'finance' => 'Invoicing, late fees, receipts and payment behaviour.',
+            'attendance' => 'Attendance correction and marking rules.',
+            'notifications' => 'Email and SMS delivery preferences.',
+            'security' => 'Session, password and OTP security policies.',
+        ],
     ],
 
     'auth' => [
@@ -674,6 +690,7 @@ return [
         'no_recipients' => 'No reachable recipients matched this audience.',
         'preview_loading' => 'Counting recipients…',
         'preview_recipients' => 'recipients will receive this',
+        'promotional_disabled' => 'Promotional SMS campaigns are disabled in Settings.',
     ],
 
     'audit' => [
