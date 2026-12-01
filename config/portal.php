@@ -313,6 +313,10 @@ return [
                 ['key' => 'portal.nav.communication', 'items' => [
                     ['label' => 'portal.nav.notices', 'route' => 'teacher.notices.index', 'icon' => 'megaphone', 'match' => 'teacher.notices.*'],
                 ]],
+                ['key' => 'portal.nav.teaching', 'items' => [
+                    ['label' => 'portal.nav.my_classes', 'route' => 'teacher.classes.index', 'icon' => 'easel', 'match' => 'teacher.classes.*'],
+                    ['label' => 'portal.nav.attendance_marking', 'route' => 'teacher.attendance.index', 'icon' => 'calendar-check', 'match' => 'teacher.attendance.*'],
+                ]],
             ],
         ],
 
